@@ -1,4 +1,42 @@
+import { useEffect, useState } from 'preact/hooks';
+import { fetchStats, type Stats } from './feedback/client';
 import { VALIDATION_CHECKS, VERSION } from './software';
+
+const COUNTS: [keyof Stats, string][] = [
+  ['visits', 'Visits'],
+  ['analyses', 'Analyses'],
+  ['validations', 'Validations'],
+];
+
+/**
+ * The public visit, analysis and validation counts from the feedback service. Shows nothing
+ * until they load, and nothing when the service cannot be reached.
+ */
+function StatusCounts() {
+  const [stats, setStats] = useState<Stats | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchStats().then((s) => live && setStats(s));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!stats) return null;
+  return (
+    <>
+      {COUNTS.map(([key, label]) => (
+        <span key={key} class="status-count">
+          <span class="status-sep" aria-hidden="true">
+            |
+          </span>
+          <span>
+            {label}: <strong>{stats[key].toLocaleString('en')}</strong>
+          </span>
+        </span>
+      ))}
+    </>
+  );
+}
 
 /** The bar along the bottom of the home and documentation pages. */
 export function StatusBar({ path }: { path: string }) {
@@ -20,6 +58,7 @@ export function StatusBar({ path }: { path: string }) {
           |
         </span>
         <span class="status-note">Your data stays on this device</span>
+        <StatusCounts />
       </p>
       <nav class="status-bar-links" aria-label="Site">
         <a href="#/about" aria-current={here('/about')}>
