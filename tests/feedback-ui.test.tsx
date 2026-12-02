@@ -169,6 +169,32 @@ describe('Home counters', () => {
   });
 });
 
+describe('Status bar counters', () => {
+  it('shows the visit, analysis and validation counts after the data note', async () => {
+    const { calls } = await load(() => ({
+      status: 200,
+      body: { visits: 1234, analyses: 56, validations: 7 },
+    }));
+    const { StatusBar } = await import('../src/ui/StatusBar');
+    const view = render(<StatusBar path="/" />);
+    await screen.findByText('1,234');
+    const text = view.container.querySelector('.status-bar-state')?.textContent ?? '';
+    expect(text).toMatch(
+      /Your data stays on this device\|Visits: 1,234\|Analyses: 56\|Validations: 7$/,
+    );
+    expect(calls.map((c) => c.path)).toEqual(['/stats']);
+  });
+
+  it('shows no counts when the service is switched off', async () => {
+    vi.resetModules();
+    const { StatusBar } = await import('../src/ui/StatusBar');
+    const view = render(<StatusBar path="/" />);
+    await Promise.resolve();
+    expect(view.container.querySelector('.status-count')).toBeNull();
+    expect(view.container.textContent).toContain('Your data stays on this device');
+  });
+});
+
 describe('Credits', () => {
   it('names the developer and supervisors', async () => {
     const { CreditsText } = await import('../src/ui/Credits');
