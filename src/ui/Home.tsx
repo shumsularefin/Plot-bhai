@@ -4,6 +4,7 @@ import { Community } from './feedback/Community';
 // A figure exported by the XRD tool from its example data, unedited (see the caption below).
 import exampleFigure from './home-figure.svg';
 import { readSession, timeAgo } from './lastSession';
+import { SupportPrompt } from './SupportPrompt';
 import './home.css';
 
 const STEPS = [
@@ -169,6 +170,8 @@ export function Home() {
         Designed and developed by Shumsul Arefin, Gopalganj Science and Technology University. ©
         2026, open source under the MIT licence. <a href="#/about">Credits, equations and limits</a>
       </p>
+
+      <SupportPrompt />
     </div>
   );
 }
