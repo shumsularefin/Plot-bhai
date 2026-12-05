@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'preact/hooks';
 import './support-prompt.css';
 
 /** The author's Buy Me a Coffee page. The prompt stays hidden while this is empty. */
-export const SUPPORT_URL = '';
+export const SUPPORT_URL = 'https://www.buymeacoffee.com/';
 
 /** How long the home page is open before the prompt appears. */
 export const SUPPORT_DELAY_MS = 5000;
