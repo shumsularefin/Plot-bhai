@@ -1,7 +1,7 @@
 /* Buy Me a Coffee prompt (src/ui/SupportPrompt.tsx): a card in the bottom corner of the home page. */
 .support-prompt {
   position: fixed;
-  /* Clear of the status bar, which can wrap to two lines on a phone. */
+  /* Clear of the status bar, which stays along the bottom of the window from 760 px up. */
   right: var(--gutter);
   bottom: calc(34px + var(--space-5));
   z-index: 25;
@@ -16,10 +16,16 @@
   animation: support-in 220ms ease-out;
 }
 
+/* Narrower, the status bar scrolls with the page, so the card sits at the window's edge. */
+@media (max-width: 759px) {
+  .support-prompt {
+    bottom: var(--gutter);
+  }
+}
+
 @media (max-width: 639px) {
   .support-prompt {
     left: var(--gutter);
-    bottom: calc(64px + var(--space-3));
     width: auto;
   }
 }
