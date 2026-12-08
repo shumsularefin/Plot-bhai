@@ -14,6 +14,7 @@ const loadXrd = () => import('../modules/xrd/XrdTool');
 const loadUvvis = () => import('../modules/uvvis/UvvisTool');
 const loadFtir = () => import('../modules/ftir/FtirTool');
 const loadParticles = () => import('../modules/particles/ParticlesTool');
+const loadSaed = () => import('../modules/saed/SaedTool');
 const loadThermal = () => import('../modules/thermal/ThermalTool');
 const loadXrdImage = () => import('../modules/digitize/targets/xrd');
 const loadFtirImage = () => import('../modules/digitize/targets/ftir');
@@ -28,6 +29,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/uvvis': 'UV-Vis — Plot Bhai',
   '/ftir': 'FTIR — Plot Bhai',
   '/particles': 'Particle size — Plot Bhai',
+  '/saed': 'SAED — Plot Bhai',
   '/thermal': 'Thermal (TGA & DSC) — Plot Bhai',
   '/report': 'Sample report — Plot Bhai',
   '/validation': 'Validation — Plot Bhai',
@@ -62,6 +64,8 @@ function routeView(path: string) {
       return <LazyTool load={loadFtir} />;
     case '/particles':
       return <LazyTool load={loadParticles} />;
+    case '/saed':
+      return <LazyTool load={loadSaed} />;
     case '/thermal':
       return <LazyTool load={loadThermal} />;
     default:

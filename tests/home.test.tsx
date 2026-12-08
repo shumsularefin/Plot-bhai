@@ -18,8 +18,9 @@ describe('Home', () => {
       'How it works',
     ]);
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(names.slice(0, 7)).toEqual([
+    expect(names.slice(0, 8)).toEqual([
       'XRD Analysis',
+      'SAED Rings',
       'Plot Digitizer',
       'UV-Vis & Tauc',
       'FTIR & ATR',
@@ -32,6 +33,7 @@ describe('Home', () => {
       expect(links).toContain(href);
     }
     expect(links).toContain('#/particles');
+    expect(links).toContain('#/saed');
     expect(links).toContain('#/report');
     expect(screen.getByRole('img').getAttribute('alt')).toContain('COD entry 1577381');
     expect(

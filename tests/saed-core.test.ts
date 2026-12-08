@@ -1,0 +1,267 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import scattering from '../data/reference/scattering-factors.json';
+import { cameraConstant, radiusScale } from '../src/core/saed/calibration';
+import { coarseCentre, findCentre, fitCircle } from '../src/core/saed/centre';
+import { BOHR_RADIUS_A, electronScattering, electronWavelength } from '../src/core/saed/electron';
+import { electronLines, matchRings, ringLattice } from '../src/core/saed/phases';
+import { radialProfile } from '../src/core/saed/radial';
+import { findRings, measureRing, profileBackground } from '../src/core/saed/rings';
+import { fccLines, ringPattern, type SyntheticPattern } from '../src/core/saed/synthetic';
+import { phaseFromCif } from '../src/core/xrd/reference/fromCif';
+import type { FormFactors } from '../src/core/xrd/reference/powder';
+
+const factors = (scattering as unknown as { factors: FormFactors }).factors;
+
+/** Gold, COD 9008463 (a = 4.07825 Å), read from the cached CIF as the site reads any CIF. */
+function gold() {
+  const read = phaseFromCif(
+    readFileSync('scripts/cif-cache/9008463.cif', 'utf8'),
+    'COD 9008463.cif',
+    factors,
+    'cod-9008463',
+  );
+  if (!read.ok) throw new Error(read.error);
+  return read.phase;
+}
+
+describe('electron wavelength', () => {
+  // Williams and Carter, Transmission Electron Microscopy (2009), Table 1.2 (nm there).
+  it.each([
+    [100, 0.03701],
+    [200, 0.02508],
+    [300, 0.01969],
+  ])('%i kV gives %f Å', (kV, lambda) => {
+    expect(electronWavelength(kV)).toBeCloseTo(lambda, 5);
+  });
+});
+
+describe('Mott–Bethe electron scattering factors', () => {
+  it('tends to the Rutherford limit Z / (8π² a₀ s²) at large s, where f_x is small', () => {
+    const s2 = 1.5 ** 2;
+    const rutherford = 79 / (8 * Math.PI ** 2 * BOHR_RADIUS_A * s2);
+    const fe = electronScattering('Au', s2, factors);
+    expect(fe).toBeLessThan(rutherford);
+    expect(fe / rutherford).toBeGreaterThan(0.7);
+  });
+
+  it('falls with s and is larger for heavier atoms', () => {
+    expect(electronScattering('Au', 0.1, factors)).toBeGreaterThan(
+      electronScattering('Au', 0.2, factors),
+    );
+    expect(electronScattering('Au', 0.1, factors)).toBeGreaterThan(
+      electronScattering('Al', 0.1, factors),
+    );
+  });
+});
+
+describe('ring lines of a phase', () => {
+  it('match the face-centred cubic rule for gold from its CIF', () => {
+    const { lines, fromStructure } = electronLines(gold(), factors);
+    expect(fromStructure).toBe(true);
+    const expected = fccLines(4.07825, 'Au', factors, 0.7);
+    expect(lines.map((l) => l.d)).toHaveLength(expected.length);
+    lines.forEach((line, i) => {
+      const e = expected[i] as (typeof expected)[number];
+      expect(line.d).toBeCloseTo(e.d, 4);
+      expect(line.multiplicity).toBe(e.multiplicity);
+      // Same intensities up to the CIF's displacement parameters, which fccLines leaves out.
+      expect(Math.abs((line.intensity as number) - (e.intensity as number))).toBeLessThan(10);
+    });
+    expect(lines[0]?.hkl).toEqual([[1, 1, 1]]);
+    expect(lines[0]?.intensity).toBe(100);
+  });
+});
+
+describe('calibration', () => {
+  it('reads a reciprocal scale bar, a pixel size and a known ring alike', () => {
+    // 5 1/nm over 200 px = 0.025 1/nm per pixel = 0.0025 Å⁻¹ per pixel.
+    const bar = radiusScale({ kind: 'scale-bar', lengthPx: 200, value: 5 });
+    const pixel = radiusScale({ kind: 'pixel', perPixel: 0.025 });
+    const ring = radiusScale({
+      kind: 'ring',
+      radiusPx: 1 / (2.3546 * 0.0025),
+      d: 2.3546,
+      label: '',
+    });
+    for (const s of [bar, pixel, ring]) {
+      expect(s?.gPerPixel).toBeCloseTo(0.0025, 10);
+      expect(s?.toRadius(s.toG(123.4))).toBeCloseTo(123.4, 9);
+    }
+  });
+
+  it('uses the exact geometry for a camera length, close to R d = λ L', () => {
+    const cal = { kind: 'camera' as const, cameraLengthMm: 500, kV: 200, pixelUm: 30 };
+    const s = radiusScale(cal);
+    if (!s) throw new Error('incomplete');
+    const lambdaL = cameraConstant(cal) as number;
+    expect(lambdaL).toBeCloseTo(0.02508 * 500, 2);
+    // A ring at R = 6 mm (200 px): small-angle d = λL / R, exact differs by about 3(R/L)²/8.
+    const r = 200;
+    const approx = lambdaL / (r * 0.03);
+    const exact = 1 / s.toG(r);
+    const x = 6 / 500;
+    expect(exact / approx - 1).toBeCloseTo((3 * x * x) / 8, 6);
+    expect(s.toRadius(s.toG(r))).toBeCloseTo(r, 8);
+  });
+
+  it('is incomplete until every number is given', () => {
+    expect(radiusScale({ kind: 'none' })).toBeNull();
+    expect(radiusScale({ kind: 'scale-bar', lengthPx: 100, value: null })).toBeNull();
+    expect(radiusScale({ kind: 'camera', cameraLengthMm: 0, kV: 200, pixelUm: 15 })).toBeNull();
+  });
+});
+
+describe('circle fit', () => {
+  it('recovers a circle from points on it', () => {
+    const points = [0.3, 1.1, 2.0, 3.5, 4.9].map((a) => ({
+      x: 101.25 + 87.5 * Math.cos(a),
+      y: 77.75 + 87.5 * Math.sin(a),
+    }));
+    const fit = fitCircle(points);
+    expect(fit?.x).toBeCloseTo(101.25, 8);
+    expect(fit?.y).toBeCloseTo(77.75, 8);
+    expect(fit?.r).toBeCloseTo(87.5, 8);
+    expect(fitCircle(points.slice(0, 2))).toBeNull();
+    expect(
+      fitCircle([
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+        { x: 2, y: 2 },
+      ]),
+    ).toBeNull();
+  });
+});
+
+/** A gold ring pattern: 600 × 560 pixels, centre off the middle, 0.004 Å⁻¹ per pixel. */
+function goldPattern(overrides: Partial<SyntheticPattern> = {}): SyntheticPattern {
+  const lines = fccLines(4.07825, 'Au', factors, 0.85);
+  return {
+    width: 600,
+    height: 560,
+    cx: 287.37,
+    cy: 301.62,
+    gPerPixel: 0.004,
+    rings: lines.map((l) => ({ d: l.d, height: 1.2 * (l.intensity as number) })),
+    sigma: 1.6,
+    background: 400,
+    backgroundRadius: 25,
+    noise: 4,
+    seed: 7,
+    ...overrides,
+  };
+}
+
+describe('centre of a ring pattern', () => {
+  it('is found to a twentieth of a pixel on a synthetic gold pattern', () => {
+    const p = goldPattern();
+    const img = { data: ringPattern(p), width: p.width, height: p.height };
+    const coarse = coarseCentre(img);
+    expect(Math.abs(coarse.x - p.cx)).toBeLessThan(3);
+    expect(Math.abs(coarse.y - p.cy)).toBeLessThan(3);
+    const fine = findCentre(img, { rMin: 20 });
+    expect(Math.abs(fine.x - p.cx)).toBeLessThan(0.05);
+    expect(Math.abs(fine.y - p.cy)).toBeLessThan(0.05);
+  });
+
+  it('is still found to a few tenths of a pixel with a beam stop over one side', () => {
+    const p = goldPattern();
+    const data = ringPattern(p);
+    // A dark bar 24 pixels wide from the centre to the right edge.
+    for (let y = 0; y < p.height; y++)
+      for (let x = 0; x < p.width; x++)
+        if (x + 0.5 > p.cx && Math.abs(y + 0.5 - p.cy) < 12) data[y * p.width + x] = 5;
+    const fine = findCentre({ data, width: p.width, height: p.height }, { rMin: 20 });
+    expect(Math.abs(fine.x - p.cx)).toBeLessThan(0.3);
+    expect(Math.abs(fine.y - p.cy)).toBeLessThan(0.3);
+  });
+});
+
+describe('rings from the radial profile', () => {
+  it('gives the gold d-spacings to 0.1 % and the phase that made them', () => {
+    const p = goldPattern();
+    const img = { data: ringPattern(p), width: p.width, height: p.height };
+    const profile = radialProfile(img, { x: p.cx, y: p.cy }, { binWidth: 0.5, statistic: 'mean' });
+    const bg = profileBackground(profile.value, 20);
+    const net = profile.value.map((v, i) => v - (bg[i] as number));
+    const rings = findRings(profile.r, net, { prominencePercent: 2, minSnr: 4, rMin: 20 });
+    // Every ring that lies fully or mostly in the image (the farthest corner is at 413 px).
+    const inside = p.rings.filter((r) => 1 / r.d / p.gPerPixel < 300);
+    expect(rings).toHaveLength(inside.length);
+    const measured = rings.map((r) => 1 / (r.radius * p.gPerPixel));
+    measured.forEach((d, i) => {
+      expect(Math.abs(d / (inside[i] as { d: number }).d - 1)).toBeLessThan(0.001);
+    });
+
+    const phase = gold();
+    const goldMatch = matchRings(measured, electronLines(phase, factors).lines, 2);
+    expect(goldMatch.explained).toBe(1);
+    expect(goldMatch.missing).toHaveLength(0);
+    expect(goldMatch.rings[0]?.lines[0]?.line.hkl).toEqual([[1, 1, 1]]);
+    const wrong = matchRings(measured, fccLines(3.615, 'Cu', factors, 0.7), 2);
+    expect(wrong.score).toBeLessThan(goldMatch.score);
+
+    const lattice = ringLattice(phase, measured, goldMatch);
+    if (!lattice.ok) throw new Error(lattice.reason);
+    expect(lattice.fit.edges[0]?.a.value).toBeCloseTo(4.07825, 2);
+  });
+
+  it('stops where less than the given fraction of a ring is inside the image', () => {
+    const p = goldPattern();
+    const img = { data: ringPattern(p), width: p.width, height: p.height };
+    const all = radialProfile(img, { x: p.cx, y: p.cy }, { binWidth: 1, statistic: 'mean' });
+    const half = radialProfile(
+      img,
+      { x: p.cx, y: p.cy },
+      { binWidth: 1, statistic: 'mean', minCoverage: 0.5 },
+    );
+    const last = half.r[half.r.length - 1] as number;
+    // Nearest edge 258 px from the centre, farthest corner 413 px.
+    expect(last).toBeGreaterThan(258);
+    expect(last).toBeLessThan(330);
+    expect(all.r[all.r.length - 1]).toBeGreaterThan(410);
+    const n = half.count[half.count.length - 1] as number;
+    expect(n / (2 * Math.PI * last)).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it('with the median, ignores bright spots on a ring', () => {
+    const p = goldPattern({ noise: 0 });
+    const data = ringPattern(p);
+    // Bright spots on one side, between the rings.
+    for (let k = 0; k < 30; k++) {
+      const x = Math.round(p.cx + 100 + k * 3);
+      data[Math.round(p.cy) * p.width + x] = 255;
+    }
+    const img = { data, width: p.width, height: p.height };
+    const mean = radialProfile(img, { x: p.cx, y: p.cy }, { binWidth: 1, statistic: 'mean' });
+    const median = radialProfile(img, { x: p.cx, y: p.cy }, { binWidth: 1, statistic: 'median' });
+    const clean = radialProfile(
+      { data: ringPattern(p), width: p.width, height: p.height },
+      { x: p.cx, y: p.cy },
+      { binWidth: 1, statistic: 'median' },
+    );
+    let meanError = 0;
+    let medianError = 0;
+    for (let i = 0; i < mean.value.length; i++) {
+      meanError = Math.max(
+        meanError,
+        Math.abs((mean.value[i] as number) - (clean.value[i] as number)),
+      );
+      medianError = Math.max(
+        medianError,
+        Math.abs((median.value[i] as number) - (clean.value[i] as number)),
+      );
+    }
+    expect(medianError).toBeLessThan(meanError);
+    expect(medianError).toBeLessThanOrEqual(1);
+  });
+
+  it('measures a ring added by hand at the nearest top', () => {
+    const r = Float64Array.from({ length: 101 }, (_, i) => i);
+    const y = r.map((v) => 50 * Math.exp(-((v - 40.3) ** 2) / (2 * 2 ** 2)));
+    const ring = measureRing(r, y, 37, 5);
+    expect(ring?.radius).toBeCloseTo(40.3, 1);
+    expect(ring?.fwhm).toBeCloseTo(2 * Math.sqrt(2 * Math.log(2)) * 2, 0);
+  });
+});

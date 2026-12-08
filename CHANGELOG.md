@@ -6,6 +6,21 @@ depend on. Each version is archived on Zenodo; the concept DOI
 [10.5281/zenodo.24222105](https://doi.org/10.5281/zenodo.24222105) always points to the latest.
 Details of every check are in [docs/validation.md](docs/validation.md).
 
+## Unreleased
+
+### New features
+
+- **SAED ring patterns**: a new tool for selected area electron diffraction patterns of
+  polycrystalline and nanocrystalline samples. It finds the pattern centre automatically (from the
+  centrosymmetry of the pattern, robust to a beam stop) or from points clicked on a ring, averages
+  the pattern into a radial profile (mean or median), finds the rings, and converts their radii to
+  d-spacings with the reciprocal pixel size, a scale bar, the camera length and voltage
+  (relativistic wavelength, exact geometry) or a ring of a known standard. The d-spacings are
+  compared with crystal structures from the COD search or CIF files, using kinematic ring
+  intensities with Mott–Bethe electron scattering factors, and the cell is refined from the matched
+  rings. Exports the ring table, the radial profile, a labelled pattern, the figure and a methods
+  text. Single-crystal spot patterns are not indexed yet.
+
 ## 1.2.0 (2026-11-25)
 
 Full technical and scientific audit release (Stages 1–10): zero-dependency Excel `.xlsx` import,

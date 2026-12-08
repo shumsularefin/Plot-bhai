@@ -10,6 +10,7 @@ export const TOOL_NAMES: Record<string, string> = {
   '/uvvis': 'UV-Vis analysis',
   '/thermal': 'Thermal analysis (TGA & DSC)',
   '/particles': 'Particle size from images',
+  '/saed': 'SAED ring pattern analysis',
   '/xrd/image': 'XRD pattern from a graph image',
   '/ftir/image': 'FTIR spectrum from a graph image',
   '/uvvis/image': 'UV-Vis spectrum from a graph image',

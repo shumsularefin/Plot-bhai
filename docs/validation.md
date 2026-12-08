@@ -1831,3 +1831,33 @@ Open:
 - Real experimental TGA/DSC instrument files (TA TRIOS, Netzsch Proteus, Mettler STARe) and ASTM E1269 / E928 / D3895 lab standards.
 - Real SEM/TEM micrographs benchmarked against ImageJ for watershed and cluster splitting.
 - Real NIST Chemistry WebBook `.jdx` files for JCAMP-DX import validation.
+
+## 24 · SAED ring patterns (December 2026)
+
+Checks in `tests/saed-core.test.ts` and `tests/saedSteps.test.tsx`, on synthetic ring patterns of
+gold drawn by `src/core/saed/synthetic.ts` (known centre, known d-spacings, Gaussian noise) and on
+gold read from its CIF (COD 9008463, a = 4.07825 Å) with the same reader as the XRD tool.
+
+| Check                                                       | Independent reference                                                    | Tolerance      | Result |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ | -------------- | ------ |
+| Electron wavelength at 100, 200 and 300 kV                  | Williams and Carter, Transmission Electron Microscopy (2009), Table 1.2  | ±1e-5 Å        | Pass   |
+| Mott–Bethe f_e at large s                                   | Rutherford limit Z / (8π² a₀ s²)                                         | 0.7 to 1 of it | Pass   |
+| Electron ring lines of gold from its CIF                    | Face-centred cubic rule (h, k, l all even or all odd), m and d by hand   | ±1e-4 Å in d   | Pass   |
+| Calibrations: pixel size, scale bar, known ring             | Same g per pixel from each (0.0025 Å⁻¹)                                  | 1e-10          | Pass   |
+| Camera-length calibration                                   | Small-angle R d = λL, with the exact correction 3(R/L)²/8                | 1e-6           | Pass   |
+| Circle through points (Kåsa fit)                            | Points on a known circle                                                 | 1e-8 px        | Pass   |
+| Centre of a synthetic gold pattern (600 × 560, noise σ = 4) | Centre used to draw it                                                   | ±0.05 px       | Pass   |
+| The same with a beam stop over one side                     | Centre used to draw it                                                   | ±0.3 px        | Pass   |
+| Ring d-spacings from the radial profile                     | d-spacings used to draw the pattern                                      | ±0.1 %         | Pass   |
+| Phase match and cell refined from the rings                 | Gold explains every ring, copper (a = 3.615 Å) scores lower; a = 4.07825 | ±0.005 Å       | Pass   |
+| Median profile with bright spots on the rings               | Profile of the same pattern without the spots                            | ±1 grey level  | Pass   |
+| Ring next to a taller neighbour (shoulder)                  | Gold (311) and (222), 6 px apart                                         | ±0.1 % in d    | Pass   |
+
+Open:
+
+- Real SAED patterns (for example an evaporated gold or aluminium film) cross-checked with
+  CrysTBox ringGUI, PASAD (DigitalMicrograph) or pyFAI azimuthal integration.
+- Elliptical distortion of the rings by the projector lens is not corrected; it widens the rings
+  and adds up to about 1 % to the spread of d.
+- Ring intensities are kinematic (no dynamical scattering, no texture), and Mott–Bethe factors
+  are not compared with tabulated electron factors (Peng et al. 1996).
