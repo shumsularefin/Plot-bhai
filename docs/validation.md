@@ -1838,20 +1838,33 @@ Checks in `tests/saed-core.test.ts` and `tests/saedSteps.test.tsx`, on synthetic
 gold drawn by `src/core/saed/synthetic.ts` (known centre, known d-spacings, Gaussian noise) and on
 gold read from its CIF (COD 9008463, a = 4.07825 Å) with the same reader as the XRD tool.
 
-| Check                                                       | Independent reference                                                    | Tolerance      | Result |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------ | -------------- | ------ |
-| Electron wavelength at 100, 200 and 300 kV                  | Williams and Carter, Transmission Electron Microscopy (2009), Table 1.2  | ±1e-5 Å        | Pass   |
-| Mott–Bethe f_e at large s                                   | Rutherford limit Z / (8π² a₀ s²)                                         | 0.7 to 1 of it | Pass   |
-| Electron ring lines of gold from its CIF                    | Face-centred cubic rule (h, k, l all even or all odd), m and d by hand   | ±1e-4 Å in d   | Pass   |
-| Calibrations: pixel size, scale bar, known ring             | Same g per pixel from each (0.0025 Å⁻¹)                                  | 1e-10          | Pass   |
-| Camera-length calibration                                   | Small-angle R d = λL, with the exact correction 3(R/L)²/8                | 1e-6           | Pass   |
-| Circle through points (Kåsa fit)                            | Points on a known circle                                                 | 1e-8 px        | Pass   |
-| Centre of a synthetic gold pattern (600 × 560, noise σ = 4) | Centre used to draw it                                                   | ±0.05 px       | Pass   |
-| The same with a beam stop over one side                     | Centre used to draw it                                                   | ±0.3 px        | Pass   |
-| Ring d-spacings from the radial profile                     | d-spacings used to draw the pattern                                      | ±0.1 %         | Pass   |
-| Phase match and cell refined from the rings                 | Gold explains every ring, copper (a = 3.615 Å) scores lower; a = 4.07825 | ±0.005 Å       | Pass   |
-| Median profile with bright spots on the rings               | Profile of the same pattern without the spots                            | ±1 grey level  | Pass   |
-| Ring next to a taller neighbour (shoulder)                  | Gold (311) and (222), 6 px apart                                         | ±0.1 % in d    | Pass   |
+| Check                                                        | Independent reference                                                    | Tolerance                        | Result |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ | -------------------------------- | ------ |
+| Electron wavelength at 100, 200 and 300 kV                   | Williams and Carter, Transmission Electron Microscopy (2009), Table 1.2  | ±1e-5 Å                          | Pass   |
+| Mott–Bethe f_e at large s                                    | Rutherford limit Z / (8π² a₀ s²)                                         | 0.7 to 1 of it                   | Pass   |
+| Electron ring lines of gold from its CIF                     | Face-centred cubic rule (h, k, l all even or all odd), m and d by hand   | ±1e-4 Å in d                     | Pass   |
+| Calibrations: pixel size, scale bar, known ring              | Same g per pixel from each (0.0025 Å⁻¹)                                  | 1e-10                            | Pass   |
+| Camera-length calibration                                    | Small-angle R d = λL, with the exact correction 3(R/L)²/8                | 1e-6                             | Pass   |
+| Circle through points (Kåsa fit)                             | Points on a known circle                                                 | 1e-8 px                          | Pass   |
+| Centre of a synthetic gold pattern (600 × 560, noise σ = 4)  | Centre used to draw it                                                   | ±0.05 px                         | Pass   |
+| The same with a beam stop over one side                      | Centre used to draw it                                                   | ±0.3 px                          | Pass   |
+| Ring d-spacings from the radial profile                      | d-spacings used to draw the pattern                                      | ±0.1 %                           | Pass   |
+| Phase match and cell refined from the rings                  | Gold explains every ring, copper (a = 3.615 Å) scores lower; a = 4.07825 | ±0.005 Å                         | Pass   |
+| Median profile with bright spots on the rings                | Profile of the same pattern without the spots                            | ±1 grey level                    | Pass   |
+| Ring next to a taller neighbour (shoulder)                   | Gold (311) and (222), 6 px apart                                         | ±0.1 % in d                      | Pass   |
+| Beam-stop mask (bar over one side, 20–80 px from the centre) | Pixels of the bar drawn                                                  | > 90 % masked, < 1 % of the rest | Pass   |
+| White top-hat on spots over a broad halo                     | Spot heights (50) and the halo removed                                   | spots > 45, halo < 3             | Pass   |
+| Scale bar and label found, spots and direct beam kept        | Boxes drawn into the image                                               | exact                            | Pass   |
+| Calibration check on gold rings with a scale 4 % off         | Factor 1.04 used to shift them; nothing offered when the scale is right  | ±0.005                           | Pass   |
+
+A real pattern, ZnO nanoparticles (a user's image, 1600 × 1600, spotty rings, a beam stop and a
+burned-in 20 nm⁻¹ scale bar; not in the repository), was run through the same steps. The
+automatic centre agrees with a manual estimate to about 1.5 px, the scale bar text no longer gives
+a false ring, and with the halo filter the first rings ((100)/(002)/(101) together, (102), (110),
+(112)/(201)) are found. With the scale bar as printed every ring is about 4.4 % too small in d;
+the calibration check finds the factor 1.044, after which wurtzite ZnO (COD 1577381) explains all
+19 rings with only (103) missing. Rings finer than about 0.7 Å match some line of almost any
+phase within 2 %, so the fraction explained is weighed mainly by the inner rings.
 
 Open:
 

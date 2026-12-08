@@ -12,7 +12,13 @@ export interface SaedMethodsInput {
   statistic: 'mean' | 'median';
   binWidth: number;
   backgroundWidth: number;
+  /** Window of the white top-hat applied before the profile (pixels), null when not applied. */
+  haloWindow?: number | null;
+  /** Whether burned-in annotations were left out of the profile. */
+  annotationsMasked?: boolean;
   calibration: SaedCalibration;
+  /** Factor applied to every d to fit a phase, and that phase. */
+  correction?: { factor: number; phase: string } | null;
   /** d-spacings of the rings, Å, from the centre outwards. */
   spacings: readonly number[];
   addedByHand: number;
@@ -57,17 +63,28 @@ export function saedMethodsText(input: SaedMethodsInput): string {
   const c = input.centre;
   const centreHow =
     c.method === 'auto'
-      ? 'found automatically as the point about which the pattern is most nearly centrosymmetric (self-convolution followed by a sub-pixel search minimising the difference between the pattern and its 180° rotation)'
+      ? 'found automatically as the point about which the pattern is most nearly centrosymmetric (self-convolution followed by a sub-pixel search minimising the difference between the pattern and its 180° rotation, with any beam stop left out)'
       : c.method === 'circle'
         ? `taken as the centre of a least-squares circle through ${c.points} points on one ring`
         : 'set by hand';
   parts.push(
     `Selected area electron diffraction (SAED) ring patterns were analysed with ${input.software}. The centre of the pattern was ${centreHow}, at (${c.x.toFixed(2)}, ${c.y.toFixed(2)}) pixels.`,
   );
+  const prep: string[] = [];
+  if (input.haloWindow)
+    prep.push(
+      `the diffuse background broader than ${num(input.haloWindow, 3)} pixels was removed with a white top-hat filter`,
+    );
+  if (input.annotationsMasked) prep.push('any burned-in scale bars and labels were left out');
+  if (prep.length > 0) parts.push(`Before the profile was taken, ${prep.join(' and ')}.`);
   parts.push(
     `The intensity was averaged azimuthally (${input.statistic} of each ${num(input.binWidth, 3)}-pixel-wide annulus) into a radial profile, a SNIP background (half width ${num(input.backgroundWidth, 3)} pixels) was subtracted, and each ring was located as the centre of a Gaussian fitted to the upper half of its peak${input.addedByHand > 0 ? ` (${input.addedByHand} of the rings were marked by hand)` : ''}.`,
   );
   parts.push(`Radii were converted to d-spacings with ${calibrationText(input.calibration)}.`);
+  if (input.correction)
+    parts.push(
+      `Every d-spacing was then multiplied by ${input.correction.factor.toFixed(3)}, the factor that best fits the lines of ${input.correction.phase}, so the calibration rests on that phase.`,
+    );
   if (input.spacings.length > 0)
     parts.push(
       `${input.spacings.length} ring${input.spacings.length === 1 ? ' was' : 's were'} measured, at d = ${input.spacings.map((d) => d.toFixed(3)).join(', ')} Å.`,

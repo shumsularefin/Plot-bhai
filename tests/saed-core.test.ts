@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import scattering from '../data/reference/scattering-factors.json';
 import { cameraConstant, radiusScale } from '../src/core/saed/calibration';
-import { coarseCentre, findCentre, fitCircle } from '../src/core/saed/centre';
+import { beamStopMask, coarseCentre, findCentre, fitCircle } from '../src/core/saed/centre';
+import { findAnnotations, maskOutside, whiteTopHat } from '../src/core/saed/filters';
 import { BOHR_RADIUS_A, electronScattering, electronWavelength } from '../src/core/saed/electron';
-import { electronLines, matchRings, ringLattice } from '../src/core/saed/phases';
+import { calibrationCheck, electronLines, matchRings, ringLattice } from '../src/core/saed/phases';
 import { radialProfile } from '../src/core/saed/radial';
 import { findRings, measureRing, profileBackground } from '../src/core/saed/rings';
 import { fccLines, ringPattern, type SyntheticPattern } from '../src/core/saed/synthetic';
@@ -263,5 +264,94 @@ describe('rings from the radial profile', () => {
     const ring = measureRing(r, y, 37, 5);
     expect(ring?.radius).toBeCloseTo(40.3, 1);
     expect(ring?.fwhm).toBeCloseTo(2 * Math.sqrt(2 * Math.log(2)) * 2, 0);
+  });
+});
+
+describe('preparing a real pattern', () => {
+  it('masks the beam stop where the pattern around it is bright, and little else', () => {
+    const p = goldPattern();
+    const data = ringPattern(p);
+    for (let y = 0; y < p.height; y++)
+      for (let x = 0; x < p.width; x++)
+        if (x + 0.5 > p.cx && Math.abs(y + 0.5 - p.cy) < 12) data[y * p.width + x] = 5;
+    const mask = beamStopMask({ data, width: p.width, height: p.height }, { x: p.cx, y: p.cy });
+    let stopMasked = 0;
+    let stop = 0;
+    let wrong = 0;
+    for (let y = 0; y < p.height; y++)
+      for (let x = 0; x < p.width; x++) {
+        const r = Math.hypot(x + 0.5 - p.cx, y + 0.5 - p.cy);
+        // Further out the synthetic background falls to the dark level, where a stop and the
+        // background cannot be told apart and nothing needs masking.
+        if (r < 20 || r > 80) continue;
+        const inStop = x + 0.5 > p.cx && Math.abs(y + 0.5 - p.cy) < 12;
+        if (inStop) {
+          stop++;
+          if (!mask[y * p.width + x]) stopMasked++;
+        } else if (!mask[y * p.width + x]) wrong++;
+      }
+    expect(stopMasked / stop).toBeGreaterThan(0.9);
+    expect(wrong / (p.width * p.height)).toBeLessThan(0.01);
+  });
+
+  it('removes a broad halo with the white top-hat and keeps the spots', () => {
+    const w = 101;
+    const h = 101;
+    const data = new Float32Array(w * h);
+    const spots = [
+      [30, 30],
+      [70, 40],
+      [50, 80],
+    ] as const;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let v = 100 * Math.exp(-((x - 50) ** 2 + (y - 50) ** 2) / (2 * 40 ** 2));
+        for (const [sx, sy] of spots) v += 50 * Math.exp(-((x - sx) ** 2 + (y - sy) ** 2) / 2);
+        data[y * w + x] = v;
+      }
+    const out = whiteTopHat(data, w, h, 11);
+    for (const [sx, sy] of spots) expect(out[sy * w + sx]).toBeGreaterThan(45);
+    // Away from the spots only the curvature of the halo across 11 pixels is left: a few levels.
+    expect(out[50 * w + 50]).toBeLessThan(3);
+    expect(out[10 * w + 90]).toBeLessThan(3);
+  });
+
+  it('finds a burned-in scale bar and its label, but not spots or the direct beam', () => {
+    const w = 200;
+    const h = 200;
+    const data = new Uint8Array(w * h);
+    const fill = (x0: number, y0: number, x1: number, y1: number) => {
+      for (let y = y0; y <= y1; y++) data.fill(255, y * w + x0, y * w + x1 + 1);
+    };
+    fill(95, 95, 105, 105); // saturated direct beam at the centre
+    fill(60, 40, 62, 42); // a saturated spot
+    fill(20, 180, 80, 184); // the bar
+    fill(90, 172, 104, 186); // a letter of the label
+    fill(107, 170, 109, 173); // its superscript, too small on its own
+    const boxes = findAnnotations(data, w, h, { x: 100, y: 100 }, { minSize: 12, keepRadius: 20 });
+    expect(boxes).toHaveLength(3);
+    const mask = maskOutside(boxes, w, h);
+    expect(mask[182 * w + 50]).toBe(0);
+    expect(mask[171 * w + 108]).toBe(0);
+    expect(mask[41 * w + 61]).toBe(1);
+    expect(mask[100 * w + 100]).toBe(1);
+  });
+});
+
+describe('calibration check', () => {
+  it('finds a scale bar that is 4 % off from the gold lines', () => {
+    const lines = electronLines(gold(), factors).lines;
+    const measured = lines.slice(0, 6).map((l) => l.d / 1.04);
+    expect(matchRings(measured, lines, 2).explained).toBeLessThan(0.5);
+    const check = calibrationCheck(measured, lines, 2);
+    expect(check).not.toBeNull();
+    expect(check?.factor).toBeCloseTo(1.04, 2);
+    expect(check?.match.explained).toBe(1);
+  });
+
+  it('offers nothing when the calibration is already right', () => {
+    const lines = electronLines(gold(), factors).lines;
+    const measured = lines.slice(0, 6).map((l) => l.d);
+    expect(calibrationCheck(measured, lines, 2)).toBeNull();
   });
 });

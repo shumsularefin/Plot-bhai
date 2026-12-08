@@ -3,19 +3,71 @@ import scattering from '../../../data/reference/scattering-factors.json';
 import { radiusScale, type RadiusScale, type SaedCalibration } from '../../core/saed/calibration';
 import type { GrayImage } from '../../core/saed/centre';
 import type { ElectronLine } from '../../core/saed/electron';
-import { electronLines, matchRings, type PhaseMatch } from '../../core/saed/phases';
+import {
+  calibrationCheck,
+  electronLines,
+  matchRings,
+  SAED_D_MIN,
+  type CalibrationCheck,
+  type PhaseMatch,
+} from '../../core/saed/phases';
+import { findAnnotations, maskOutside, whiteTopHat } from '../../core/saed/filters';
 import { radialProfile } from '../../core/saed/radial';
 import { findRings, measureRing, profileBackground } from '../../core/saed/rings';
 import { distance } from '../../core/particles/geometry';
+import { cellVolume } from '../../core/xrd/rietveld/cell';
 import type { FormFactors } from '../../core/xrd/reference/powder';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import type { DecodedImage } from '../particles/decode';
 import { grayOf } from '../particles/grayImage';
-import { innerRadiusOf, type SaedData } from './data';
+import { haloWindowOf, innerRadiusOf, type SaedData } from './data';
 
 export const FACTORS = (scattering as unknown as { factors: FormFactors }).factors;
 
 const grays = new WeakMap<DecodedImage, GrayImage>();
+const topHats = new WeakMap<GrayImage, Map<number, Float32Array>>();
+const masks = new WeakMap<GrayImage, Map<string, Uint8Array | undefined>>();
+
+/** The white top-hat of the working copy for a window (pixels), computed once per window. */
+function topHatOf(gray: GrayImage, window: number): Float32Array {
+  const size = Math.max(3, Math.round(window) | 1);
+  let byWindow = topHats.get(gray);
+  if (!byWindow) {
+    byWindow = new Map();
+    topHats.set(gray, byWindow);
+  }
+  let out = byWindow.get(size);
+  if (!out) {
+    out = whiteTopHat(gray.data, gray.width, gray.height, size);
+    byWindow.clear();
+    byWindow.set(size, out);
+  }
+  return out;
+}
+
+/** Pixels outside burned-in annotations (undefined when there are none). */
+function annotationMaskOf(
+  gray: GrayImage,
+  centre: { x: number; y: number },
+  minSize: number,
+  keepRadius: number,
+): Uint8Array | undefined {
+  const key = `${centre.x.toFixed(1)},${centre.y.toFixed(1)},${minSize.toFixed(0)},${keepRadius.toFixed(0)}`;
+  let byKey = masks.get(gray);
+  if (!byKey) {
+    byKey = new Map();
+    masks.set(gray, byKey);
+  }
+  if (!byKey.has(key)) {
+    const boxes = findAnnotations(gray.data, gray.width, gray.height, centre, {
+      minSize,
+      keepRadius,
+    });
+    byKey.clear();
+    byKey.set(key, boxes.length > 0 ? maskOutside(boxes, gray.width, gray.height) : undefined);
+  }
+  return byKey.get(key);
+}
 
 /** The working copy as 8-bit grey levels, read once per decoded image. */
 export function grayImageOf(image: DecodedImage): GrayImage {
@@ -61,18 +113,29 @@ export function computeProfile(
   if (!data.centre) return null;
   const gray = grayImageOf(image);
   const k = workScaleOf(image, gray);
-  const p = radialProfile(
-    gray,
-    { x: data.centre.x * k, y: data.centre.y * k },
-    {
-      binWidth: Math.max(0.5, data.profile.binWidth * k),
-      statistic: data.profile.statistic,
-      minCoverage: 0.5,
-    },
-  );
+  const centre = { x: data.centre.x * k, y: data.centre.y * k };
+  const inner = innerRadiusOf(data);
+  const source =
+    (data.profile.removeHalo ?? true)
+      ? { ...gray, data: topHatOf(gray, Math.max(3, haloWindowOf(data) * k)) }
+      : gray;
+  const mask =
+    (data.profile.maskAnnotations ?? true)
+      ? annotationMaskOf(
+          gray,
+          centre,
+          Math.max(12, 0.015 * Math.min(gray.width, gray.height)),
+          inner * k,
+        )
+      : undefined;
+  const p = radialProfile(source, centre, {
+    binWidth: Math.max(0.5, data.profile.binWidth * k),
+    statistic: data.profile.statistic,
+    minCoverage: 0.5,
+    ...(mask && { mask }),
+  });
   // The direct beam inside the inner radius is left out: its steep fall is not background the
   // SNIP filter can follow, and it would dwarf the rings on the plot.
-  const inner = innerRadiusOf(data);
   let start = 0;
   while (start < p.r.length && (p.r[start] as number) / k < inner) start++;
   const r = p.r.slice(start).map((v) => v / k);
@@ -121,8 +184,17 @@ export function effectiveCalibration(data: SaedData): SaedCalibration {
   return cal;
 }
 
+/** The radius-to-g map, with the correction to the calibration (d × factor) when one is set. */
 export function scaleOf(data: SaedData): RadiusScale | null {
-  return radiusScale(effectiveCalibration(data));
+  const scale = radiusScale(effectiveCalibration(data));
+  const k = data.calibrationCorrection?.factor;
+  if (!scale || !k || k === 1) return scale;
+  return {
+    toG: (r) => scale.toG(r) / k,
+    toRadius: (g) => scale.toRadius(g * k),
+    gPerPixel: scale.gPerPixel / k,
+    wavelength: scale.wavelength,
+  };
 }
 
 /** d-spacing (Å) of every ring, or null without a calibration. */
@@ -130,17 +202,38 @@ export function ringSpacings(rings: readonly Ring[], scale: RadiusScale | null):
   return scale ? rings.map((ring) => 1 / scale.toG(ring.radius)) : null;
 }
 
-const lineCache = new WeakMap<ReferencePhase, { lines: ElectronLine[]; fromStructure: boolean }>();
+const lineCache = new WeakMap<
+  ReferencePhase,
+  Map<number, { lines: ElectronLine[]; fromStructure: boolean }>
+>();
 
-/** A phase's electron lines, calculated once per phase object. */
-export function phaseLines(phase: ReferencePhase): {
+/**
+ * Finest line calculated for a phase (Å): below SAED_D_MIN when the rings go finer, down to 0.4 Å,
+ * but not so fine that a large cell has more than about 20 000 reflections ((4/3)π V / d³).
+ */
+export function linesDMin(spacings: readonly number[], phase: ReferencePhase): number {
+  const finest = spacings.length > 0 ? Math.min(...spacings) * 0.95 : SAED_D_MIN;
+  const bound = Math.cbrt(((4 / 3) * Math.PI * cellVolume(phase.cell)) / 20000);
+  return Math.max(0.4, bound, Math.min(SAED_D_MIN, Math.floor(finest * 20) / 20));
+}
+
+/** A phase's electron lines down to dMin, calculated once per phase object and dMin. */
+export function phaseLines(
+  phase: ReferencePhase,
+  dMin = SAED_D_MIN,
+): {
   lines: ElectronLine[];
   fromStructure: boolean;
 } {
-  let lines = lineCache.get(phase);
+  let byDMin = lineCache.get(phase);
+  if (!byDMin) {
+    byDMin = new Map();
+    lineCache.set(phase, byDMin);
+  }
+  let lines = byDMin.get(dMin);
   if (!lines) {
-    lines = electronLines(phase, FACTORS);
-    lineCache.set(phase, lines);
+    lines = electronLines(phase, FACTORS, dMin);
+    byDMin.set(dMin, lines);
   }
   return lines;
 }
@@ -160,7 +253,8 @@ export function rankCandidates(
 ): Candidate[] {
   return phases
     .map((phase) => {
-      const { lines, fromStructure } = phaseLines(phase);
+      const dMin = Math.min(SAED_D_MIN, linesDMin(spacings, phase));
+      const { lines, fromStructure } = phaseLines(phase, dMin);
       return { phase, lines, fromStructure, match: matchRings(spacings, lines, tolerancePercent) };
     })
     .sort(
@@ -168,6 +262,15 @@ export function rankCandidates(
         b.match.score - a.match.score ||
         (a.match.meanDifference ?? Infinity) - (b.match.meanDifference ?? Infinity),
     );
+}
+
+/** The calibration correction that would suit a candidate much better, if any. */
+export function candidateCalibration(
+  candidate: Candidate,
+  spacings: readonly number[],
+  tolerancePercent: number,
+): CalibrationCheck | null {
+  return calibrationCheck(spacings, candidate.lines, tolerancePercent);
 }
 
 /** Profile, rings and calibration of the current state, recomputed only when their inputs change. */

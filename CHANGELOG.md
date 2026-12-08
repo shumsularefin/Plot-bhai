@@ -20,6 +20,12 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   intensities with Mott–Bethe electron scattering factors, and the cell is refined from the matched
   rings. Exports the ring table, the radial profile, a labelled pattern, the figure and a methods
   text. Single-crystal spot patterns are not indexed yet.
+- **SAED, spotty nanoparticle patterns**: a halo filter (white top-hat) brings out spotty rings
+  over the glow of the direct beam, burned-in scale bars and labels are left out of the profile,
+  the automatic centre ignores the beam stop, and the phase step checks the calibration: when a
+  phase fits much better with every d scaled by the same factor (scale bars are often a few
+  percent off), it says so and can apply the correction. Lines are calculated down to the finest
+  ring measured (to 0.4 Å).
 
 ## 1.2.0 (2026-11-25)
 

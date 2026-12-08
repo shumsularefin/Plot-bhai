@@ -230,6 +230,8 @@ export interface RefineOptions {
   rMax?: number;
   /** About this many offsets are compared. */
   samples?: number;
+  /** 1 for pixels to use, 0 for pixels to leave out (for example the beam stop); default all. */
+  mask?: Uint8Array;
 }
 
 /** Offsets v (half a turn is enough: v and −v give the same pair) spread evenly over the annulus. */
@@ -248,12 +250,21 @@ function offsets(rMin: number, rMax: number, samples: number): Float64Array {
 }
 
 /** Mean capped absolute difference between the image and its 180° rotation about (cx, cy). */
-function asymmetry(img: GrayImage, v: Float64Array, cx: number, cy: number, cap: number): number {
+function asymmetry(
+  img: GrayImage,
+  v: Float64Array,
+  cx: number,
+  cy: number,
+  cap: number,
+  mask?: Uint8Array,
+): number {
   let sum = 0;
   let count = 0;
   for (let i = 0; i < v.length; i += 2) {
     const dx = v[i] as number;
     const dy = v[i + 1] as number;
+    if (mask && !(masked(mask, img, cx + dx, cy + dy) && masked(mask, img, cx - dx, cy - dy)))
+      continue;
     const a = sampleAt(img, cx + dx, cy + dy);
     const b = sampleAt(img, cx - dx, cy - dy);
     if (Number.isNaN(a) || Number.isNaN(b)) continue;
@@ -263,9 +274,30 @@ function asymmetry(img: GrayImage, v: Float64Array, cx: number, cy: number, cap:
   return count > 0 ? sum / count : Infinity;
 }
 
-function medianDifference(img: GrayImage, v: Float64Array, cx: number, cy: number): number {
+/** True when the pixel under (x, y) is used (inside the image and not masked out). */
+function masked(mask: Uint8Array, img: GrayImage, x: number, y: number): boolean {
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  return i >= 0 && j >= 0 && i < img.width && j < img.height && mask[j * img.width + i] === 1;
+}
+
+function medianDifference(
+  img: GrayImage,
+  v: Float64Array,
+  cx: number,
+  cy: number,
+  mask?: Uint8Array,
+): number {
   const diffs: number[] = [];
   for (let i = 0; i < v.length; i += 2) {
+    if (
+      mask &&
+      !(
+        masked(mask, img, cx + (v[i] as number), cy + (v[i + 1] as number)) &&
+        masked(mask, img, cx - (v[i] as number), cy - (v[i + 1] as number))
+      )
+    )
+      continue;
     const a = sampleAt(img, cx + (v[i] as number), cy + (v[i + 1] as number));
     const b = sampleAt(img, cx - (v[i] as number), cy - (v[i + 1] as number));
     if (!Number.isNaN(a) && !Number.isNaN(b)) diffs.push(Math.abs(a - b));
@@ -290,11 +322,11 @@ export function refineCentre(
   const edge = Math.min(start.x, start.y, img.width - start.x, img.height - start.y);
   const rMax = Math.max(options.rMin + 2, options.rMax ?? 0.9 * edge);
   const v = offsets(options.rMin, rMax, options.samples ?? 60000);
-  const median = medianDifference(img, v, start.x, start.y);
+  const median = medianDifference(img, v, start.x, start.y, options.mask);
   const cap = Math.max(1, 3 * median);
   let cx = start.x;
   let cy = start.y;
-  let cost = asymmetry(img, v, cx, cy, cap);
+  let cost = asymmetry(img, v, cx, cy, cap, options.mask);
   let step = 2;
   for (let iter = 0; iter < 400 && step >= 0.02; iter++) {
     let moved = false;
@@ -304,7 +336,7 @@ export function refineCentre(
       [0, step],
       [0, -step],
     ] as const) {
-      const c = asymmetry(img, v, cx + dx, cy + dy, cap);
+      const c = asymmetry(img, v, cx + dx, cy + dy, cap, options.mask);
       if (c < cost) {
         cost = c;
         cx += dx;
@@ -328,7 +360,51 @@ export function refineCentre(
   return { x: cx, y: cy, asymmetry: cost, relativeAsymmetry: mean > 0 ? cost / mean : 0 };
 }
 
-/** Both steps: coarse centre from the self-convolution, then the compass search. */
+/**
+ * Pixels of a beam stop (or another opaque object) near the centre: darker than a third of the
+ * median grey level of their own circle about `centre`, where that median is clearly above the
+ * dark level (the 2nd percentile of the image) . Returns 1 for usable pixels.
+ */
+export function beamStopMask(img: GrayImage, centre: CentrePoint): Uint8Array {
+  const { width, height, data } = img;
+  const n = width * height;
+  const sorted = Float64Array.from({ length: Math.min(n, 20000) }, (_, i) =>
+    Number(data[Math.floor((i * n) / Math.min(n, 20000))]),
+  ).sort();
+  const dark = sorted[Math.floor(0.02 * sorted.length)] as number;
+  const rMax = Math.ceil(Math.hypot(width, height));
+  const bins: number[][] = Array.from({ length: rMax + 1 }, () => []);
+  // A sample of each circle is enough for its median.
+  for (let y = 0; y < height; y += 2)
+    for (let x = 0; x < width; x += 2) {
+      const r = Math.round(Math.hypot(x + 0.5 - centre.x, y + 0.5 - centre.y));
+      (bins[r] as number[]).push(data[y * width + x] as number);
+    }
+  const medians = bins.map((b) => {
+    if (b.length === 0) return 0;
+    b.sort((p, q) => p - q);
+    return b[b.length >> 1] as number;
+  });
+  const mask = new Uint8Array(n).fill(1);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const r = Math.round(Math.hypot(x + 0.5 - centre.x, y + 0.5 - centre.y));
+      const m = medians[r] as number;
+      if (m > dark + 8 && (data[y * width + x] as number) < dark + (m - dark) / 3)
+        mask[y * width + x] = 0;
+    }
+  return mask;
+}
+
+/**
+ * Both steps: coarse centre from the self-convolution, then the compass search, which leaves out
+ * the beam stop found about the coarse centre (it has no mirror image and would pull the centre
+ * towards itself).
+ */
 export function findCentre(img: GrayImage, options: RefineOptions): CentreResult {
-  return refineCentre(img, coarseCentre(img), options);
+  const coarse = coarseCentre(img);
+  const mask = options.mask ?? beamStopMask(img, coarse);
+  const first = refineCentre(img, coarse, { ...options, mask });
+  // The stop is found again about the better centre, and the search repeated from there.
+  return refineCentre(img, first, { ...options, mask: options.mask ?? beamStopMask(img, first) });
 }

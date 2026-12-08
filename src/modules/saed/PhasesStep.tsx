@@ -10,7 +10,13 @@ import { ImageViewer } from '../particles/ImageViewer';
 import { CifLoader } from '../xrd/MaterialStep';
 import { NumberInput } from '../xrd/NumberInput';
 import { PhaseSearch } from '../xrd/PhaseSearch';
-import { rankCandidates, ringSpacings, useRings, type Candidate } from './analysis';
+import {
+  candidateCalibration,
+  rankCandidates,
+  ringSpacings,
+  useRings,
+  type Candidate,
+} from './analysis';
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
@@ -182,6 +188,14 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
         )}
       </section>
 
+      <CalibrationNotice
+        data={data}
+        update={update}
+        spacings={spacings}
+        candidates={shown}
+        total={rings.length}
+      />
+
       <SaedPlot
         data={data}
         update={update}
@@ -216,7 +230,12 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
 
       {shown.length > 0 && <Assignments spacings={spacings} candidates={shown} />}
       {shown.map((c) => (
-        <LatticeResult key={c.phase.id} candidate={c} spacings={spacings} />
+        <LatticeResult
+          key={c.phase.id}
+          candidate={c}
+          spacings={spacings}
+          correctedTo={data.calibrationCorrection?.phase ?? null}
+        />
       ))}
     </>
   );
@@ -279,13 +298,99 @@ function Assignments({
   );
 }
 
+const signedPercent = (factor: number) => {
+  const v = (factor - 1) * 100;
+  return `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} %`;
+};
+
+/**
+ * Offers a correction to the calibration when a shown phase fits much better with every d scaled
+ * by the same factor, and shows the correction once applied.
+ */
+function CalibrationNotice({
+  data,
+  update,
+  spacings,
+  candidates,
+  total,
+}: {
+  data: SaedData;
+  update: StepContext<SaedData>['update'];
+  spacings: readonly number[];
+  candidates: readonly Candidate[];
+  total: number;
+}) {
+  const correction = data.calibrationCorrection ?? null;
+  const offers = useMemo(
+    () =>
+      correction
+        ? []
+        : candidates.flatMap((c) => {
+            const check = candidateCalibration(c, spacings, data.tolerancePercent);
+            return check ? [{ candidate: c, check }] : [];
+          }),
+    [candidates, spacings, data.tolerancePercent, correction],
+  );
+  if (correction)
+    return (
+      <div class="field-hint saed-notice" role="status">
+        <p>
+          <strong>Calibration corrected:</strong> every d is multiplied by{' '}
+          {correction.factor.toFixed(3)} ({signedPercent(correction.factor)}) to fit{' '}
+          {correction.phase}. Use this only when you know the sample contains that phase.{' '}
+          <button
+            type="button"
+            class="btn btn-quiet"
+            onClick={() => update({ calibrationCorrection: null })}
+          >
+            Undo the correction
+          </button>
+        </p>
+      </div>
+    );
+  if (offers.length === 0) return null;
+  return (
+    <div class="field-hint saed-notice" role="status">
+      {offers.map(({ candidate, check }) => (
+        <p key={candidate.phase.id}>
+          <strong>
+            {candidate.phase.name} fits much better with d scaled by {check.factor.toFixed(3)} (
+            {signedPercent(check.factor)}):
+          </strong>{' '}
+          {Math.round(check.match.explained * total)} of {total} rings explained and{' '}
+          {check.match.missing.length} of {check.match.strongInRange} strong lines missing, instead
+          of {Math.round(candidate.match.explained * total)} of {total} and{' '}
+          {candidate.match.missing.length} of {candidate.match.strongInRange}. Scale bars and
+          nominal camera lengths are often a few percent off. If you know the sample is{' '}
+          {candidate.phase.name}, you can correct the calibration with it; the cell refined
+          afterwards is then tied to the reference cell. A standard (such as gold or aluminium)
+          recorded at the same settings is the better calibration.{' '}
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onClick={() =>
+              update({
+                calibrationCorrection: { factor: check.factor, phase: candidate.phase.name },
+              })
+            }
+          >
+            Correct the calibration with {candidate.phase.name}
+          </button>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** Cell edges refined from the rings a phase explains. */
 function LatticeResult({
   candidate,
   spacings,
+  correctedTo,
 }: {
   candidate: Candidate;
   spacings: readonly number[];
+  correctedTo: string | null;
 }) {
   const outcome = ringLattice(candidate.phase, spacings, candidate.match);
   const { cell } = candidate.phase;
@@ -298,7 +403,11 @@ function LatticeResult({
               (e) =>
                 `${e.name} = ${e.a.value.toFixed(4)}${Number.isNaN(e.a.sigma) ? '' : ` ± ${e.a.sigma.toFixed(4)}`} Å (reference ${cell[e.name].toFixed(4)} Å)`,
             )
-            .join(', ')}, from ${outcome.fit.n} rings.`
+            .join(', ')}, from ${outcome.fit.n} rings.${
+            correctedTo
+              ? ` The calibration was corrected to fit ${correctedTo}, so these edges show the spread of the rings, not an independent measurement of the cell.`
+              : ''
+          }`
         : outcome.reason}
     </p>
   );

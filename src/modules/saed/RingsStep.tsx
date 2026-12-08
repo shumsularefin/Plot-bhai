@@ -5,7 +5,7 @@ import type { DecodedImage } from '../particles/decode';
 import { ImageViewer } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
 import { useRings, type Ring } from './analysis';
-import { DEFAULT_PROFILE, innerRadiusOf, type SaedData } from './data';
+import { DEFAULT_PROFILE, haloWindowOf, innerRadiusOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
 import { SaedPlot } from './SaedPlot';
@@ -136,6 +136,43 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
           >
             Reset
           </button>
+        </div>
+        <div class="radiation-fields">
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={settings.removeHalo ?? true}
+              onChange={(e) => setProfile({ removeHalo: e.currentTarget.checked })}
+            />{' '}
+            Remove the diffuse halo
+          </label>
+          {(settings.removeHalo ?? true) && (
+            <NumberInput
+              label="Halo window (pixels)"
+              value={Math.round(haloWindowOf(data))}
+              min={3}
+              onChange={(v) => setProfile({ haloWindow: v })}
+              help={
+                <HelpTip term="halo removal">
+                  <p>
+                    Spotty rings from nanoparticles sit on a broad glow around the direct beam.
+                    Before the profile is taken, everything broader than this window is removed (a
+                    white top-hat filter), keeping the spots and sharp rings. Make the window larger
+                    than the biggest spot and narrower than the gap between rings. Turn it off for
+                    smooth, continuous rings that are wider than the window.
+                  </p>
+                </HelpTip>
+              }
+            />
+          )}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={settings.maskAnnotations ?? true}
+              onChange={(e) => setProfile({ maskAnnotations: e.currentTarget.checked })}
+            />{' '}
+            Leave out scale bars and labels
+          </label>
         </div>
         <label class="check">
           <input

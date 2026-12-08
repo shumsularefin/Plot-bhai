@@ -114,6 +114,70 @@ export function matchRings(
   return { rings, explained, missing, strongInRange: strong.length, meanDifference, score };
 }
 
+/** Largest calibration error searched by {@link calibrationCheck}, percent. */
+export const CALIBRATION_SEARCH_PERCENT = 8;
+
+export interface CalibrationCheck {
+  /** Multiply every measured d by this to match the phase best (1 = calibration as given). */
+  factor: number;
+  match: PhaseMatch;
+}
+
+/**
+ * The calibration that suits a phase best. Scale bars and nominal camera lengths are often off by
+ * a few percent (the camera length changes with the objective lens current and specimen height;
+ * Williams and Carter, chapter 9), which shifts every ring by the same factor and can push the
+ * rings of the right phase outside a 2 % tolerance. Every measured d is multiplied by factors k
+ * from 1 − 8 % to 1 + 8 % in steps of 0.1 %; the best score is kept, and k is the middle of the
+ * widest run of factors with that score (the match is flat over a range about as wide as the
+ * tolerance). Returns null when no factor beats the calibration as given by at least `minGain`.
+ *
+ * The factor is a check, not a calibration: a phase with many lines will fit some factor, so it is
+ * only meaningful for a phase already expected in the sample, and a cell refined after applying it
+ * is tied to that phase's own cell.
+ */
+export function calibrationCheck(
+  measured: readonly number[],
+  lines: readonly ElectronLine[],
+  tolerancePercent: number,
+  minGain = 0.15,
+): CalibrationCheck | null {
+  if (measured.length < 3 || lines.length === 0) return null;
+  const base = matchRings(measured, lines, tolerancePercent);
+  const steps = CALIBRATION_SEARCH_PERCENT * 10;
+  const scores: number[] = [];
+  for (let i = -steps; i <= steps; i++)
+    scores.push(
+      matchRings(
+        measured.map((d) => d * (1 + i / 1000)),
+        lines,
+        tolerancePercent,
+      ).score,
+    );
+  const best = Math.max(...scores);
+  let bestRun = { start: 0, length: 0 };
+  for (let i = 0; i < scores.length;) {
+    if ((scores[i] as number) < best - 1e-9) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < scores.length && (scores[j] as number) >= best - 1e-9) j++;
+    if (j - i > bestRun.length) bestRun = { start: i, length: j - i };
+    i = j;
+  }
+  if (best < base.score + minGain) return null;
+  const factor = 1 + (bestRun.start - steps + (bestRun.length - 1) / 2) / 1000;
+  return {
+    factor,
+    match: matchRings(
+      measured.map((d) => d * factor),
+      lines,
+      tolerancePercent,
+    ),
+  };
+}
+
 /** Nominal wavelength (Å) for expressing d as 2θ in the lattice least squares; it cancels out. */
 const NOMINAL_WAVELENGTH = 0.5;
 

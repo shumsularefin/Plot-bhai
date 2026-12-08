@@ -107,9 +107,9 @@ describe('SAED wizard', () => {
   it('lists the gold rings with their d-spacings', () => {
     render(<RingsStep data={ready} update={() => {}} />);
     expect(screen.getByRole('heading', { name: /Rings \(\d+\)/ })).toBeTruthy();
-    // (111) and (200) of gold: 2.3546 and 2.0391 Å.
-    expect(screen.getByText(/^2\.354\d$/)).toBeTruthy();
-    expect(screen.getByText(/^2\.039\d$/)).toBeTruthy();
+    // (111) and (200) of gold: 2.3546 and 2.0391 Å, to 0.05 % (the halo filter moves them a little).
+    expect(screen.getByText(/^2\.35[45]\d$/)).toBeTruthy();
+    expect(screen.getByText(/^2\.03[89]\d$/)).toBeTruthy();
   });
 
   it('removes a ring and brings it back', () => {
@@ -121,10 +121,10 @@ describe('SAED wizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove ring 1' }));
     expect(data.removedRings).toHaveLength(1);
     view.rerender(<RingsStep data={data} update={update} />);
-    expect(screen.queryByText(/^2\.354\d$/)).toBeNull();
+    expect(screen.queryByText(/^2\.35[45]\d$/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Bring back/ }));
     view.rerender(<RingsStep data={data} update={update} />);
-    expect(screen.getByText(/^2\.354\d$/)).toBeTruthy();
+    expect(screen.getByText(/^2\.35[45]\d$/)).toBeTruthy();
   });
 
   it('shows the electron wavelength for a camera-length calibration', () => {
@@ -152,6 +152,28 @@ describe('SAED wizard', () => {
       /a = 4\.07/,
     );
     expect(screen.getAllByText(/\(111\) 2\.3546/).length).toBeGreaterThan(0);
+  });
+
+  it('offers to correct a calibration 4 % off, and applies it', () => {
+    const phase = gold();
+    let data: SaedData = {
+      ...ready,
+      // The pattern was drawn at 0.06 1/nm per pixel; a scale 4 % too large makes every d 4 % small.
+      calibration: { kind: 'pixel', perPixel: 0.06 * 1.04 },
+      phases: [phase],
+      shown: [phase.id],
+    };
+    const update = (patch: Partial<SaedData>) => {
+      data = { ...data, ...patch };
+    };
+    const view = render(<PhasesStep data={data} update={update} />);
+    expect(screen.getByText(/Gold fits much better with d scaled by 1\.04/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Correct the calibration with Gold' }));
+    expect(data.calibrationCorrection?.factor).toBeCloseTo(1.04, 2);
+    view.rerender(<PhasesStep data={data} update={update} />);
+    const row = screen.getByRole('checkbox', { name: 'Show Gold' }).closest('tr') as HTMLElement;
+    expect(row.textContent).toMatch(/(\d+) of \1 \(100 %\)/);
+    expect(screen.getByRole('button', { name: 'Undo the correction' })).toBeTruthy();
   });
 
   it('writes a methods text from the settings used', () => {

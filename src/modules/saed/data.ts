@@ -31,8 +31,17 @@ export interface ProfileSettings {
   backgroundWidth: number;
   prominencePercent: number;
   minSnr: number;
-  /** Rings inside this radius (original pixels) are not searched; null = 4 % of the short side. */
+  /** Rings inside this radius (original pixels) are not searched; null = 2.5 % of the short side. */
   innerRadius: number | null;
+  /**
+   * Subtract the diffuse halo before averaging (white top-hat), for spotty patterns. Missing in
+   * sessions saved before the option existed, which did not (false).
+   */
+  removeHalo?: boolean;
+  /** Window of the top-hat, original pixels; null = 2 % of the short side. */
+  haloWindow?: number | null;
+  /** Leave burned-in scale bars and labels out of the profile (default true). */
+  maskAnnotations?: boolean;
 }
 
 export const DEFAULT_PROFILE: ProfileSettings = {
@@ -42,6 +51,9 @@ export const DEFAULT_PROFILE: ProfileSettings = {
   prominencePercent: DEFAULT_RING_SEARCH.prominencePercent,
   minSnr: DEFAULT_RING_SEARCH.minSnr,
   innerRadius: null,
+  removeHalo: true,
+  haloWindow: null,
+  maskAnnotations: true,
 };
 
 export interface SaedData {
@@ -62,6 +74,11 @@ export interface SaedData {
   /** Ids of the candidates drawn on the plot and the image and used in the table. */
   shown: string[];
   tolerancePercent: number;
+  /**
+   * A correction applied on top of the calibration: every d is multiplied by `factor`, chosen to
+   * fit the named phase (see calibrationCheck). Null or absent: the calibration as given.
+   */
+  calibrationCorrection?: { factor: number; phase: string } | null;
   plot: PlotSettings;
 }
 
@@ -77,6 +94,7 @@ export const initialSaedData: SaedData = {
   phases: [],
   shown: [],
   tolerancePercent: DEFAULT_TOLERANCE_PERCENT,
+  calibrationCorrection: null,
   plot: { normalise: false, offsetPercent: 0, export: DEFAULT_EXPORT_SETTINGS },
 };
 
@@ -93,9 +111,17 @@ export function migrateSaedData(
   return { ...state, data: { ...initialSaedData, ...state.data } };
 }
 
-/** Inner search radius in original pixels: the setting, or 4 % of the short side. */
+/** Inner search radius in original pixels: the setting, or 2.5 % of the short side. */
 export function innerRadiusOf(data: Pick<SaedData, 'profile' | 'image'>): number {
   if (data.profile.innerRadius !== null) return data.profile.innerRadius;
   const info = data.image;
-  return info ? Math.round(0.04 * Math.min(info.width, info.height)) : 0;
+  return info ? Math.round(0.025 * Math.min(info.width, info.height)) : 0;
+}
+
+/** Top-hat window in original pixels: the setting, or 2 % of the short side (at least 9). */
+export function haloWindowOf(data: Pick<SaedData, 'profile' | 'image'>): number {
+  const set = data.profile.haloWindow;
+  if (set !== null && set !== undefined) return set;
+  const info = data.image;
+  return info ? Math.max(9, Math.round(0.02 * Math.min(info.width, info.height))) : 15;
 }

@@ -28,6 +28,8 @@ export interface RadialOptions {
    * a short arc, too noisy to measure (default 0, the whole image).
    */
   minCoverage?: number;
+  /** 1 for pixels to use, 0 for pixels to leave out (for example annotations); default all. */
+  mask?: Uint8Array;
 }
 
 export interface RadialProfile {
@@ -55,6 +57,7 @@ export function radialProfile(
   const bins = Math.max(1, Math.ceil(rMax / w));
   const count = new Int32Array(bins);
   const median = options.statistic === 'median';
+  const mask = options.mask;
   // Grey levels 0…255 (all the images here) are counted per bin, which gives the exact median.
   let integer = true;
   if (median) {
@@ -74,7 +77,7 @@ export function radialProfile(
     const dy = y + 0.5 - centre.y;
     for (let x = 0; x < width; x++) {
       const r = Math.hypot(x + 0.5 - centre.x, dy);
-      if (r >= rMax) continue;
+      if (r >= rMax || (mask && !mask[y * width + x])) continue;
       const k = Math.floor(r / w);
       const v = data[y * width + x] as number;
       count[k] = (count[k] as number) + 1;

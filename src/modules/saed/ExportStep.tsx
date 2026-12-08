@@ -10,7 +10,7 @@ import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
 import { effectiveCalibration, ringSpacings, useRings, type Ring } from './analysis';
-import type { SaedData } from './data';
+import { haloWindowOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { useCandidates } from './PhasesStep';
 import { labelPlacement } from './overlay';
@@ -95,7 +95,10 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
       statistic: data.profile.statistic,
       binWidth: data.profile.binWidth,
       backgroundWidth: data.profile.backgroundWidth,
+      haloWindow: (data.profile.removeHalo ?? true) ? haloWindowOf(data) : null,
+      annotationsMasked: data.profile.maskAnnotations ?? true,
       calibration: effectiveCalibration(data),
+      correction: data.calibrationCorrection ?? null,
       spacings,
       addedByHand: rings.filter((r) => r.source === 'added').length,
       tolerancePercent: data.tolerancePercent,
