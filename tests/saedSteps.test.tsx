@@ -8,6 +8,7 @@ import type { FormFactors } from '../src/core/xrd/reference/powder';
 import { CalibrateStep } from '../src/modules/saed/CalibrateStep';
 import { initialSaedData, type ImageInfo, type SaedData } from '../src/modules/saed/data';
 import { ExportStep } from '../src/modules/saed/ExportStep';
+import { CentreStep } from '../src/modules/saed/CentreStep';
 import { PhasesStep } from '../src/modules/saed/PhasesStep';
 import { RingsStep } from '../src/modules/saed/RingsStep';
 import { saedSession } from '../src/modules/saed/session';
@@ -125,6 +126,40 @@ describe('SAED wizard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Bring back/ }));
     view.rerender(<RingsStep data={data} update={update} />);
     expect(screen.getByText(/^2\.35[45]\d$/)).toBeTruthy();
+  });
+
+  it('selects a ring, moves it out by half a pixel, and undoes the edits', () => {
+    let data = ready;
+    const update = (patch: Partial<SaedData>) => {
+      data = { ...data, ...patch };
+    };
+    const view = render(<RingsStep data={data} update={update} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Select ring 1' }));
+    view.rerender(<RingsStep data={data} update={update} />);
+    const title = screen.getByRole('heading', { name: /Ring 1 selected: radius/ });
+    const before = Number(/radius ([\d.]+) px/.exec(title.textContent ?? '')?.[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Move out →' }));
+    expect(data.exactRings).toHaveLength(1);
+    expect(data.exactRings?.[0]).toBeCloseTo(before + 0.5, 2);
+    view.rerender(<RingsStep data={data} update={update} />);
+    expect(screen.getByRole('heading', { name: /Ring 1 selected: radius/ }).textContent).toContain(
+      (before + 0.5).toFixed(2),
+    );
+    expect(screen.getAllByText('placed by hand')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo all ring edits' }));
+    expect(data.exactRings).toEqual([]);
+    expect(data.removedRings).toEqual([]);
+  });
+
+  it('moves the centre with the arrow buttons', () => {
+    let data = ready;
+    const update = (patch: Partial<SaedData>) => {
+      data = { ...data, ...patch };
+    };
+    render(<CentreStep data={data} update={update} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Move the centre right' }));
+    expect(data.centre?.x).toBeCloseTo(CENTRE.x + 0.5, 6);
+    expect(data.centre?.y).toBeCloseTo(CENTRE.y, 6);
   });
 
   it('shows the electron wavelength for a camera-length calibration', () => {

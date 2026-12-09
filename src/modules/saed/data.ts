@@ -66,6 +66,8 @@ export interface SaedData {
   addedRings: number[];
   /** Automatically found rings the user removed, radius in original pixels. */
   removedRings: number[];
+  /** Rings placed or moved by hand at an exact radius (not snapped to a peak), original pixels. */
+  exactRings?: number[];
   calibration: SaedCalibration;
   /** The scale bar drawn on the image (original pixels), for the scale-bar calibration. */
   scaleBar: { p1: Point; p2: Point } | null;
@@ -89,6 +91,7 @@ export const initialSaedData: SaedData = {
   profile: DEFAULT_PROFILE,
   addedRings: [],
   removedRings: [],
+  exactRings: [],
   calibration: { kind: 'none' },
   scaleBar: null,
   phases: [],

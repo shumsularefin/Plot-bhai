@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { cameraConstant, type SaedCalibration } from '../../core/saed/calibration';
 import { electronWavelength } from '../../core/saed/electron';
 import { distance, type Point } from '../../core/particles/geometry';
@@ -7,7 +7,8 @@ import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { ImageViewer, type DrawTool, type Tool } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
-import { effectiveCalibration, useRings } from './analysis';
+import { findScaleBar } from '../../core/saed/filters';
+import { effectiveCalibration, grayImageOf, useRings, workScaleOf } from './analysis';
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
@@ -39,6 +40,17 @@ function startOf(kind: Kind, previous: SaedCalibration): SaedCalibration {
   }
 }
 
+/** The scale bar burned into the image, in original pixels, if one is found. */
+export function detectScaleBar(image: DecodedImage, data: SaedData) {
+  const gray = grayImageOf(image);
+  const k = workScaleOf(image, gray);
+  const centre = data.centre ? { x: data.centre.x * k, y: data.centre.y * k } : null;
+  const bar = findScaleBar(gray.data, gray.width, gray.height, centre);
+  return bar
+    ? { p1: { x: bar.p1.x / k, y: bar.p1.y / k }, p2: { x: bar.p2.x / k, y: bar.p2.y / k } }
+    : null;
+}
+
 /** Wizard step 4: from pixels to reciprocal space. */
 export function CalibrateStep(context: StepContext<SaedData>) {
   return (
@@ -51,12 +63,34 @@ export function CalibrateStep(context: StepContext<SaedData>) {
 }
 
 function CalibrateView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
-  const [tool, setTool] = useState<Tool>('scale');
+  const [tool, setTool] = useState<Tool>(data.scaleBar ? 'pan' : 'scale');
   const { rings, scale } = useRings(image, data);
   const cal = data.calibration;
   const set = (next: SaedCalibration) => update({ calibration: next });
   const effective = effectiveCalibration(data);
   const lambdaL = cameraConstant(cal);
+  const [barNote, setBarNote] = useState<string | null>(null);
+
+  const findBar = (quiet: boolean) => {
+    const bar = detectScaleBar(image, data);
+    if (bar) {
+      update({
+        scaleBar: bar,
+        calibration:
+          cal.kind === 'scale-bar' ? cal : { kind: 'scale-bar', lengthPx: null, value: null },
+      });
+      setTool('pan');
+      setBarNote(
+        `Scale bar found on the image: ${distance(bar.p1, bar.p2).toFixed(0)} pixels long, marked on the image. Check that it covers the whole bar, then type the number printed next to it.`,
+      );
+    } else if (!quiet)
+      setBarNote('No scale bar found. Choose "Draw the scale bar" and drag along it by hand.');
+  };
+
+  // On the first visit, look for a scale bar burned into the image.
+  useEffect(() => {
+    if (cal.kind === 'none' && !data.scaleBar) findBar(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -179,9 +213,11 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
 
       {cal.kind === 'scale-bar' && (
         <>
-          <p class="field-hint">
-            Drag along the scale bar printed on the pattern, from one end to the other, then type
-            the value printed next to it.
+          <p class="field-hint" role="status">
+            {barNote ??
+              (data.scaleBar
+                ? 'Type the number printed next to the scale bar (for example 20 for "20 1/nm"). To redraw the bar, choose "Draw the scale bar" and drag along it.'
+                : 'Press "Find the scale bar", or choose "Draw the scale bar" and drag along the bar from one end to the other. Then type the number printed next to it.')}
           </p>
           <div class="tool-buttons" role="group" aria-label="Tool">
             {(
@@ -200,6 +236,9 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
                 {label}
               </button>
             ))}
+            <button type="button" class="btn" onClick={() => findBar(false)}>
+              Find the scale bar
+            </button>
           </div>
           <div class="radiation-fields">
             <NumberInput

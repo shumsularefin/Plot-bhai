@@ -13,10 +13,22 @@ import { RingOverlay } from './overlay';
 
 type Mode = 'pan' | 'centre' | 'points';
 
-const MODES: { mode: Mode; label: string }[] = [
-  { mode: 'pan', label: 'Move the image' },
-  { mode: 'centre', label: 'Click the centre' },
-  { mode: 'points', label: 'Click points on one ring' },
+const MODES: { mode: Mode; label: string; hint: string }[] = [
+  {
+    mode: 'pan',
+    label: 'Just look',
+    hint: 'Drag to move the image; zoom with the Zoom in button or Ctrl + scroll. Clicks do nothing.',
+  },
+  {
+    mode: 'centre',
+    label: 'Click the centre',
+    hint: 'Click where the centre of the rings is. Fine-tune it with the arrows below.',
+  },
+  {
+    mode: 'points',
+    label: 'Click points on one ring',
+    hint: 'Click three or more points spread around one clear ring, then press "Use the circle\'s centre" below.',
+  },
 ];
 
 const fixed = (v: number, digits = 2) => v.toFixed(digits);
@@ -61,11 +73,23 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
     if (!data.centre) runAuto();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [nudgeStep, setNudgeStep] = useState(0.5);
+  const nudge = (dx: number, dy: number) =>
+    data.centre &&
+    update({
+      centre: {
+        x: data.centre.x + dx * nudgeStep,
+        y: data.centre.y + dy * nudgeStep,
+        method: 'typed',
+      },
+    });
+
   const pick = (p: Point) => {
     if (mode === 'centre') update({ centre: { x: p.x, y: p.y, method: 'click' } });
     if (mode === 'points') update({ ringPoints: [...data.ringPoints, p] });
   };
   const tool: Tool = mode === 'pan' ? 'pan' : 'select';
+  const hint = MODES.find((m) => m.mode === mode)?.hint;
   const centre = data.centre;
 
   return (
@@ -83,6 +107,9 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
           </button>
         ))}
       </div>
+      <p class="field-hint" role="status">
+        {hint}
+      </p>
       <ImageViewer
         image={image}
         tool={tool}
@@ -142,6 +169,63 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
                   y !== null && update({ centre: { ...centre, y, method: 'typed' } })
                 }
               />
+            </div>
+            <div class="radiation-fields">
+              <div class="saed-nudge" role="group" aria-label="Move the centre">
+                <span />
+                <button
+                  type="button"
+                  class="btn"
+                  aria-label="Move the centre up"
+                  onClick={() => nudge(0, -1)}
+                >
+                  ↑
+                </button>
+                <span />
+                <button
+                  type="button"
+                  class="btn"
+                  aria-label="Move the centre left"
+                  onClick={() => nudge(-1, 0)}
+                >
+                  ←
+                </button>
+                <span />
+                <button
+                  type="button"
+                  class="btn"
+                  aria-label="Move the centre right"
+                  onClick={() => nudge(1, 0)}
+                >
+                  →
+                </button>
+                <span />
+                <button
+                  type="button"
+                  class="btn"
+                  aria-label="Move the centre down"
+                  onClick={() => nudge(0, 1)}
+                >
+                  ↓
+                </button>
+                <span />
+              </div>
+              <label class="inline-field">
+                Step
+                <select
+                  value={String(nudgeStep)}
+                  onChange={(e) => setNudgeStep(Number(e.currentTarget.value))}
+                >
+                  <option value="0.1">0.1 px</option>
+                  <option value="0.5">0.5 px</option>
+                  <option value="1">1 px</option>
+                  <option value="5">5 px</option>
+                </select>
+              </label>
+              <span class="field-hint">
+                Zoom in on a ring and move the centre until the blue circles follow the rings on
+                every side.
+              </span>
             </div>
             <p class="field-hint">
               {centre.method === 'auto'

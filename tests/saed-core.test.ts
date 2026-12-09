@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import scattering from '../data/reference/scattering-factors.json';
 import { cameraConstant, radiusScale } from '../src/core/saed/calibration';
 import { beamStopMask, coarseCentre, findCentre, fitCircle } from '../src/core/saed/centre';
-import { findAnnotations, maskOutside, whiteTopHat } from '../src/core/saed/filters';
+import { findAnnotations, findScaleBar, maskOutside, whiteTopHat } from '../src/core/saed/filters';
 import { BOHR_RADIUS_A, electronScattering, electronWavelength } from '../src/core/saed/electron';
 import { calibrationCheck, electronLines, matchRings, ringLattice } from '../src/core/saed/phases';
 import { radialProfile } from '../src/core/saed/radial';
@@ -335,6 +335,31 @@ describe('preparing a real pattern', () => {
     expect(mask[171 * w + 108]).toBe(0);
     expect(mask[41 * w + 61]).toBe(1);
     expect(mask[100 * w + 100]).toBe(1);
+  });
+});
+
+describe('scale bar on the image', () => {
+  it('is found end to end, ticks included, and not taken from the direct beam', () => {
+    const w = 400;
+    const h = 400;
+    const data = new Uint8Array(w * h);
+    const fill = (x0: number, y0: number, x1: number, y1: number) => {
+      for (let y = y0; y <= y1; y++) data.fill(255, y * w + x0, y * w + x1 + 1);
+    };
+    fill(150, 150, 250, 250); // a saturated direct beam, wider than the bar is long
+    fill(30, 370, 129, 373); // the bar: 100 pixels, 4 rows
+    fill(30, 355, 32, 373); // end ticks
+    fill(127, 355, 129, 373);
+    fill(140, 360, 150, 375); // a letter of its label
+    const bar = findScaleBar(data, w, h, { x: 200, y: 200 });
+    expect(bar).not.toBeNull();
+    expect((bar?.p2.x ?? 0) - (bar?.p1.x ?? 0)).toBe(100);
+    expect(bar?.p1.y).toBeCloseTo(372, 6);
+  });
+
+  it('is null when there is none', () => {
+    const data = new Uint8Array(200 * 200);
+    expect(findScaleBar(data, 200, 200, null)).toBeNull();
   });
 });
 

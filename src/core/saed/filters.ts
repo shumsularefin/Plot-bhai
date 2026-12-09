@@ -164,3 +164,72 @@ export function maskOutside(
     for (let y = b.y0; y <= b.y1; y++) mask.fill(0, y * width + b.x0, y * width + b.x1 + 1);
   return mask;
 }
+
+export interface ScaleBarGuess {
+  /** Ends of the bar, image pixels. */
+  p1: { x: number; y: number };
+  p2: { x: number; y: number };
+}
+
+/**
+ * The scale bar burned into an exported pattern: the longest horizontal run of near-white pixels
+ * (grey level ≥ 250), at least `minFraction` of the image width and at most `maxThickness` rows
+ * thick, away from the centre. The bar is measured from end to end of the line, end ticks
+ * included, as most microscope software draws a bar of the stated length; check it against your software. Returns null when
+ * there is no such run.
+ */
+export function findScaleBar(
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+  centre: { x: number; y: number } | null,
+  options: { minFraction?: number; maxThickness?: number; keepRadius?: number } = {},
+): ScaleBarGuess | null {
+  const minLength = Math.max(20, (options.minFraction ?? 0.08) * width);
+  const maxThickness = options.maxThickness ?? Math.max(6, Math.round(0.012 * height));
+  const keep = options.keepRadius ?? 0.1 * Math.min(width, height);
+  const bright = (x: number, y: number) => (data[y * width + x] as number) >= 250;
+  // Longest run of each row.
+  const runs: { x0: number; x1: number }[] = [];
+  for (let y = 0; y < height; y++) {
+    let best = { x0: 0, x1: -1 };
+    let start = -1;
+    for (let x = 0; x <= width; x++) {
+      const on = x < width && bright(x, y);
+      if (on && start < 0) start = x;
+      if (!on && start >= 0) {
+        if (x - 1 - start > best.x1 - best.x0) best = { x0: start, x1: x - 1 };
+        start = -1;
+      }
+    }
+    runs.push(best);
+  }
+  let found: { y0: number; y1: number; x0: number; x1: number } | null = null;
+  for (let y = 0; y < height;) {
+    const r = runs[y] as { x0: number; x1: number };
+    if (r.x1 - r.x0 + 1 < minLength) {
+      y++;
+      continue;
+    }
+    // Rows of the same bar: runs that overlap this one almost entirely.
+    let y1 = y;
+    while (y1 + 1 < height) {
+      const n = runs[y1 + 1] as { x0: number; x1: number };
+      if (Math.abs(n.x0 - r.x0) > 3 || Math.abs(n.x1 - r.x1) > 3) break;
+      y1++;
+    }
+    const thick = y1 - y + 1;
+    const mid = (y + y1) / 2;
+    const nearCentre =
+      centre !== null &&
+      Math.abs(mid - centre.y) < keep &&
+      r.x0 - keep < centre.x &&
+      centre.x < r.x1 + keep;
+    if (thick <= maxThickness && !nearCentre && (!found || r.x1 - r.x0 > found.x1 - found.x0))
+      found = { y0: y, y1, x0: r.x0, x1: r.x1 };
+    y = y1 + 1;
+  }
+  if (!found) return null;
+  const y = (found.y0 + found.y1 + 1) / 2;
+  return { p1: { x: found.x0, y }, p2: { x: found.x1 + 1, y } };
+}

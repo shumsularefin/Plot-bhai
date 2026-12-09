@@ -102,7 +102,8 @@ export interface Ring {
   height: number;
   /** Original pixels. */
   fwhm: number | null;
-  source: 'auto' | 'added';
+  /** auto: found; added: clicked and snapped to the nearest peak; exact: placed or moved by hand. */
+  source: 'auto' | 'added' | 'exact';
 }
 
 /** The radial profile about the centre, in original pixels. */
@@ -172,6 +173,13 @@ export function ringsOf(data: SaedData, profile: Profile | null): Ring[] {
       fwhm: measured.fwhm,
       source: 'added',
     });
+  }
+  for (const radius of data.exactRings ?? []) {
+    const filtered = list.filter((x) => !sameRing(x.radius, radius, step));
+    list.length = 0;
+    list.push(...filtered);
+    const i = Math.max(0, Math.min(r.length - 1, Math.round((radius - (r[0] as number)) / step)));
+    list.push({ radius, height: net[i] as number, fwhm: null, source: 'exact' });
   }
   return list.sort((a, b) => a.radius - b.radius).map((ring, i) => ({ ...ring, n: i + 1 }));
 }
@@ -283,7 +291,7 @@ export function useRings(image: DecodedImage, data: SaedData) {
   const rings = useMemo(
     () => ringsOf(data, profile),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the parts of data ringsOf reads
-    [profile, data.addedRings, data.removedRings, data.profile, data.image],
+    [profile, data.addedRings, data.removedRings, data.exactRings, data.profile, data.image],
   );
   const scale = scaleOf(data);
   return { profile, rings, scale };

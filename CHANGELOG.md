@@ -26,6 +26,11 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   phase fits much better with every d scaled by the same factor (scale bars are often a few
   percent off), it says so and can apply the correction. Lines are calculated down to the finest
   ring measured (to 0.4 Å).
+- **SAED, easier to use**: rings can be selected, added or removed by clicking them on the image
+  or the plot, and a selected ring can be moved in or out in small steps; the centre has arrow
+  buttons for fine adjustment; ring detection is a simple Fewer / Normal / More choice with the
+  detailed settings under More settings; a scale bar burned into the image is found and measured
+  automatically; and every step's tips say what to click.
 
 ## 1.2.0 (2026-11-25)
 
