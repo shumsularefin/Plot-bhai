@@ -23,8 +23,14 @@ export function clearImageCache(): void {
   cache = undefined;
 }
 
-/** Loads the image of the saved state: from the cache, or from the file stored in IndexedDB. */
-export function useImage(info: ImageInfo | null): State {
+/**
+ * Loads the image of the saved state: from the cache, or from the file stored in IndexedDB
+ * (the particle tool's store unless another `load` is given).
+ */
+export function useImage(
+  info: Pick<ImageInfo, 'id' | 'name'> | null,
+  load: (id: string) => Promise<Blob | undefined> = loadStoredImage,
+): State {
   const [state, setState] = useState<State>(() =>
     info && cache?.id === info.id
       ? { status: 'ready', image: cache.image }
@@ -43,7 +49,7 @@ export function useImage(info: ImageInfo | null): State {
     let active = true;
     setState({ status: 'loading' });
     void (async () => {
-      const blob = await loadStoredImage(info.id);
+      const blob = await load(info.id);
       if (!blob) {
         if (active) {
           setState({

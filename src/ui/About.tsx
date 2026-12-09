@@ -462,6 +462,30 @@ export default function About() {
         </p>
       </section>
 
+      <section aria-labelledby="about-saed">
+        <h2 id="about-saed">SAED ring patterns</h2>
+        <ul class="about-eqs">
+          <Eq note="Relativistic electron wavelength at accelerating voltage V">
+            λ = h / √(2 m₀ e V (1 + e V / 2 m₀ c²))
+          </Eq>
+          <Eq note="Ring radius R, camera length L; R d ≈ λ L at small angles">
+            tan 2θ = R / L, 1/d = 2 sin θ / λ
+          </Eq>
+          <Eq note="Electron scattering factor from the X-ray factor (Mott–Bethe), s = sin θ / λ, a₀ the Bohr radius">
+            f_e(s) = (Z − f_x(s)) / (8π² a₀ s²)
+          </Eq>
+          <Eq note="Kinematic ring height in the azimuthally averaged profile; m the multiplicity">
+            I ∝ m |F|² d²
+          </Eq>
+        </ul>
+        <p>
+          The centre is found from the symmetry of the pattern, so check it against the rings. Ring
+          intensities are kinematic; dynamical scattering and texture change them on real patterns,
+          so phases are judged mainly by ring positions. Patterns of single crystals (spots) are not
+          indexed yet.
+        </p>
+      </section>
+
       <section aria-labelledby="about-thermal">
         <h2 id="about-thermal">Thermal analysis</h2>
         <p>
