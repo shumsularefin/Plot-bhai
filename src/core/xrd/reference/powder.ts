@@ -280,10 +280,29 @@ export interface Reflection {
 }
 
 /**
- * All allowed reflections with d ≥ dMin (Å), grouped into powder lines by d-spacing
- * (relative difference below 1e-6), sorted from the largest d.
+ * Scattering amplitude of one atom of `element` at s² = (sin θ / λ)² = 1 / (4d²) (Å⁻²), for a
+ * radiation other than X-rays (for example electrons, see core/saed/electron.ts).
  */
-export function reflections(crystal: Crystal, factors: FormFactors, dMin: number): Reflection[] {
+export type ScatteringFunction = (element: string, s2: number) => number;
+
+/** The X-ray scattering factor f(s) = Σ a_i exp(−b_i s²) + c of a four-Gaussian fit. */
+export function xrayScattering(f: FormFactor, s2: number): number {
+  let scatter = f[8];
+  for (let i = 0; i < 4; i++) scatter += (f[i] as number) * Math.exp(-(f[i + 4] as number) * s2);
+  return scatter;
+}
+
+/**
+ * All allowed reflections with d ≥ dMin (Å), grouped into powder lines by d-spacing
+ * (relative difference below 1e-6), sorted from the largest d. `scatter` replaces the X-ray
+ * scattering factors (for electrons); without it the four-Gaussian X-ray factors are used.
+ */
+export function reflections(
+  crystal: Crystal,
+  factors: FormFactors,
+  dMin: number,
+  scatter?: ScatteringFunction,
+): Reflection[] {
   const gStar = reciprocalMetric(crystal.cell);
   const sites = expandAtoms(crystal);
   const { a, b, c } = crystal.cell;
@@ -302,10 +321,9 @@ export function reflections(crystal: Crystal, factors: FormFactors, dMin: number
         let re = 0;
         let im = 0;
         for (const site of sites) {
-          const f = factors[site.element] as FormFactor;
-          let scatter = f[8];
-          for (let i = 0; i < 4; i++)
-            scatter += (f[i] as number) * Math.exp(-(f[i + 4] as number) * s2);
+          const amplitudeOf = scatter
+            ? scatter(site.element, s2)
+            : xrayScattering(factors[site.element] as FormFactor, s2);
           let t: number;
           if (site.u) {
             const u = site.u;
@@ -319,7 +337,7 @@ export function reflections(crystal: Crystal, factors: FormFactors, dMin: number
             t = Math.exp((-2 * Math.PI ** 2 * site.uIso) / (d * d));
           }
           const phase = 2 * Math.PI * (h * site.x[0] + k * site.x[1] + l * site.x[2]);
-          const amplitude = site.occupancy * scatter * t;
+          const amplitude = site.occupancy * amplitudeOf * t;
           re += amplitude * Math.cos(phase);
           im += amplitude * Math.sin(phase);
         }

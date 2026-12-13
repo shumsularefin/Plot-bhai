@@ -371,7 +371,7 @@ function StructureToggle({
 }
 
 /** Loads CIF files and calculates their lines in a worker. */
-function CifLoader({ onLoaded }: { onLoaded: (phases: ReferencePhase[]) => void }) {
+export function CifLoader({ onLoaded }: { onLoaded: (phases: ReferencePhase[]) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problems, setProblems] = useState<{ name: string; error: string }[]>([]);

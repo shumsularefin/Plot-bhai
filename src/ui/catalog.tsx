@@ -35,6 +35,22 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
         icon: <path d="M4 42h40M5 40V6M5 40h3l2-14 2 14h2l3-30 3 30h2l2-18 2 18h3l2-10 2 10h4" />,
       },
       {
+        name: 'SAED Rings',
+        badge: '.TIF / .PNG',
+        features: 'd-Spacings, Phase Match',
+        description:
+          'Find the centre and rings of an electron diffraction pattern, turn them into d-spacings and compare them with crystal structures.',
+        href: '#/saed',
+        icon: (
+          <>
+            <circle cx="24" cy="24" r="2.5" />
+            <circle cx="24" cy="24" r="8" />
+            <circle cx="24" cy="24" r="13" />
+            <circle cx="24" cy="24" r="19" />
+          </>
+        ),
+      },
+      {
         name: 'Plot Digitizer',
         badge: '.PNG / .JPG',
         features: 'Log/Linear Axes, Calibration',
@@ -142,6 +158,8 @@ const KEYWORDS: Record<string, string> = {
   '#/thermal':
     'tga dsc dtg mass loss heat flow enthalpy glass transition calcination kissinger ozawa friedman activation energy oit purity cp',
   '#/particles': 'sem tem image size distribution histogram watershed stereology feret',
+  '#/saed':
+    'selected area electron diffraction tem rings d-spacing camera length polycrystalline nanocrystalline radial profile',
   '#/report': 'summary combine pdf html methods',
 };
 

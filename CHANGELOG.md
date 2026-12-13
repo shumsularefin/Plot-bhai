@@ -6,6 +6,32 @@ depend on. Each version is archived on Zenodo; the concept DOI
 [10.5281/zenodo.24222105](https://doi.org/10.5281/zenodo.24222105) always points to the latest.
 Details of every check are in [docs/validation.md](docs/validation.md).
 
+## Unreleased
+
+### New features
+
+- **SAED ring patterns**: a new tool for selected area electron diffraction patterns of
+  polycrystalline and nanocrystalline samples. It finds the pattern centre automatically (from the
+  centrosymmetry of the pattern, robust to a beam stop) or from points clicked on a ring, averages
+  the pattern into a radial profile (mean or median), finds the rings, and converts their radii to
+  d-spacings with the reciprocal pixel size, a scale bar, the camera length and voltage
+  (relativistic wavelength, exact geometry) or a ring of a known standard. The d-spacings are
+  compared with crystal structures from the COD search or CIF files, using kinematic ring
+  intensities with Mott–Bethe electron scattering factors, and the cell is refined from the matched
+  rings. Exports the ring table, the radial profile, a labelled pattern, the figure and a methods
+  text. Single-crystal spot patterns are not indexed yet.
+- **SAED, spotty nanoparticle patterns**: a halo filter (white top-hat) brings out spotty rings
+  over the glow of the direct beam, burned-in scale bars and labels are left out of the profile,
+  the automatic centre ignores the beam stop, and the phase step checks the calibration: when a
+  phase fits much better with every d scaled by the same factor (scale bars are often a few
+  percent off), it says so and can apply the correction. Lines are calculated down to the finest
+  ring measured (to 0.4 Å).
+- **SAED, easier to use**: rings can be selected, added or removed by clicking them on the image
+  or the plot, and a selected ring can be moved in or out in small steps; the centre has arrow
+  buttons for fine adjustment; ring detection is a simple Fewer / Normal / More choice with the
+  detailed settings under More settings; a scale bar burned into the image is found and measured
+  automatically; and every step's tips say what to click.
+
 ## 1.2.0 (2026-11-25)
 
 Full technical and scientific audit release (Stages 1–10): zero-dependency Excel `.xlsx` import,

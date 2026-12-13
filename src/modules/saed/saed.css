@@ -1,0 +1,105 @@
+.saed-ring-halo {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 3.5;
+}
+
+.saed-ring {
+  stroke-width: 1.5;
+}
+
+.saed-ring.is-measured {
+  stroke: #3d8bfd;
+}
+
+.saed-ring.is-phase {
+  stroke: #ffd400;
+  stroke-dasharray: 5 4;
+}
+
+.saed-ring.is-fit {
+  stroke: var(--plot-6);
+  stroke-dasharray: 3 3;
+}
+
+.saed-ring.is-strong {
+  stroke-width: 3;
+}
+
+.saed-ring-label.is-phase {
+  fill: #ffd400;
+}
+
+.saed-point {
+  fill: var(--plot-6);
+  stroke: #000000;
+  stroke-width: 1.5;
+}
+
+.saed-centre-mark {
+  stroke: #ff3b3b;
+  stroke-width: 2;
+}
+
+.saed-table td.is-number,
+.saed-table th.is-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.saed-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.saed-notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.saed-notice p {
+  margin: 0;
+}
+
+.saed-notice p + p {
+  margin-top: var(--space-2);
+}
+
+.saed-notice .btn {
+  margin-top: var(--space-2);
+}
+
+.saed-lead {
+  margin-bottom: var(--space-2);
+}
+
+.saed-selected {
+  border-color: var(--color-accent);
+}
+
+.saed-selected .process-step-title {
+  margin: 0 0 var(--space-1);
+}
+
+.saed-table tr.is-selected td {
+  background: var(--color-accent-soft);
+}
+
+.saed-row-actions {
+  white-space: nowrap;
+}
+
+.saed-nudge {
+  display: grid;
+  grid-template-columns: repeat(3, var(--touch-target));
+  gap: var(--space-1);
+}
+
+.saed-nudge .btn {
+  min-width: 0;
+  padding: 0;
+}
+
+.saed-ring.is-measured.is-strong {
+  stroke: #ff9f1a;
+}
