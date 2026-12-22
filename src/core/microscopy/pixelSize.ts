@@ -14,7 +14,7 @@
  * XResolution of any other file is a print resolution and says nothing about the sample.
  */
 
-import { electronWavelength } from '../saed/electron.ts';
+import { electronWavelength } from '../saed/wavelength.ts';
 import type { PixelSize } from './dm.ts';
 
 const NM_PER: Record<string, number> = {
