@@ -3,6 +3,7 @@ import { ringLattice, STRONG_LINE } from '../../core/saed/phases';
 import { formatHkl } from '../../core/xrd/reference/hkl';
 import { phaseReference } from '../../core/xrd/reference/source';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
+import { formatWithSigma } from '../../ui/format';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
@@ -21,6 +22,7 @@ import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
 import { SaedPlot } from './SaedPlot';
+import { useSaveRings } from './summary';
 
 /** Wizard step 5: compare the rings with candidate phases. */
 export function PhasesStep(context: StepContext<SaedData>) {
@@ -49,6 +51,7 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
   const { profile, rings, scale } = useRings(image, data);
   const spacings = useMemo(() => ringSpacings(rings, scale), [rings, scale]);
   const { ranked, shown } = useCandidates(data, spacings);
+  useSaveRings(data, profile, rings);
 
   if (!scale || !spacings)
     return <p>The pattern is not calibrated yet. Go back to step 4 to calibrate it.</p>;
@@ -401,7 +404,7 @@ function LatticeResult({
         ? `${outcome.fit.edges
             .map(
               (e) =>
-                `${e.name} = ${e.a.value.toFixed(4)}${Number.isNaN(e.a.sigma) ? '' : ` ± ${e.a.sigma.toFixed(4)}`} Å (reference ${cell[e.name].toFixed(4)} Å)`,
+                `${e.name} = ${formatWithSigma(e.a.value, e.a.sigma)} Å (reference ${cell[e.name].toFixed(4)} Å)`,
             )
             .join(', ')}, from ${outcome.fit.n} rings.${
             correctedTo

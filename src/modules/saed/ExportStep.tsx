@@ -1,27 +1,18 @@
 import { useMemo, useState } from 'preact/hooks';
-import { saedMethodsText } from '../../core/saed/methods';
-import { ringLattice } from '../../core/saed/phases';
 import { formatHkl } from '../../core/xrd/reference/hkl';
-import { phaseReference } from '../../core/xrd/reference/source';
 import { SessionSection } from '../../ui/SessionSection';
 import { downloadBlob, fileStem } from '../../ui/plot/export';
-import { SOFTWARE } from '../../ui/software';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
-import {
-  effectiveCalibration,
-  pixelSizeFromFile,
-  ringSpacings,
-  useRings,
-  type Ring,
-} from './analysis';
-import { haloWindowOf, type SaedData } from './data';
+import { ringSpacings, useRings, type Ring } from './analysis';
+import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { useCandidates } from './PhasesStep';
 import { labelPlacement } from './overlay';
 import { SaedPlot } from './SaedPlot';
 import { SAED_SESSION_HINT, saedSession } from './session';
+import { saedMethods, useSaveRings } from './summary';
 
 /** Wizard step 6: tables, figure, labelled image and methods text. */
 export function ExportStep(context: StepContext<SaedData>) {
@@ -92,44 +83,11 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
   const { shown } = useCandidates(data, spacings);
   const name = data.image?.name.replace(/\.[^.]+$/, '') ?? 'saed';
 
-  const methods = useMemo(() => {
-    if (!data.centre || !spacings) return null;
-    return saedMethodsText({
-      software: SOFTWARE,
-      synthetic: data.image?.synthetic ?? false,
-      centre: { ...data.centre, points: data.ringPoints.length },
-      statistic: data.profile.statistic,
-      binWidth: data.profile.binWidth,
-      backgroundWidth: data.profile.backgroundWidth,
-      haloWindow: (data.profile.removeHalo ?? true) ? haloWindowOf(data) : null,
-      annotationsMasked: data.profile.maskAnnotations ?? true,
-      calibration: effectiveCalibration(data),
-      calibrationFromFile: pixelSizeFromFile(data),
-      correction: data.calibrationCorrection ?? null,
-      spacings,
-      addedByHand: rings.filter((r) => r.source === 'added').length,
-      tolerancePercent: data.tolerancePercent,
-      phases: shown.map((c) => {
-        const lattice = ringLattice(c.phase, spacings, c.match);
-        return {
-          name: c.phase.name,
-          formula: c.phase.formula,
-          source: phaseReference(c.phase),
-          explained: c.match.rings.filter((r) => r.lines.length > 0).length,
-          total: spacings.length,
-          fromStructure: c.fromStructure,
-          cell: lattice.ok
-            ? lattice.fit.edges
-                .map(
-                  (e) =>
-                    `${e.name} = ${e.a.value.toFixed(4)}${Number.isNaN(e.a.sigma) ? '' : `(${Math.round(e.a.sigma * 1e4)})`} Å`,
-                )
-                .join(', ')
-            : null,
-        };
-      }),
-    });
-  }, [data, spacings, rings, shown]);
+  useSaveRings(data, profile, rings);
+  const methods = useMemo(
+    () => saedMethods(data, rings, spacings, shown),
+    [data, spacings, rings, shown],
+  );
 
   if (!data.centre || !profile)
     return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
