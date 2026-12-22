@@ -67,7 +67,7 @@ export function UploadStep({ data, update }: StepContext<UvvisData>) {
     return Math.min(added.length, room);
   };
 
-  const importFiles = (list: FileList | null) => {
+  const importFiles = (list: FileList | File[] | null) => {
     const files = list ? [...list] : [];
     if (files.length === 0) return;
     void importAll(

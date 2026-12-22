@@ -1,5 +1,8 @@
+import { dmVersion, readDm, type PixelSize } from '../../core/microscopy/dm';
+import { levelsToRgba, reduceImage, toLevels, type LevelImage } from '../../core/microscopy/levels';
+import { tiffSettings } from '../../core/microscopy/pixelSize';
 import { workingScale } from '../../core/particles/geometry';
-import { ifdToRgba } from '../../core/particles/tiff';
+import { ifdToLevels, ifdToRgba, readLong32, type TiffPage } from '../../core/particles/tiff';
 import type { ImageInfo } from './data';
 
 /** Images with more pixels than this are refused: decoding them would exhaust a phone's memory. */
@@ -15,16 +18,30 @@ export interface DecodedImage {
   workScale: number;
   format: ImageInfo['format'];
   notes: string[];
+  /**
+   * Grey levels of the working copy at the full depth of the camera, when the file has more than
+   * 8 bits per pixel: 0 to 255 is what the screen shows, brighter pixels are above 255.
+   */
+  levels: LevelImage | null;
+  /** What the microscope software stored about the image. */
+  settings: MicroscopeSettings;
 }
+
+export interface MicroscopeSettings {
+  pixelSize: PixelSize | null;
+  kV: number | null;
+  cameraLengthMm: number | null;
+}
+
+const NO_SETTINGS: MicroscopeSettings = { pixelSize: null, kV: null, cameraLengthMm: null };
 
 export type DecodeResult = { ok: true; image: DecodedImage } | { ok: false; error: string };
 
 const EXPORT_HINT =
   'Save or export the image as PNG, JPEG or TIFF (in the microscope software or in a program such as ImageJ), then load that file.';
 
-/** The file type from the first bytes, or from the extension for formats we only name. */
+/** The file type from the first bytes. */
 export function sniffFormat(
-  name: string,
   bytes: Uint8Array,
 ): { format: ImageInfo['format'] } | { error: string } {
   const startsWith = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);
@@ -33,14 +50,10 @@ export function sniffFormat(
   if (startsWith(0x49, 0x49, 0x2a, 0x00) || startsWith(0x4d, 0x4d, 0x00, 0x2a)) {
     return { format: 'tiff' };
   }
-  const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
-  if (extension === 'dm3' || extension === 'dm4') {
-    return {
-      error: `Gatan DigitalMicrograph (.${extension}) files are a proprietary format that this site cannot read. ${EXPORT_HINT}`,
-    };
-  }
+  const dm = dmVersion(bytes);
+  if (dm) return { format: dm === 3 ? 'dm3' : 'dm4' };
   return {
-    error: `This does not look like a PNG, JPEG or TIFF image. ${EXPORT_HINT}`,
+    error: `This does not look like a Gatan (.dm3, .dm4), TIFF, PNG or JPEG image. ${EXPORT_HINT}`,
   };
 }
 
@@ -51,61 +64,116 @@ function makeCanvas(width: number, height: number): HTMLCanvasElement {
   return canvas;
 }
 
+/** A canvas with the given pixels, no larger than the working limit. */
+function workingCanvas(
+  width: number,
+  height: number,
+  rgba: Uint8ClampedArray<ArrayBuffer>,
+): HTMLCanvasElement {
+  const full = makeCanvas(width, height);
+  full.getContext('2d')?.putImageData(new ImageData(rgba, width, height), 0, 0);
+  const scale = workingScale(width, height);
+  if (scale >= 1) return full;
+  const small = makeCanvas(Math.round(width * scale), Math.round(height * scale));
+  const ctx = small.getContext('2d');
+  if (ctx) {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(full, 0, 0, small.width, small.height);
+  }
+  return small;
+}
+
+/** A decoded image from grey levels deeper than 8 bits. */
+function fromLevels(
+  full: LevelImage,
+  rest: Pick<DecodedImage, 'format' | 'notes' | 'settings'>,
+): DecodeResult {
+  const scale = workingScale(full.width, full.height);
+  const levels = reduceImage(full, Math.round(full.width * scale), Math.round(full.height * scale));
+  return {
+    ok: true,
+    image: {
+      ...rest,
+      source: workingCanvas(levels.width, levels.height, levelsToRgba(levels)),
+      width: full.width,
+      height: full.height,
+      workScale: scale,
+      levels,
+    },
+  };
+}
+
+function decodeDm(bytes: Uint8Array, format: ImageInfo['format']): DecodeResult {
+  const read = readDm(bytes);
+  if (!read.ok) return read;
+  const { width, height, data, pixelSize, kV, cameraLengthMm, notes } = read.image;
+  if (width * height > MAX_PIXELS) return { ok: false, error: tooBig(width, height) };
+  return fromLevels(toLevels(data, width, height), {
+    format,
+    notes,
+    settings: { pixelSize, kV, cameraLengthMm },
+  });
+}
+
+async function decodeTiff(bytes: Uint8Array): Promise<DecodeResult> {
+  const { decode, pageCount } = await import('tiff');
+  const notes: string[] = [];
+  let page: TiffPage;
+  let fields: ReadonlyMap<number, unknown>;
+  try {
+    const [header] = decode(bytes, { ignoreImageData: true, pages: [0] });
+    if (!header) return { ok: false, error: 'This TIFF contains no image.' };
+    if (header.width * header.height > MAX_PIXELS)
+      return { ok: false, error: tooBig(header.width, header.height) };
+    fields = header.fields;
+    const long = readLong32(bytes, fields);
+    page = long ?? (decode(bytes, { pages: [0] })[0] as TiffPage);
+    const pages = pageCount(bytes);
+    if (pages > 1) notes.push(`This TIFF has ${pages} pages. Only the first page is used.`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : '';
+    return {
+      ok: false,
+      error: `This TIFF could not be read${reason ? ` (${reason})` : ''}. ${EXPORT_HINT}`,
+    };
+  }
+  const { width, height } = page;
+  const stored = tiffSettings(fields, width);
+  const rest = {
+    format: 'tiff' as const,
+    notes: [...notes, ...stored.notes],
+    settings: { pixelSize: stored.pixelSize, kV: stored.kV, cameraLengthMm: null },
+  };
+  const levels = ifdToLevels(page);
+  if (levels) return fromLevels(levels, rest);
+  const rgba = ifdToRgba(page);
+  if ('error' in rgba) return { ok: false, error: rgba.error };
+  return {
+    ok: true,
+    image: {
+      ...rest,
+      source: workingCanvas(width, height, rgba.data),
+      width,
+      height,
+      workScale: workingScale(width, height),
+      levels: null,
+    },
+  };
+}
+
 /**
- * Decodes an image file. PNG and JPEG use the browser's decoder; TIFF uses a decoder that is
- * loaded only when a TIFF is opened. Images whose long side is over the working limit also get
- * a smaller working copy for the screen; measurements always stay in original pixels.
+ * Decodes an image file. PNG and JPEG use the browser's decoder; Gatan files are read here, and
+ * TIFF uses a decoder that is loaded only when a TIFF is opened. Images whose long side is over
+ * the working limit also get a smaller working copy for the screen; measurements always stay in
+ * original pixels.
  */
-export async function decodeImage(
-  name: string,
-  bytes: Uint8Array,
-  blob: Blob,
-): Promise<DecodeResult> {
-  const sniffed = sniffFormat(name, bytes);
+export async function decodeImage(bytes: Uint8Array, blob: Blob): Promise<DecodeResult> {
+  const sniffed = sniffFormat(bytes);
   if ('error' in sniffed) return { ok: false, error: sniffed.error };
   const { format } = sniffed;
-  const notes: string[] = [];
-
   try {
-    if (format === 'tiff') {
-      const { decode } = await import('tiff');
-      let pages;
-      try {
-        pages = decode(bytes);
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : '';
-        return {
-          ok: false,
-          error: `This TIFF could not be read${reason ? ` (${reason})` : ''}. ${EXPORT_HINT}`,
-        };
-      }
-      const page = pages[0];
-      if (!page) return { ok: false, error: 'This TIFF contains no image.' };
-      if (pages.length > 1) {
-        notes.push(`This TIFF has ${pages.length} pages. Only the first page is used.`);
-      }
-      if (page.width * page.height > MAX_PIXELS)
-        return { ok: false, error: tooBig(page.width, page.height) };
-      const rgba = ifdToRgba(page);
-      if ('error' in rgba) return { ok: false, error: rgba.error };
-      const full = makeCanvas(rgba.width, rgba.height);
-      full.getContext('2d')?.putImageData(new ImageData(rgba.data, rgba.width, rgba.height), 0, 0);
-      const scale = workingScale(rgba.width, rgba.height);
-      let source: CanvasImageSource = full;
-      if (scale < 1) {
-        const small = makeCanvas(Math.round(rgba.width * scale), Math.round(rgba.height * scale));
-        const ctx = small.getContext('2d');
-        if (ctx) {
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(full, 0, 0, small.width, small.height);
-        }
-        source = small;
-      }
-      return {
-        ok: true,
-        image: { source, width: rgba.width, height: rgba.height, workScale: scale, format, notes },
-      };
-    }
+    if (format === 'dm3' || format === 'dm4') return decodeDm(bytes, format);
+    if (format === 'tiff') return await decodeTiff(bytes);
 
     const whole = await createImageBitmap(blob);
     const { width, height } = whole;
@@ -114,15 +182,15 @@ export async function decodeImage(
       return { ok: false, error: tooBig(width, height) };
     }
     const scale = workingScale(width, height);
-    if (scale >= 1)
-      return { ok: true, image: { source: whole, width, height, workScale: 1, format, notes } };
+    const rest = { width, height, format, notes: [], levels: null, settings: NO_SETTINGS };
+    if (scale >= 1) return { ok: true, image: { ...rest, source: whole, workScale: 1 } };
     const small = await createImageBitmap(blob, {
       resizeWidth: Math.round(width * scale),
       resizeHeight: Math.round(height * scale),
       resizeQuality: 'high',
     });
     whole.close();
-    return { ok: true, image: { source: small, width, height, workScale: scale, format, notes } };
+    return { ok: true, image: { ...rest, source: small, workScale: scale } };
   } catch {
     return {
       ok: false,

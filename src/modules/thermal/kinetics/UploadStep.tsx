@@ -17,7 +17,7 @@ export function KineticsUploadStep({ data, update }: StepContext<KineticsData>) 
   const fileInput = useRef<HTMLInputElement>(null);
   const { runs } = data;
 
-  const load = async (list: FileList | null) => {
+  const load = async (list: FileList | File[] | null) => {
     if (!list || list.length === 0) return;
     setBusy(true);
     let nextId = data.nextId;

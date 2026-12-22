@@ -1,10 +1,14 @@
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
+import { FileDrop } from '../../ui/FileDrop';
 import { HelpTip } from '../../ui/HelpTip';
 import { SessionSection } from '../../ui/SessionSection';
 import type { StepContext } from '../../ui/wizard/types';
-import { newId, type ImageInfo } from '../particles/data';
+import { newId } from '../particles/data';
 import { decodeImage } from '../particles/decode';
 import { ImageViewer } from '../particles/ImageViewer';
+import { pixelAspect, pixelNm, pixelPerNm } from '../../core/microscopy/pixelSize';
+import { pixelSizeFromFile } from './analysis';
+import { FORMAT_NAMES, IMAGE_ACCEPT, imageInfo, sha256Hex } from '../particles/imageFile';
 import { cacheImage, clearImageCache } from '../particles/useImage';
 import { initialSaedData, type SaedData } from './data';
 import { EXAMPLE_DESCRIPTION, EXAMPLE_PER_PIXEL, makeExampleImage } from './example';
@@ -12,24 +16,11 @@ import { ImageGate, useSaedImage } from './ImageGate';
 import { SAED_SESSION_HINT, saedSession } from './session';
 import { saedImages } from './store';
 
-async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string | null> {
-  try {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return null;
-  }
-}
-
-const FORMAT_NAMES = { png: 'PNG', jpeg: 'JPEG', tiff: 'TIFF' } as const;
-
 /** Wizard step 1: load a diffraction pattern, or the synthetic example. */
 export function UploadStep({ data, update }: StepContext<SaedData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const imageState = useSaedImage(data);
   const missing = data.image !== null && imageState.status === 'error';
   const hasWork = data.centre !== null || data.addedRings.length > 0 || data.phases.length > 0;
@@ -49,7 +40,7 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
       if (!window.confirm(question)) return;
     }
     setBusy('Opening the image…');
-    const result = await decodeImage(name, bytes, blob);
+    const result = await decodeImage(bytes, blob);
     if (!result.ok) {
       setProblem(result.error);
       setBusy(null);
@@ -71,22 +62,26 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
       setNote('This is the image the session was made with, so its centre and rings apply again.');
       return;
     }
-    const info: ImageInfo = {
-      id,
-      name,
-      width: image.width,
-      height: image.height,
-      format: image.format,
-      synthetic,
-      notes: image.notes,
-      bytes: bytes.length,
-      sha256,
-    };
+    const { pixelSize } = image.settings;
+    const stored = pixelSize && pixelPerNm(pixelSize);
+    if (pixelSize && pixelNm(pixelSize) !== null)
+      image.notes.push(
+        `The file gives the pixel size in ${pixelSize.unit}, so it looks like an image of the sample, not a diffraction pattern. For particle sizes, open it in the Particle Size tool.`,
+      );
+    if (pixelSize && stored && pixelAspect(pixelSize) > 0.005)
+      image.notes.push(
+        'The pixels are not square according to the file. The pixel size along x is used for both directions, so rings would come out slightly elliptical.',
+      );
+    const info = imageInfo(image, { id, name, synthetic, bytes: bytes.length, sha256 });
     update({
       ...initialSaedData,
       image: info,
-      calibration: synthetic ? { kind: 'pixel', perPixel: EXAMPLE_PER_PIXEL } : data.calibration,
-      scaleBar: synthetic ? null : data.scaleBar,
+      calibration: synthetic
+        ? { kind: 'pixel', perPixel: EXAMPLE_PER_PIXEL }
+        : stored
+          ? { kind: 'pixel', perPixel: stored }
+          : data.calibration,
+      scaleBar: synthetic || stored ? null : data.scaleBar,
       phases: data.phases,
       shown: data.shown,
       tolerancePercent: data.tolerancePercent,
@@ -94,7 +89,7 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
     });
   };
 
-  const loadFiles = (list: FileList | null) => {
+  const loadFiles = (list: FileList | File[] | null) => {
     const file = list?.[0];
     if (file) void load(file.name, file, false);
   };
@@ -169,7 +164,27 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
                         : 'full size'}
                     </dd>
                   </div>
+                  {info.pixelSize && (
+                    <div>
+                      <dt>Pixel size in the file</dt>
+                      <dd>
+                        {Number(info.pixelSize.x.toPrecision(5))} {info.pixelSize.unit}
+                      </dd>
+                    </div>
+                  )}
+                  {info.kV !== undefined && (
+                    <div>
+                      <dt>Accelerating voltage</dt>
+                      <dd>{info.kV} kV</dd>
+                    </div>
+                  )}
                 </dl>
+                {pixelSizeFromFile(data) && (
+                  <p class="message">
+                    <strong>Calibrated:</strong> the pixel size stored in the file is used, so step
+                    4 is already filled in. Check it with a standard when accuracy matters.
+                  </p>
+                )}
                 {info.synthetic && <p class="message">{EXAMPLE_DESCRIPTION}</p>}
                 {info.notes.map((n) => (
                   <p key={n} class="message is-warning">
@@ -183,56 +198,17 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
         </article>
       )}
 
-      <div
-        class={`drop-zone${info ? ' is-compact' : ''}${dragging ? ' is-dragging' : ''}`}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          loadFiles(e.dataTransfer?.files ?? null);
-        }}
-      >
-        {info ? (
-          <p class="drop-zone-line">
-            <strong>Use another pattern</strong> by dropping it here, or
-          </p>
-        ) : (
-          <>
-            <p class="drop-zone-title">Drag and drop a diffraction pattern here</p>
-            <p class="field-hint">
-              PNG, JPEG or TIFF (8 or 16 bit). The image stays on your device. Gatan .dm3 and .dm4
-              files must be exported as TIFF first; note the pixel size (1/nm per pixel) shown in
-              DigitalMicrograph for step 4. Use an image without contrast stretching if you can.
-            </p>
-          </>
-        )}
-        <button
-          type="button"
-          class={info ? 'btn' : 'btn btn-primary'}
-          onClick={() => fileInput.current?.click()}
-        >
-          Choose an image
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff"
-          class="visually-hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            loadFiles(e.currentTarget.files);
-            e.currentTarget.value = '';
-          }}
-        />
-      </div>
+      <FileDrop
+        single
+        target="saed"
+        compact={info !== null}
+        title="Drag and drop a diffraction pattern here"
+        compactTitle="Use another pattern"
+        button="Choose an image"
+        formats="Gatan .dm3 or .dm4 (best: full camera depth, and the calibration is read from the file), TIFF, PNG or JPEG. The image stays on your device. Use an image without contrast stretching if you can."
+        accept={IMAGE_ACCEPT}
+        onFiles={loadFiles}
+      />
 
       {!info && (
         <div class="upload-actions">

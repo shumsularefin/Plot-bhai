@@ -11,6 +11,8 @@ import {
   type CalibrationCheck,
   type PhaseMatch,
 } from '../../core/saed/phases';
+import { removeHotPixels } from '../../core/microscopy/levels';
+import { pixelPerNm } from '../../core/microscopy/pixelSize';
 import { findAnnotations, maskOutside, whiteTopHat } from '../../core/saed/filters';
 import { radialProfile } from '../../core/saed/radial';
 import { findRings, measureRing, profileBackground } from '../../core/saed/rings';
@@ -62,6 +64,7 @@ function annotationMaskOf(
     const boxes = findAnnotations(gray.data, gray.width, gray.height, centre, {
       minSize,
       keepRadius,
+      ...(gray.white !== undefined && { white: gray.white }),
     });
     byKey.clear();
     byKey.set(key, boxes.length > 0 ? maskOutside(boxes, gray.width, gray.height) : undefined);
@@ -69,9 +72,17 @@ function annotationMaskOf(
   return byKey.get(key);
 }
 
-/** The working copy as 8-bit grey levels, read once per decoded image. */
+/**
+ * Grey levels of the working copy, read once per decoded image: at the full depth of the camera,
+ * without hot pixels, when the file has more than 8 bits per pixel, otherwise 8-bit.
+ */
 export function grayImageOf(image: DecodedImage): GrayImage {
   let g = grays.get(image);
+  if (!g && image.levels) {
+    const white = image.levels.data.reduce((top, v) => Math.max(top, v), 0);
+    g = { ...removeHotPixels(image.levels), white };
+    grays.set(image, g);
+  }
   if (!g) {
     const { gray, width, height } = grayOf(image);
     g = { data: gray, width, height };
@@ -190,6 +201,13 @@ export function effectiveCalibration(data: SaedData): SaedCalibration {
   if (cal.kind === 'scale-bar' && data.scaleBar)
     return { ...cal, lengthPx: distance(data.scaleBar.p1, data.scaleBar.p2) };
   return cal;
+}
+
+/** True when the calibration is the reciprocal pixel size stored in the image file. */
+export function pixelSizeFromFile(data: Pick<SaedData, 'calibration' | 'image'>): boolean {
+  const { calibration: cal, image } = data;
+  const stored = image?.pixelSize ? pixelPerNm(image.pixelSize) : null;
+  return cal.kind === 'pixel' && stored !== null && cal.perPixel === stored;
 }
 
 /** The radius-to-g map, with the correction to the calibration (d × factor) when one is set. */

@@ -17,6 +17,8 @@ export interface SaedMethodsInput {
   /** Whether burned-in annotations were left out of the profile. */
   annotationsMasked?: boolean;
   calibration: SaedCalibration;
+  /** The pixel size is the one the microscope software stored in the image file. */
+  calibrationFromFile?: boolean;
   /** Factor applied to every d to fit a phase, and that phase. */
   correction?: { factor: number; phase: string } | null;
   /** d-spacings of the rings, Å, from the centre outwards. */
@@ -37,10 +39,10 @@ export interface SaedMethodsInput {
 
 const num = (v: number, digits: number) => Number(v.toPrecision(digits)).toString();
 
-function calibrationText(cal: SaedCalibration): string {
+function calibrationText(cal: SaedCalibration, fromFile: boolean): string {
   switch (cal.kind) {
     case 'pixel':
-      return `the reciprocal pixel size of ${num(cal.perPixel ?? 0, 4)} nm⁻¹ per pixel`;
+      return `the reciprocal pixel size of ${num(cal.perPixel ?? 0, 4)} nm⁻¹ per pixel${fromFile ? ' stored in the image file' : ''}`;
     case 'scale-bar':
       return `a scale bar of ${num(cal.value ?? 0, 4)} nm⁻¹ measured as ${num(cal.lengthPx ?? 0, 4)} pixels on the pattern`;
     case 'camera': {
@@ -80,7 +82,9 @@ export function saedMethodsText(input: SaedMethodsInput): string {
   parts.push(
     `The intensity was averaged azimuthally (${input.statistic} of each ${num(input.binWidth, 3)}-pixel-wide annulus) into a radial profile, a SNIP background (half width ${num(input.backgroundWidth, 3)} pixels) was subtracted, and each ring was located as the centre of a Gaussian fitted to the upper half of its peak${input.addedByHand > 0 ? ` (${input.addedByHand} of the rings were marked by hand)` : ''}.`,
   );
-  parts.push(`Radii were converted to d-spacings with ${calibrationText(input.calibration)}.`);
+  parts.push(
+    `Radii were converted to d-spacings with ${calibrationText(input.calibration, input.calibrationFromFile ?? false)}.`,
+  );
   if (input.correction)
     parts.push(
       `Every d-spacing was then multiplied by ${input.correction.factor.toFixed(3)}, the factor that best fits the lines of ${input.correction.phase}, so the calibration rests on that phase.`,

@@ -59,7 +59,7 @@ export function useImage(
         }
         return;
       }
-      const result = await decodeImage(info.name, new Uint8Array(await blob.arrayBuffer()), blob);
+      const result = await decodeImage(new Uint8Array(await blob.arrayBuffer()), blob);
       if (!active) {
         if (result.ok && result.image.source instanceof ImageBitmap) result.image.source.close();
         return;

@@ -9,7 +9,13 @@ import { SOFTWARE } from '../../ui/software';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
-import { effectiveCalibration, ringSpacings, useRings, type Ring } from './analysis';
+import {
+  effectiveCalibration,
+  pixelSizeFromFile,
+  ringSpacings,
+  useRings,
+  type Ring,
+} from './analysis';
 import { haloWindowOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { useCandidates } from './PhasesStep';
@@ -98,6 +104,7 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
       haloWindow: (data.profile.removeHalo ?? true) ? haloWindowOf(data) : null,
       annotationsMasked: data.profile.maskAnnotations ?? true,
       calibration: effectiveCalibration(data),
+      calibrationFromFile: pixelSizeFromFile(data),
       correction: data.calibrationCorrection ?? null,
       spacings,
       addedByHand: rings.filter((r) => r.source === 'added').length,

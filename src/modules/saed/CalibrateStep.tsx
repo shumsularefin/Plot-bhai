@@ -8,7 +8,13 @@ import type { DecodedImage } from '../particles/decode';
 import { ImageViewer, type DrawTool, type Tool } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
 import { findScaleBar } from '../../core/saed/filters';
-import { effectiveCalibration, grayImageOf, useRings, workScaleOf } from './analysis';
+import {
+  effectiveCalibration,
+  grayImageOf,
+  pixelSizeFromFile,
+  useRings,
+  workScaleOf,
+} from './analysis';
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
@@ -45,7 +51,9 @@ export function detectScaleBar(image: DecodedImage, data: SaedData) {
   const gray = grayImageOf(image);
   const k = workScaleOf(image, gray);
   const centre = data.centre ? { x: data.centre.x * k, y: data.centre.y * k } : null;
-  const bar = findScaleBar(gray.data, gray.width, gray.height, centre);
+  const bar = findScaleBar(gray.data, gray.width, gray.height, centre, {
+    ...(gray.white !== undefined && { white: gray.white }),
+  });
   return bar
     ? { p1: { x: bar.p1.x / k, y: bar.p1.y / k }, p2: { x: bar.p2.x / k, y: bar.p2.y / k } }
     : null;
@@ -131,6 +139,11 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
             min={0}
             onChange={(perPixel) => set({ ...cal, perPixel })}
           />
+          {pixelSizeFromFile(data) && (
+            <p class="field-hint">
+              Read from {data.image?.name}, as the microscope software stored it.
+            </p>
+          )}
         </div>
       )}
 

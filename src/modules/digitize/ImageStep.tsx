@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Point, Rect } from '../../core/particles/geometry';
+import { FileDrop } from '../../ui/FileDrop';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import { ImageViewer } from '../particles/ImageViewer';
@@ -14,8 +15,6 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
   const target = useTarget();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const hasWork = data.marks.x1.at !== null || data.curve.seeds.length > 0;
 
   const load = async (name: string, blob: Blob, figure: ExampleFigure | null) => {
@@ -63,7 +62,7 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
     setBusy(null);
   };
 
-  const loadFiles = (list: FileList | null) => {
+  const loadFiles = (list: FileList | File[] | null) => {
     const file = list?.[0];
     if (file) void load(file.name, file, null);
   };
@@ -128,43 +127,15 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
         </HelpTip>
       </p>
 
-      <div
-        class={`drop-zone${dragging ? ' is-dragging' : ''}`}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          loadFiles(e.dataTransfer?.files ?? null);
-        }}
-      >
-        <p class="drop-zone-title">Drag and drop an image here, or paste a screenshot</p>
-        <p class="field-hint">
-          PNG, JPEG or WebP. A sharp, large image of the figure gives the best result. The image
-          stays on your device.
-        </p>
-        <button type="button" class="btn btn-primary" onClick={() => fileInput.current?.click()}>
-          Choose an image
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-          class="visually-hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            loadFiles(e.currentTarget.files);
-            e.currentTarget.value = '';
-          }}
-        />
-      </div>
+      <FileDrop
+        single
+        target="digitize"
+        title="Drag and drop an image here, or paste a screenshot"
+        button="Choose an image"
+        formats="PNG, JPEG or WebP. A sharp, large image of the figure gives the best result. The image stays on your device."
+        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+        onFiles={loadFiles}
+      />
 
       <div class="upload-actions">
         <button type="button" class="btn" onClick={() => void loadExample()}>

@@ -30,6 +30,8 @@ export interface GrayImage {
   data: ArrayLike<number>;
   width: number;
   height: number;
+  /** Grey level of burned-in scale bars and labels; 250 or more in an 8-bit image (default). */
+  white?: number;
 }
 
 export interface CentrePoint {
@@ -181,7 +183,9 @@ export function coarseCentre(img: GrayImage): CentrePoint {
       let sum = 0;
       for (let dy = 0; dy < factor; dy++)
         for (let dx = 0; dx < factor; dx++)
-          sum += img.data[(y * factor + dy) * img.width + x * factor + dx] as number;
+          // Levels beyond white exist in images deeper than 8 bits; cut off, one very bright spot
+          // cannot outweigh the rest of the pattern.
+          sum += Math.min(255, img.data[(y * factor + dy) * img.width + x * factor + dx] as number);
       small[y * w + x] = sum / (factor * factor);
     }
   }

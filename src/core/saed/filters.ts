@@ -15,7 +15,8 @@
  * connected group of near-white pixels (grey level ≥ 250) larger than a diffraction spot, away
  * from the centre, is taken as an annotation, with any smaller group within that size of it (the
  * dots and superscripts of a label), and their bounding boxes (plus a margin) are left out of
- * the profile. The saturated direct beam is also such a group, but it lies inside the inner radius
+ * the profile. In an image deeper than 8 bits only pixels at its highest value count as white.
+ * The saturated direct beam is also such a group, but it lies inside the inner radius
  * and is left alone.
  */
 
@@ -96,10 +97,11 @@ export function findAnnotations(
   width: number,
   height: number,
   centre: { x: number; y: number },
-  options: { minSize: number; keepRadius: number; margin?: number },
+  options: { minSize: number; keepRadius: number; margin?: number; white?: number },
 ): AnnotationBox[] {
+  const white = options.white ?? 250;
   const bright = new Uint8Array(width * height);
-  for (let i = 0; i < bright.length; i++) bright[i] = (data[i] as number) >= 250 ? 1 : 0;
+  for (let i = 0; i < bright.length; i++) bright[i] = (data[i] as number) >= white ? 1 : 0;
   const { labels, count } = connectedComponents(bright, width, height);
   const box = Array.from({ length: count + 1 }, () => ({
     x0: Infinity,
@@ -183,12 +185,18 @@ export function findScaleBar(
   width: number,
   height: number,
   centre: { x: number; y: number } | null,
-  options: { minFraction?: number; maxThickness?: number; keepRadius?: number } = {},
+  options: {
+    minFraction?: number;
+    maxThickness?: number;
+    keepRadius?: number;
+    white?: number;
+  } = {},
 ): ScaleBarGuess | null {
   const minLength = Math.max(20, (options.minFraction ?? 0.08) * width);
   const maxThickness = options.maxThickness ?? Math.max(6, Math.round(0.012 * height));
   const keep = options.keepRadius ?? 0.1 * Math.min(width, height);
-  const bright = (x: number, y: number) => (data[y * width + x] as number) >= 250;
+  const white = options.white ?? 250;
+  const bright = (x: number, y: number) => (data[y * width + x] as number) >= white;
   // Longest run of each row.
   const runs: { x0: number; x1: number }[] = [];
   for (let y = 0; y < height; y++) {

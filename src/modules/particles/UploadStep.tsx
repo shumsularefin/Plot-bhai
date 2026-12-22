@@ -1,42 +1,32 @@
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
+import { FileDrop } from '../../ui/FileDrop';
 import { HelpTip } from '../../ui/HelpTip';
 import { SessionSection } from '../../ui/SessionSection';
 import type { StepContext } from '../../ui/wizard/types';
-import { initialParticleData, newId, type ImageInfo, type ParticleData } from './data';
+import { initialParticleData, newId, type ParticleData } from './data';
 import { decodeImage } from './decode';
 import { EXAMPLE_DESCRIPTION, makeExampleImage } from './example';
 import { ImageGate } from './ImageGate';
 import { ImageViewer } from './ImageViewer';
 import { removeImage, saveImage } from './imageStore';
 import { PARTICLE_SESSION_HINT, particleSession } from './session';
+import { pixelAspect, pixelNm, pixelPerNm } from '../../core/microscopy/pixelSize';
+import { FORMAT_NAMES, IMAGE_ACCEPT, imageInfo, sha256Hex } from './imageFile';
+import { isScaleFromFile, scaleFromFile } from './fileScale';
 import { cacheImage, clearImageCache, useImage } from './useImage';
-
-/** SHA-256 of the file as hex, or null where the browser offers no Web Crypto (plain http). */
-async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string | null> {
-  try {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return null;
-  }
-}
 
 const sizeText = (bytes: number) =>
   bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
-
-const FORMAT_NAMES = { png: 'PNG', jpeg: 'JPEG', tiff: 'TIFF' } as const;
 
 /** Wizard step 1: load a micrograph by drag and drop, file picker, or the example image. */
 export function UploadStep({ data, update }: StepContext<ParticleData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const imageState = useImage(data.image);
   const hasWork =
     data.measurements.length > 0 ||
-    data.scale !== null ||
+    (data.scale !== null && !isScaleFromFile(data)) ||
     data.crop !== null ||
     data.detect.particles.length > 0;
   // A session opened from a file, or an image the browser dropped: the numbers are here, the
@@ -58,7 +48,7 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
       if (!window.confirm(question)) return;
     }
     setBusy('Opening the image…');
-    const result = await decodeImage(name, bytes, blob);
+    const result = await decodeImage(bytes, blob);
     if (!result.ok) {
       setProblem(result.error);
       setBusy(null);
@@ -82,22 +72,21 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
       setBusy(null);
       return;
     }
-    const info: ImageInfo = {
-      id,
-      name,
-      width: image.width,
-      height: image.height,
-      format: image.format,
-      synthetic,
-      notes: image.notes,
-      bytes: bytes.length,
-      sha256,
-    };
-    update({ ...initialParticleData, pool: data.pool, image: info });
+    const { pixelSize } = image.settings;
+    if (pixelSize && pixelPerNm(pixelSize) !== null)
+      image.notes.push(
+        `The file gives the pixel size in ${pixelSize.unit}, so it looks like a diffraction pattern, not an image of the sample. Open it in the SAED Rings tool.`,
+      );
+    if (pixelSize && pixelNm(pixelSize) !== null && pixelAspect(pixelSize) > 0.005)
+      image.notes.push(
+        'The pixels are not square according to the file, but sizes are calculated as if they were.',
+      );
+    const info = imageInfo(image, { id, name, synthetic, bytes: bytes.length, sha256 });
+    update({ ...initialParticleData, pool: data.pool, image: info, scale: scaleFromFile(info) });
     setBusy(null);
   };
 
-  const loadFiles = (list: FileList | null) => {
+  const loadFiles = (list: FileList | File[] | null) => {
     const file = list?.[0];
     if (file) void load(file.name, file, false);
   };
@@ -176,7 +165,21 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
                         : 'full size'}
                     </dd>
                   </div>
+                  {info.pixelSize && (
+                    <div>
+                      <dt>Pixel size in the file</dt>
+                      <dd>
+                        {Number(info.pixelSize.x.toPrecision(5))} {info.pixelSize.unit}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
+                {isScaleFromFile(data) && (
+                  <p class="message">
+                    <strong>Scale set:</strong> the pixel size stored in the file is used, so step 2
+                    is already filled in. If the picture has a scale bar, check that the two agree.
+                  </p>
+                )}
                 {image.workScale < 1 && (
                   <p class="message">
                     <strong>Note:</strong> this image is large, so a smaller working copy is shown
@@ -197,55 +200,17 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
         </article>
       )}
 
-      <div
-        class={`drop-zone${info ? ' is-compact' : ''}${dragging ? ' is-dragging' : ''}`}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          loadFiles(e.dataTransfer?.files ?? null);
-        }}
-      >
-        {info ? (
-          <p class="drop-zone-line">
-            <strong>Use another image</strong> by dropping it here, or
-          </p>
-        ) : (
-          <>
-            <p class="drop-zone-title">Drag and drop an image here</p>
-            <p class="field-hint">
-              PNG, JPEG or TIFF (8 or 16 bit grayscale, or colour). The image stays on your device.
-              Gatan .dm3 and .dm4 files must be exported as PNG or TIFF first.
-            </p>
-          </>
-        )}
-        <button
-          type="button"
-          class={info ? 'btn' : 'btn btn-primary'}
-          onClick={() => fileInput.current?.click()}
-        >
-          Choose an image
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff"
-          class="visually-hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            loadFiles(e.currentTarget.files);
-            e.currentTarget.value = '';
-          }}
-        />
-      </div>
+      <FileDrop
+        single
+        target="particles"
+        compact={info !== null}
+        title="Drag and drop an image here"
+        compactTitle="Use another image"
+        button="Choose an image"
+        formats="Gatan .dm3 or .dm4, TIFF (also from Zeiss, Thermo Fisher and JEOL software), PNG or JPEG. The scale is read from the file when the microscope stored it. The image stays on your device."
+        accept={IMAGE_ACCEPT}
+        onFiles={loadFiles}
+      />
 
       {!info && (
         <div class="upload-actions">

@@ -52,7 +52,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
     return added.length;
   };
 
-  const importFiles = (list: FileList | null) => {
+  const importFiles = (list: FileList | File[] | null) => {
     const files = list ? [...list] : [];
     if (files.length === 0) return;
     void importAll(
