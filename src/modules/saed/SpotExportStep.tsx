@@ -102,6 +102,7 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         scale: chosen.scale,
         impliedPerPixel: chosen.impliedPerPixel === null ? null : chosen.impliedPerPixel * 10,
         equals: equals.filter((s) => s !== chosen).map(solutionName),
+        chosenAgainst: !equals.includes(chosen),
         otherLabels: chosen.otherLabels,
       },
     });

@@ -37,6 +37,8 @@ export interface SpotMethodsInput {
     impliedPerPixel: number | null;
     /** The solutions that fit about as well, as "phase [uvw]". */
     equals: readonly string[];
+    /** The solutions named in equals fit clearly better; the user chose another. */
+    chosenAgainst?: boolean;
     otherLabels: number;
   } | null;
 }
@@ -83,7 +85,9 @@ export function spotMethodsText(input: SpotMethodsInput): string {
       );
     if (s.equals.length > 0)
       parts.push(
-        `The following fit about equally well and are not excluded by the geometry: ${s.equals.join('; ')}.`,
+        s.chosenAgainst
+          ? `This solution was chosen by hand; the following fit better: ${s.equals.join('; ')}.`
+          : `The following fit about equally well and are not excluded by the pattern: ${s.equals.join('; ')}.`,
       );
     if (s.otherLabels > 0)
       parts.push(

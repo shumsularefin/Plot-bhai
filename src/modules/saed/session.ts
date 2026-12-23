@@ -17,4 +17,4 @@ export const saedSession = createSessionCodec<SaedData>({
 });
 
 export const SAED_SESSION_HINT =
-  'The session file holds the centre, every setting, the rings you added or removed, the calibration and the candidate phases, but not the image itself, which stays on your device. To continue, open the file and load the same image in step 1.';
+  'The session file holds the centre, every setting, the rings or spots you added or removed, the calibration and the candidate phases, but not the image itself, which stays on your device. To continue, open the file and load the same image in step 1.';
