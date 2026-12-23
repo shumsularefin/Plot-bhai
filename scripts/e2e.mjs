@@ -48,6 +48,8 @@ const context = await browser.newContext({
   acceptDownloads: true,
   viewport: { width: 1280, height: 900 },
 });
+// The feedback service is off on localhost; the run switches it on to test it against the stub.
+await context.addInitScript(() => localStorage.setItem('plot-bhai-feedback-local', '1'));
 const page = await context.newPage();
 const problems = [];
 page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
