@@ -31,6 +31,33 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   buttons for fine adjustment; ring detection is a simple Fewer / Normal / More choice with the
   detailed settings under More settings; a scale bar burned into the image is found and measured
   automatically; and every step's tips say what to click.
+- **SAED in the sample report**: phases, ring table, calibration, figure and methods text, and a
+  comparison with XRD when both found the same phase.
+- **Microscope files**: SAED and Particle size read Gatan DM3 and DM4 files and the calibration in
+  TIFF files from Zeiss, Thermo Fisher (FEI), JEOL, ImageJ and DigitalMicrograph. SAED uses the full
+  depth of the camera instead of 256 grey levels.
+- **Drop any file on the start page**: the site recognises XRD, FTIR, UV-Vis, TGA, DSC, CIF,
+  microscope images and saved sessions from their content and opens the right tool, or asks when it
+  cannot be sure. The start page lists the analyses you can continue. UV-Vis reads JCAMP-DX.
+- **Particle size, data bar**: the strip with the scale bar and settings under an SEM image is
+  recognised and left out of the analysis area. With it left in, its text was counted as particles.
+- **Workbench**: tools have one slim header, images stay in view beside their controls, and the two
+  panes can be resized. Tips are one line that opens, and wide tables show that they scroll.
+
+### Fixes
+
+- **UV-Vis gives no band gap without an absorption edge.** A solvent blank, a substrate, pure
+  scattering or a dye band used to get one (1.735 ± 0.003 eV for the example blank), because a
+  straight stretch can be found in any curve. A region set by hand is still used, with a warning.
+  λmax at the end of the scan is labelled as such.
+- TGA and DSC ask before a new file replaces a run.
+- Steps without results offer the action that fills them instead of an empty page, and texts name a
+  step instead of giving its number, which was wrong in several places.
+- The particle size histogram shows again on wide screens, and pooled images keep their mark for
+  synthetic data.
+- The number of validation checks is counted from the validation record; the earlier 465 was typed by
+  hand and too high.
+- Copies of the site on a local computer and the browser tests no longer add to the public counters.
 
 ## 1.2.0 (2026-11-25)
 
