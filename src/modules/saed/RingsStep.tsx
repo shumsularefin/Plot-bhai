@@ -18,7 +18,7 @@ import { RingOverlay } from './overlay';
 import { SaedPlot } from './SaedPlot';
 import { GoTo } from './GoTo';
 
-/** Wizard step: radial profile and its rings. */
+/** Wizard step 3: radial profile and its rings. */
 export function RingsStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">

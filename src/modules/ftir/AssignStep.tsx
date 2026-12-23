@@ -8,6 +8,7 @@ import {
 import type { FtirPeak } from '../../core/ftir/peaks';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
+import { GoTo } from './GoTo';
 import type { StepContext } from '../../ui/wizard/types';
 import { NumberInput } from '../xrd/NumberInput';
 import {
@@ -24,7 +25,6 @@ import { shownQuantity, valueIn, type FtirQuantity } from './quantity';
 import atmosphereBands from '../../../data/ftir/atmosphere.json';
 import groups from '../../../data/ftir/groups.json';
 import { useSelectedSpectrum } from './useSelected';
-import { GoTo } from './GoTo';
 
 const table = groups as GroupTable;
 
@@ -32,7 +32,7 @@ const table = groups as GroupTable;
 const sourceName = (key: string): string => table.sources[key]?.short ?? key;
 const atmosphere = atmosphereBands as AtmosphereTable;
 
-/** Wizard step: suggested assignments for each peak, which the user accepts, edits or removes. */
+/** Wizard step 4: suggested assignments for each peak, which the user accepts, edits or removes. */
 export function AssignStep({ data, update }: StepContext<FtirData>) {
   const { spectrum, select } = useSelectedSpectrum(data.spectra);
   const processed = useMemo(
@@ -85,13 +85,7 @@ export function AssignStep({ data, update }: StepContext<FtirData>) {
     [spectrum, result],
   );
 
-  if (!spectrum || !result)
-    return (
-      <div class="message">
-        <p>No spectra are loaded.</p>
-        <GoTo to="upload" />
-      </div>
-    );
+  if (!spectrum || !result) return <p>No spectra are loaded. Go back to Upload to add one.</p>;
 
   const setAssignments = (next: Assignment[]) =>
     update({ assignments: { ...data.assignments, [spectrum.id]: next } });
@@ -189,10 +183,13 @@ export function AssignStep({ data, update }: StepContext<FtirData>) {
       />
 
       {rows.length === 0 ? (
-        <p class="message is-warning">
-          <strong>Check:</strong> there are no peaks to assign. Go back to the Peaks step and lower
-          the minimum prominence.
-        </p>
+        <div class="message is-warning">
+          <p>
+            <strong>Check:</strong> there are no peaks to assign. A lower minimum prominence finds
+            weaker bands.
+          </p>
+          <GoTo to="peaks" />
+        </div>
       ) : (
         <>
           <nav class="assign-pager" aria-label="Peaks">

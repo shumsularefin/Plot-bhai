@@ -18,7 +18,7 @@ import { GoTo } from './GoTo';
 const num = (value: number | null, digits = 0) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step: a calcination starting point from the last significant mass loss. */
+/** Wizard step 5: a calcination starting point from the last significant mass loss. */
 export function CalcinationStep({ data, update }: StepContext<ThermalData>) {
   const { curve, view } = useThermalView(data);
   const steps = useMemo(() => view?.analysis.steps ?? [], [view]);

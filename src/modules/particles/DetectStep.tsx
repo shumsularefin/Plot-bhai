@@ -127,7 +127,7 @@ const preparedOf = (settings: DetectSettings) => ({
 });
 
 /**
- * Wizard step: find particles automatically, then review, filter and correct them, and measure
+ * Wizard step 4: find particles automatically, then review, filter and correct them, and measure
  * by hand the ones the detection cannot outline.
  */
 export function DetectStep({ data, update }: StepContext<ParticleData>) {

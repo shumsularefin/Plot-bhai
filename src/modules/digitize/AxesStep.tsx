@@ -49,7 +49,7 @@ function marksFor({ x, y, xShort, yShort }: DigitizeTarget['axes']): MarkInfo[] 
   ];
 }
 
-/** Wizard step: mark two ticks on each axis and type their values. */
+/** Wizard step 2: mark two ticks on each axis and type their values. */
 export function AxesStep({ data, update }: StepContext<ShotData>) {
   const { axes } = useTarget();
   const MARKS = marksFor(axes);

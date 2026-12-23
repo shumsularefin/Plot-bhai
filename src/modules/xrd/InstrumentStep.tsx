@@ -49,7 +49,7 @@ const METHODS: { id: CorrectionMethod; label: string; text: string }[] = [
   },
 ];
 
-/** Wizard step: remove the instrument's contribution from the fitted peak widths. */
+/** Wizard step 6: remove the instrument's contribution from the fitted peak widths. */
 export function InstrumentStep({ data, update }: StepContext<XrdData>) {
   const instrument = data.instrument;
   const setInstrument = (patch: Partial<InstrumentState>) =>

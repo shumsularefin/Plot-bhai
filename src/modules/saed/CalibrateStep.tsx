@@ -59,7 +59,7 @@ export function detectScaleBar(image: DecodedImage, data: SaedData) {
     : null;
 }
 
-/** Wizard step: from pixels to reciprocal space. */
+/** Wizard step 4: from pixels to reciprocal space. */
 export function CalibrateStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">

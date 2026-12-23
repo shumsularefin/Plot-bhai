@@ -25,7 +25,7 @@ import { SaedPlot } from './SaedPlot';
 import { useSaveRings } from './summary';
 import { GoTo } from './GoTo';
 
-/** Wizard step: compare the rings with candidate phases. */
+/** Wizard step 5: compare the rings with candidate phases. */
 export function PhasesStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">
@@ -63,10 +63,13 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
     );
   if (!profile)
     return (
-      <p>
-        No radial profile yet. Set the centre in the Centre step and check the rings in the Rings
-        step.
-      </p>
+      <div class="message">
+        <p>
+          There is no radial profile yet, because the centre is not set or no ring range fits in the
+          image.
+        </p>
+        <GoTo to={data.centre ? 'rings' : 'centre'} />
+      </div>
     );
 
   const addPhases = (phases: ReferencePhase[]) => {

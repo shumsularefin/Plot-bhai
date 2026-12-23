@@ -34,7 +34,7 @@ const TOOLS: { tool: Tool; label: string }[] = [
 
 const fixed = (value: number, digits = 3) => Number(value.toPrecision(digits)).toString();
 
-/** Wizard step: crop away the data bar and calibrate the scale from the scale bar. */
+/** Wizard step 2: crop away the data bar and calibrate the scale from the scale bar. */
 export function ScaleStep({ data, update }: StepContext<ParticleData>) {
   const [tool, setTool] = useState<Tool>('scale');
   const [strip, setStrip] = useState<number | null>(null);

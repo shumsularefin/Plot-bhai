@@ -38,7 +38,7 @@ function ProcessedFeed({
   return null;
 }
 
-/** Wizard step: figure, methods text, tables and the session file. */
+/** Wizard step 8: figure, methods text, tables and the session file. */
 export function ExportStep({ data, update }: StepContext<XrdData>) {
   const { phases } = useCandidatePhases(data.material);
   const [processed, setProcessed] = useState<Record<string, ProcessingResult | null>>({});

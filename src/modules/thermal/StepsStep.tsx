@@ -19,7 +19,7 @@ const MIN_STEP_WIDTH = 1;
 const num = (value: number | null, digits = 1) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step: DTG, mass loss steps with draggable limits, T5/T10/T50 and the residue. */
+/** Wizard step 3: DTG, mass loss steps with draggable limits, T5/T10/T50 and the residue. */
 export function StepsStep({ data, update }: StepContext<ThermalData>) {
   const { cleaned } = useCleaned(data);
   const view = useStepsView(data, cleaned);

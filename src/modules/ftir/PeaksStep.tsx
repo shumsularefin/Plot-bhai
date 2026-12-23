@@ -25,7 +25,6 @@ import { curveOf, FtirPlot, peakLabelsFor } from './FtirPlot';
 import { QuantityChoice } from './QuantityChoice';
 import { quantityHeading, shownQuantity, valueIn } from './quantity';
 import { useSelectedSpectrum } from './useSelected';
-import { GoTo } from './GoTo';
 
 /** More peaks than this is probably noise or an over-sensitive threshold. */
 const MANY_PEAKS = 60;
@@ -45,7 +44,7 @@ const MODE_HINTS: Record<Mode, string | undefined> = {
 const dash = (v: number | null | undefined, digits: number) =>
   v === null || v === undefined || !Number.isFinite(v) ? '–' : formatNumber(v, digits);
 
-/** Wizard step: pick the peaks of a spectrum with a prominence threshold, and edit them by hand. */
+/** Wizard step 3: pick the peaks of a spectrum with a prominence threshold, and edit them by hand. */
 export function PeaksStep({ data, update }: StepContext<FtirData>) {
   const { spectrum, select } = useSelectedSpectrum(data.spectra);
   const [mode, setMode] = useState<Mode>('view');
@@ -91,13 +90,7 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
     [spectrum, result],
   );
 
-  if (!spectrum || !result)
-    return (
-      <div class="message">
-        <p>No spectra are loaded.</p>
-        <GoTo to="upload" />
-      </div>
-    );
+  if (!spectrum || !result) return <p>No spectra are loaded. Go back to Upload to add one.</p>;
   const change = (patch: Partial<PeakSettings>) =>
     update({ peaks: { ...data.peaks, [spectrum.id]: { ...settings, ...patch } } });
   const setEdits = (next: PeakEdits) =>

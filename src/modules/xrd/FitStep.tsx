@@ -31,7 +31,6 @@ import { useCandidatePhases } from './useReferencePhases';
 import type { PeakLabelSet } from '../../ui/plot/peakLabels';
 import { PeakTable } from './PeakTable';
 import { useProcessed } from './useProcessed';
-import { GoTo } from './GoTo';
 
 type Mode = 'pan' | 'add' | 'remove' | 'move';
 const MODE_LABELS: Record<Mode, string> = {
@@ -55,7 +54,7 @@ const PROFILE_LABELS: Record<FitProfileKind, string> = {
 };
 const UNDO_LIMIT = 50;
 
-/** Wizard step: find peaks, edit them, fit them and tabulate the results. */
+/** Wizard step 5: find peaks, edit them, fit them and tabulate the results. */
 export function FitStep({ data, update }: StepContext<XrdData>) {
   const patterns = data.patterns;
   const [selectedId, setSelectedId] = useState(patterns[0]?.id);
@@ -127,12 +126,7 @@ export function FitStep({ data, update }: StepContext<XrdData>) {
   }, [pattern?.id, x]);
 
   if (!pattern || !state || !processing)
-    return (
-      <div class="message">
-        <p>No patterns are loaded.</p>
-        <GoTo to="upload" />
-      </div>
-    );
+    return <p>No patterns are loaded. Go back to Upload to add one.</p>;
 
   const radiation = data.radiation;
   const lambda = ANODES[radiation.anode].kAlpha1;

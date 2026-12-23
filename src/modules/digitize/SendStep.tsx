@@ -6,7 +6,7 @@ import type { ShotImage } from './prepare';
 import { ShotGate } from './ShotGate';
 import { useTarget } from './target';
 
-/** Wizard step: name the curve and add it to the analysis tool. */
+/** Wizard step 4: name the curve and add it to the analysis tool. */
 export function SendStep({ data, update }: StepContext<ShotData>) {
   const { tool } = useTarget();
   return (

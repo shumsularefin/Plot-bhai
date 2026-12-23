@@ -76,7 +76,7 @@ function cellText(cell: ListedPhase['cell'], system: string): string {
   }
 }
 
-/** Wizard step: search for the phases the sample may contain, or load their CIF files. */
+/** Wizard step 3: search for the phases the sample may contain, or load their CIF files. */
 export function MaterialStep({ data, update }: StepContext<XrdData>) {
   const material = data.material;
   const [unknown, setUnknown] = useState(false);

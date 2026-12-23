@@ -52,7 +52,7 @@ const TOOL_OF: Record<Mode, Tool> = {
 
 const hex = (c: Rgb) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
-/** Wizard step: read the curve off the image and correct it. */
+/** Wizard step 3: read the curve off the image and correct it. */
 export function CurveStep({ data, update }: StepContext<ShotData>) {
   const [mode, setMode] = useState<Mode>(data.curve.seeds.length > 0 ? 'pan' : 'pick');
   const setCurve = (patch: Partial<ShotData['curve']>) =>

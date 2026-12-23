@@ -117,6 +117,6 @@ describe('results follow every setting at once', () => {
       instrument: { ...initialXrdData.instrument, source: 'constant', constantFwhm: null },
     });
     const r = sizeResults(noWidth, 'p');
-    expect(r.kind === 'none' && r.reason).toContain('step 7');
+    expect(r.kind === 'none' && r.reason).toContain('the Instrument step');
   });
 });

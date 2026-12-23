@@ -22,7 +22,7 @@ import { uvvisSteps } from './steps';
 
 const eV = (value: number, digits = 3) => formatNumber(value, digits);
 
-/** Wizard step: results table, figures, methods text and the session file. */
+/** Wizard step 5: results table, figures, methods text and the session file. */
 export function ResultsStep({ data, update }: StepContext<UvvisData>) {
   const pending = useMemo(() => resultJobs(data), [data]);
   const jobs = useMemo(() => pending.map((r) => r.job), [pending]);

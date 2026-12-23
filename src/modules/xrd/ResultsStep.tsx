@@ -50,7 +50,7 @@ const CORRECTION_LABELS: Record<CorrectionMethod, string> = {
   voigt: 'Approximate Voigt',
 };
 
-/** Wizard step: crystallite size and microstrain by every method, with comparisons. */
+/** Wizard step 7: crystallite size and microstrain by every method, with comparisons. */
 export function ResultsStep({ data, update }: StepContext<XrdData>) {
   const patterns = data.patterns;
   const [selectedId, setSelectedId] = useState(patterns[0]?.id);

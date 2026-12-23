@@ -39,7 +39,6 @@ import { RietveldClient } from './rietveldClient';
 import { useProcessed } from './useProcessed';
 import { useCandidatePhases } from './useReferencePhases';
 import { ATOMIC_WEIGHTS } from './atomicWeights';
-import { GoTo } from './GoTo';
 
 const PHASE_COLORS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -173,7 +172,7 @@ const num = (e: Estimate, fixed = 5) => withUncertainty(e.value, e.esd, fixed);
 const sizeText = (e: Estimate | null) =>
   !e ? '–' : Number.isFinite(e.value) ? withUncertainty(e.value, e.esd, 1) : 'too large to measure';
 
-/** Wizard step: basic Rietveld refinement of the candidate phases (optional). */
+/** Wizard step 5: basic Rietveld refinement of the candidate phases (optional). */
 export function RietveldStep({ data, update }: StepContext<XrdData>) {
   const settings = data.rietveld ?? DEFAULT_RIETVELD;
   const set = (patch: Partial<RietveldState>) => update({ rietveld: { ...settings, ...patch } });
@@ -478,13 +477,7 @@ export function RietveldStep({ data, update }: StepContext<XrdData>) {
     [result],
   );
 
-  if (!pattern)
-    return (
-      <div class="message">
-        <p>No patterns are loaded.</p>
-        <GoTo to="upload" />
-      </div>
-    );
+  if (!pattern) return <p>No patterns are loaded. Go back to Upload to add one.</p>;
   if (data.material.candidates.length === 0)
     return (
       <p class="message is-info">

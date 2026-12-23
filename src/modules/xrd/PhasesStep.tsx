@@ -29,7 +29,6 @@ import { Advanced } from '../../ui/Advanced';
 import { fitScales, simulateProfile } from '../../core/xrd/reference/simulate';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { useMeasured } from './useMeasured';
-import { GoTo } from './GoTo';
 
 /** Palette indices for the phases; the measured pattern uses 7 (the dark colour). */
 const PHASE_COLORS = [0, 1, 2, 3, 4, 5, 6];
@@ -65,7 +64,7 @@ function medianFwhm(data: XrdData, patternId: string | undefined): number | null
   return widths.length > 0 ? (widths[widths.length >> 1] as number) : null;
 }
 
-/** Wizard step: draw the candidate phases under the pattern and score each one. */
+/** Wizard step 4: draw the candidate phases under the pattern and score each one. */
 export function PhasesStep({ data, update }: StepContext<XrdData>) {
   const material = data.material;
   const simulation = material.simulation;
@@ -232,12 +231,7 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
     setMaterial({ simulation: { ...simulation, ...patch } });
 
   if (data.patterns.length === 0)
-    return (
-      <div class="message">
-        <p>No patterns are loaded.</p>
-        <GoTo to="upload" />
-      </div>
-    );
+    return <p>No patterns are loaded. Go back to Upload to add one.</p>;
   if (material.candidates.length === 0)
     return (
       <p class="message is-info">

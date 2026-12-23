@@ -10,7 +10,7 @@ import { cacheShot, clearShotCache, decodeShot, type ShotImage } from './prepare
 import { ShotGate } from './ShotGate';
 import { useTarget, type ExampleFigure } from './target';
 
-/** Wizard step: load the screenshot, straighten it and crop it to the plot. */
+/** Wizard step 1: load the screenshot, straighten it and crop it to the plot. */
 export function ImageStep({ data, update }: StepContext<ShotData>) {
   const target = useTarget();
   const [busy, setBusy] = useState<string | null>(null);

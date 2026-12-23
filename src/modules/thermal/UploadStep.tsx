@@ -204,7 +204,7 @@ export function TablePreview({ table }: { table: LoadedTable['table'] }) {
   );
 }
 
-/** Wizard step: load a text export, say which column is which, describe the run. */
+/** Wizard step 1: load a text export, say which column is which, describe the run. */
 export function UploadStep({ data, update }: StepContext<ThermalData>) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

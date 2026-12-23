@@ -23,7 +23,7 @@ import { GoTo } from './GoTo';
 import { stepIndex } from '../../ui/wizard/StepButton';
 import { ftirSteps } from './steps';
 
-/** Wizard step: peak table with assignments, figure, processed data, methods text and session. */
+/** Wizard step 5: peak table with assignments, figure, processed data, methods text and session. */
 export function ResultsStep({ data, update }: StepContext<FtirData>) {
   // Highest wavenumber first within each sample, as FTIR tables and the plot axis read.
   const rows = useMemo(
@@ -205,10 +205,13 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
           </p>
         )}
         {rows.length === 0 && (
-          <p class="message is-warning">
-            <strong>Check:</strong> no peaks were picked. Go back to the Peaks step and lower the
-            minimum prominence.
-          </p>
+          <div class="message is-warning">
+            <p>
+              <strong>Check:</strong> no peaks were picked. A lower minimum prominence finds weaker
+              bands.
+            </p>
+            <GoTo to="peaks" />
+          </div>
         )}
         <div class="export-actions">
           <button

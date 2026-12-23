@@ -47,7 +47,7 @@ const adText = (a: AndersonDarling | null) =>
     ? `A² ${fmt(a.a2, 3)} ${a.rejected ? '>' : '≤'} ${fmt(a.critical5, 3)}: ${a.rejected ? 'not consistent' : 'consistent'}`
     : '–';
 
-/** Wizard step: size distribution, fits, pooling of images, and export of figure, tables and text. */
+/** Wizard step 5: size distribution, fits, pooling of images, and export of figure, tables and text. */
 export function DistributionStep({ data, update }: StepContext<ParticleData>) {
   const s = data.distribution;
   const set = (patch: Partial<DistributionSettings>) =>

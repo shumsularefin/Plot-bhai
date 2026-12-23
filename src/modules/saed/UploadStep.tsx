@@ -16,7 +16,7 @@ import { ImageGate, useSaedImage } from './ImageGate';
 import { SAED_SESSION_HINT, saedSession } from './session';
 import { saedImages } from './store';
 
-/** Wizard step: load a diffraction pattern, or the synthetic example. */
+/** Wizard step 1: load a diffraction pattern, or the synthetic example. */
 export function UploadStep({ data, update }: StepContext<SaedData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

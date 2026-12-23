@@ -18,7 +18,7 @@ interface ImportProblem {
   error: string;
 }
 
-/** Wizard step: load patterns by drag and drop, file picker, paste, or example data. */
+/** Wizard step 1: load patterns by drag and drop, file picker, paste, or example data. */
 export function UploadStep({ data, update }: StepContext<XrdData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problems, setProblems] = useState<ImportProblem[]>([]);

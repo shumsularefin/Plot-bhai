@@ -25,7 +25,7 @@ import { thermalSteps } from './steps';
 const num = (value: number | null, digits = 1) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step: results table, figure, methods text and session file. */
+/** Wizard step 6: results table, figure, methods text and session file. */
 export function ResultsStep({ data, update }: StepContext<ThermalData>) {
   const { curve, view } = useThermalView(data);
   const steps = useMemo(() => view?.analysis.steps ?? [], [view]);

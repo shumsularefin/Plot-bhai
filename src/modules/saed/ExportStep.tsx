@@ -17,7 +17,7 @@ import { GoTo } from './GoTo';
 import { stepIndex } from '../../ui/wizard/StepButton';
 import { saedSteps } from './steps';
 
-/** Wizard step: tables, figure, labelled image and methods text. */
+/** Wizard step 6: tables, figure, labelled image and methods text. */
 export function ExportStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">
@@ -94,10 +94,13 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
 
   if (!data.centre || !profile)
     return (
-      <p>
-        No radial profile yet. Set the centre in the Centre step and check the rings in the Rings
-        step.
-      </p>
+      <div class="message">
+        <p>
+          There is no radial profile yet, because the centre is not set or no ring range fits in the
+          image.
+        </p>
+        <GoTo to={data.centre ? 'rings' : 'centre'} />
+      </div>
     );
 
   const downloadRings = () =>

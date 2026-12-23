@@ -18,7 +18,7 @@ import { cacheImage, clearImageCache, useImage } from './useImage';
 const sizeText = (bytes: number) =>
   bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
 
-/** Wizard step: load a micrograph by drag and drop, file picker, or the example image. */
+/** Wizard step 1: load a micrograph by drag and drop, file picker, or the example image. */
 export function UploadStep({ data, update }: StepContext<ParticleData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

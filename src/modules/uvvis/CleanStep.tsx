@@ -18,13 +18,12 @@ import { NumberInput } from '../xrd/NumberInput';
 import { StepSection } from '../xrd/StepSection';
 import { UvvisPlot } from './UvvisPlot';
 import { shownCurves } from './view';
-import { GoTo } from './GoTo';
 
 type Mode = 'selected' | 'all';
 const UNDO_LIMIT = 50;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Wizard step: choose how each spectrum is shown, then optional, reversible cleaning. */
+/** Wizard step 2: choose how each spectrum is shown, then optional, reversible cleaning. */
 export function CleanStep({ data, update }: StepContext<UvvisData>) {
   const spectra = data.spectra;
   const [selectedId, setSelectedId] = useState(spectra[0]?.id);
@@ -98,12 +97,7 @@ export function CleanStep({ data, update }: StepContext<UvvisData>) {
   );
 
   if (!spectrum || !selectedCleaned) {
-    return (
-      <div class="message">
-        <p>No spectra are loaded.</p>
-        <GoTo to="upload" />
-      </div>
-    );
+    return <p>No spectra are loaded. Go back to Upload to add one.</p>;
   }
   const settings = cleaningFor(data, spectrum.id);
 

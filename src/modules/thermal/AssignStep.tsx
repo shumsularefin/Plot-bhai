@@ -22,7 +22,7 @@ import { GoTo } from './GoTo';
 const num = (value: number | null, digits = 1) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step: ranked event suggestions for each step, and the theoretical mass loss check. */
+/** Wizard step 4: ranked event suggestions for each step, and the theoretical mass loss check. */
 export function AssignStep({ data, update }: StepContext<ThermalData>) {
   const { curve, view } = useThermalView(data);
   const steps = useMemo(() => view?.analysis.steps ?? [], [view]);

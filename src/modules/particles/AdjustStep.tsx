@@ -28,7 +28,7 @@ const DEFAULT_PREPARED: Prepared = {
 };
 
 /**
- * Wizard step: get the image ready for finding particles, in the order ImageJ users work
+ * Wizard step 3: get the image ready for finding particles, in the order ImageJ users work
  * (Process › Subtract Background, Image › Adjust › Brightness/Contrast, Process › Smooth). Only
  * the image the particles are found on changes; grey values are measured on the original.
  */
