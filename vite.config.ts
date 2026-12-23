@@ -2,6 +2,8 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { parseMarkdown } from './src/ui/markdown';
+import { validationCounts } from './src/ui/validationCounts';
 
 /** Commit and date of this build, recorded in methods texts and analysis records. */
 function buildId(): string {
@@ -23,6 +25,10 @@ export default defineConfig({
     __BUILD__: JSON.stringify(buildId()),
     __VERSION__: JSON.stringify(
       (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version,
+    ),
+    // Counted from the record itself, so the status bar says what the validation page says.
+    __VALIDATION_CHECKS__: JSON.stringify(
+      validationCounts(parseMarkdown(readFileSync('docs/validation.md', 'utf8'))).checks,
     ),
   },
   build: {
