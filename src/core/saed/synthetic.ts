@@ -40,7 +40,7 @@ export interface SyntheticPattern {
 }
 
 /** Mulberry32: a small seeded generator, so the synthetic images are the same on every run. */
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

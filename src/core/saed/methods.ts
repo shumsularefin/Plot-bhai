@@ -39,7 +39,8 @@ export interface SaedMethodsInput {
 
 const num = (v: number, digits: number) => Number(v.toPrecision(digits)).toString();
 
-function calibrationText(cal: SaedCalibration, fromFile: boolean): string {
+/** How the pattern was calibrated, as it reads after "with". */
+export function calibrationText(cal: SaedCalibration, fromFile: boolean): string {
   switch (cal.kind) {
     case 'pixel':
       return `the reciprocal pixel size of ${num(cal.perPixel ?? 0, 4)} nm⁻¹ per pixel${fromFile ? ' stored in the image file' : ''}`;
