@@ -6,7 +6,7 @@ import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
 import { SessionSection } from '../../ui/SessionSection';
 import type { StepContext } from '../../ui/wizard/types';
-import { resultJobs, rowsFrom } from './analysis';
+import { NO_EDGE_TEXT, resultJobs, rowsFrom } from './analysis';
 import type { BandGapAnalysis } from './bandGap';
 import { useBandGaps } from './bandGapClient';
 import { BAND_COLUMNS, BAND_NOTE, bandRows } from './bands';
@@ -53,6 +53,7 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
     );
   }
 
+  const unfitted = rows.filter((r) => !r.analysis.fit && !r.analysis.noEdge);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(methods);
@@ -120,14 +121,14 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
                     </th>
                     <td>{r.lambdaMax ? eV(r.lambdaMax.wavelengthNm, 2) : '–'}</td>
                     <td>{r.edgeNm !== null ? eV(r.edgeNm, 1) : '–'}</td>
-                    <td>{fit ? gapText(fit) : 'no fit'}</td>
+                    <td>{fit ? gapText(fit) : r.analysis.noEdge ? 'no edge' : 'no fit'}</td>
                     <td>
                       {TRANSITIONS[r.choice.transition].label} (n ={' '}
                       {TRANSITIONS[r.choice.transition].nText})
                     </td>
                     <td>{fit ? fit.rSquared.toFixed(4) : '–'}</td>
                     <td>
-                      Tauc, {fit ? GAP_METHODS[r.analysis.method].short : 'no fit'}
+                      {fit ? `Tauc, ${GAP_METHODS[r.analysis.method].short}` : '–'}
                       {fit && r.analysis.powerBaseline ? `; ${powerBaselineText(r.analysis)}` : ''}
                       {r.analysis.derivative ? '; derivative' : ''}
                     </td>
@@ -144,17 +145,30 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
           </table>
         </div>
         {rows.some((r) => !r.analysis.fit) && (
-          <p class="message is-warning">
-            <strong>Check:</strong>{' '}
+          <div class="message is-warning">
             {rows
-              .filter((r) => !r.analysis.fit)
-              .map(
-                (r) =>
-                  `${r.spectrum.name} (${TRANSITIONS[r.choice.transition].label.toLowerCase()})`,
-              )
-              .join(', ')}{' '}
-            has no band gap fit. Go back to the Band gap step and choose a fit region.
-          </p>
+              .filter((r) => r.primary && r.analysis.noEdge && !r.analysis.fit)
+              .map((r) => (
+                <p key={r.spectrum.id}>
+                  <strong>{r.spectrum.name}: no band gap.</strong>{' '}
+                  {r.analysis.noEdge && NO_EDGE_TEXT[r.analysis.noEdge]}
+                </p>
+              ))}
+            {unfitted.length > 0 && (
+              <p>
+                <strong>Check:</strong>{' '}
+                {unfitted
+                  .map(
+                    (r) =>
+                      `${r.spectrum.name} (${TRANSITIONS[r.choice.transition].label.toLowerCase()})`,
+                  )
+                  .join(', ')}{' '}
+                {unfitted.length === 1 ? 'has' : 'have'} no band gap fit. Choose a fit region in the
+                Band gap step.
+              </p>
+            )}
+            <GoTo to="bandgap" />
+          </div>
         )}
         <div class="export-actions">
           <button

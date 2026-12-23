@@ -3,7 +3,7 @@ import { indexFromGap } from '../../core/uvvis/optics';
 import { DISPLAY_LABELS } from '../../core/uvvis/process';
 import { GAP_METHODS, TRANSITIONS, type TaucGap } from '../../core/uvvis/tauc';
 import type { CsvColumn } from '../../core/xrd/peaks/table';
-import { baselineUsed, type ResultRow } from './analysis';
+import { baselineUsed, NO_EDGE_TEXT, type ResultRow } from './analysis';
 
 /** Number to a fixed number of decimals, or an empty cell when it is not a finite number. */
 const num = (value: number | null | undefined) =>
@@ -22,6 +22,11 @@ export const RESULT_COLUMNS: readonly CsvColumn<ResultRow>[] = [
   { header: 'Eg (eV)', value: (r) => num(r.analysis.fit?.egEv) },
   { header: 'Eg uncertainty (eV)', value: (r) => num(r.analysis.fit?.egSigma) },
   { header: 'Method', value: (r) => (r.analysis.fit ? 'Tauc' : '') },
+  {
+    header: 'Why no Eg',
+    value: (r) =>
+      r.analysis.fit ? '' : r.analysis.noEdge ? NO_EDGE_TEXT[r.analysis.noEdge] : 'No Tauc fit',
+  },
   {
     header: 'Eg read from',
     value: (r) =>
