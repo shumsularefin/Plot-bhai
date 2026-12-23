@@ -23,9 +23,12 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 const PORT = 4179;
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-  stdio: 'ignore',
-});
+// Vite itself, not through npx: stopping npx would leave the server running.
+const server = spawn(
+  process.execPath,
+  ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'],
+  { stdio: 'ignore' },
+);
 const stop = () => server.kill();
 process.on('exit', stop);
 

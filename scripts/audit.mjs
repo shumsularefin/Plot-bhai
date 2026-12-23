@@ -23,9 +23,12 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 const PORT = 4180;
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-  stdio: 'ignore',
-});
+// Vite itself, not through npx: stopping npx would leave the server running.
+const server = spawn(
+  process.execPath,
+  ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'],
+  { stdio: 'ignore' },
+);
 process.on('exit', () => server.kill());
 for (let i = 0; i < 100; i++) {
   try {
@@ -120,6 +123,13 @@ for (const width of WIDTHS) {
     hasTouch: touch,
     isMobile: touch,
   });
+  // The feedback service, stubbed: the audit must not count as visits or finished analyses.
+  await context.route('**workers.dev/**', (route) =>
+    route.fulfill({
+      json: { visits: 0, analyses: 0, validations: 0, comments: [], id: 'audit', proof: 'stub' },
+      headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+    }),
+  );
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
