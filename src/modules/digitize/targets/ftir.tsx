@@ -13,6 +13,7 @@ import { DigitizeTool } from '../DigitizeTool';
 import { drawFigure } from '../example';
 import { KindChoice, type KindOption } from '../KindChoice';
 import { SendButton } from '../SendButton';
+import { SHOT_KEYS } from '../shotStore';
 import type { DigitizeTarget, SendProps } from '../target';
 
 /** Absorbance of the example bands (Lorentzian, see core/ftir/synthetic) at ν cm⁻¹. */
@@ -95,7 +96,7 @@ function Send({ data, curve }: SendProps) {
 const target: DigitizeTarget = {
   tool: 'FTIR',
   route: '#/ftir',
-  storeKey: 'ftir-image-session',
+  storeKey: SHOT_KEYS.ftir,
   imageKey: 'ftir-image-file',
   figure: 'an FTIR spectrum',
   axes: {

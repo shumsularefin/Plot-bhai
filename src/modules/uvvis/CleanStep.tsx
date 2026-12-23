@@ -11,7 +11,7 @@ import {
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
-import { cleanAll } from './analysis';
+import { cleanAll, lambdaMaxText } from './analysis';
 import { cleaningFor, type UvvisData, type ViewSettings } from './data';
 import { downloadCsv } from '../xrd/csv';
 import { NumberInput } from '../xrd/NumberInput';
@@ -177,8 +177,8 @@ export function CleanStep({ data, update }: StepContext<UvvisData>) {
       </div>
       <p class="field-hint">
         Every step is optional and can be switched off again at any time. Your original data are
-        never changed. Check the data type of each spectrum in step 1 first; the steps below depend
-        on it.
+        never changed. Check the data type of each spectrum in the Upload step first; the steps
+        below depend on it.
       </p>
 
       <section class="process-step" aria-labelledby="view-title">
@@ -434,7 +434,7 @@ export function CleanStep({ data, update }: StepContext<UvvisData>) {
               {peaks.map(({ spectrum: s, max }) => (
                 <tr key={s.id}>
                   <th scope="row">{s.name}</th>
-                  <td>{max ? formatNumber(max.wavelengthNm, 2) : '–'}</td>
+                  <td>{lambdaMaxText(max)}</td>
                   <td>{max ? formatNumber(max.value, 4) : '–'}</td>
                   <td>{max ? DISPLAY_LABELS[max.quantity] : 'No points in range'}</td>
                 </tr>

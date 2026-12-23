@@ -14,9 +14,10 @@ import { absorbanceOf, cut, plasmonKey, substrateOf, swanepoelView } from './ana
 import type { FilmData } from './data';
 import { plasmonMethodsText, swanepoelMethodsText } from './methodsText';
 import { filmSession } from './session';
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../../ui/wizard/StepButton';
+import { filmSteps } from './steps';
 
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 2;
 const LEVEL_LABELS = { error: 'Problem', warning: 'Check', info: 'Note' } as const;
 
 function MethodsBox({ text }: { text: string }) {
@@ -67,7 +68,7 @@ export function FilmResultsStep(context: StepContext<FilmData>) {
         codec={filmSession}
         data={context.data}
         update={context.update}
-        step={RESULTS_STEP}
+        step={stepIndex(filmSteps, 'results')}
         stem={context.data.method}
       />
     </div>
@@ -109,15 +110,29 @@ function PlasmonResults({ data, update }: StepContext<FilmData>) {
     // Runs again only when the settings behind the fit change.
   }, [key, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!ready) return <p class="message is-error">Set the fit range in step 2.</p>;
+  if (!ready)
+    return (
+      <div class="message is-error">
+        <p>The fit range is not set.</p>
+        <GoTo to="setup" />
+      </div>
+    );
   if (p.centresNm.length === 0) {
-    return <p class="message is-error">Give at least one starting band position in step 2.</p>;
+    return (
+      <div class="message is-error">
+        <p>The fit needs at least one starting band position.</p>
+        <GoTo to="setup" />
+      </div>
+    );
   }
   if (state === 'failed') {
     return (
-      <p class="message is-error" role="alert">
-        The fit could not be made. Check that the range holds at least 10 points and the band.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>
+          The fit could not be made. Check that the range holds at least 10 points and the band.
+        </p>
+        <GoTo to="setup" />
+      </div>
     );
   }
   if (!current) return <p role="status">Fitting…</p>;
@@ -230,12 +245,19 @@ function PlasmonResults({ data, update }: StepContext<FilmData>) {
 
 function SwanepoelResults({ data, update }: StepContext<FilmData>) {
   const view = useMemo(() => swanepoelView(data), [data]);
-  if (!view) return <p class="message is-error">Load a transmittance spectrum in step 1.</p>;
+  if (!view)
+    return (
+      <div class="message is-error">
+        <p>This method needs a transmittance spectrum.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   if (!view.outcome.ok) {
     return (
-      <p class="message is-error" role="alert">
-        {view.outcome.error}
-      </p>
+      <div class="message is-error" role="alert">
+        <p>{view.outcome.error}</p>
+        <GoTo to="setup" />
+      </div>
     );
   }
   const r = view.outcome.result;

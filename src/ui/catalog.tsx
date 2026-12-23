@@ -3,11 +3,13 @@ import type { ComponentChildren } from 'preact';
 /** A tool on the home page, grouped by technique family. */
 export interface ToolEntry {
   name: string;
-  /** Typical file types, shown as a badge. */
-  badge: string;
-  /** Two or three headline methods, shown under the name. */
+  /** What goes in: the kind of data and its usual file types. */
+  takes: string;
+  /** What comes out. */
+  gives: string;
+  /** Two or three headline methods, for the search results. */
   features: string;
-  /** One sentence for the search results and screen readers. */
+  /** One sentence for the search. */
   description: string;
   href: string;
   /** Line drawing, 48 × 48 units. */
@@ -27,7 +29,8 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     tools: [
       {
         name: 'XRD Analysis',
-        badge: '.CIF / .XY',
+        takes: '2θ scans (.xy, .csv, .xrdml, .ras, .rasx, .brml, .raw) and .cif structures',
+        gives: 'Phases, refined cell, crystallite size and strain',
         features: 'CIF, Rietveld, Scherrer',
         description:
           'Clean a diffraction pattern, compare reference phases, fit peaks and work out crystallite size and strain.',
@@ -36,7 +39,8 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
       },
       {
         name: 'SAED Rings',
-        badge: '.TIF / .PNG',
+        takes: 'TEM ring patterns (.dm3, .dm4, .tif, .png)',
+        gives: 'd-spacings and the phases that match them',
         features: 'd-Spacings, Phase Match',
         description:
           'Find the centre and rings of an electron diffraction pattern, turn them into d-spacings and compare them with crystal structures.',
@@ -50,9 +54,80 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
           </>
         ),
       },
+    ],
+  },
+  {
+    title: 'Spectroscopy',
+    tools: [
+      {
+        name: 'UV-Vis & Tauc',
+        takes: 'Spectra against nm (.csv, .txt, .xlsx, .spc, .jdx)',
+        gives: 'Band gap, concentration, film thickness',
+        features: 'Band Gap, Film Optics',
+        description:
+          'Absorbance, transmittance and reflectance spectra, Tauc band gaps, concentration and thin films.',
+        href: '#/uvvis',
+        icon: <path d="M5 42h38M5 40V6M6 10c4 0 5 3 7 9s4 14 10 18 12 3 19 3" />,
+      },
+      {
+        name: 'FTIR & ATR',
+        takes: 'Spectra against cm⁻¹ (.csv, .spa, .0, .sp, .spc, .jdx)',
+        gives: 'Band table, functional groups, fitted bands',
+        features: 'Functional Groups, Deconvolution',
+        description:
+          'Absorbance and transmittance spectra, peak tables, band fitting and functional group suggestions.',
+        href: '#/ftir',
+        icon: <path d="M5 42h38M5 40V6M6 8h3l2 22 3-22h2l2 12 3-12h2l3 26 3-26h2l2 9 2-9h5" />,
+      },
+    ],
+  },
+  {
+    title: 'Thermal analysis',
+    tools: [
+      {
+        name: 'Thermal TGA & DSC',
+        takes: 'Runs against temperature (.csv, .txt, .xlsx)',
+        gives: 'Mass loss steps, Tg, enthalpies, activation energy',
+        features: 'Kinetics, Glass Transition',
+        description:
+          'Mass loss steps, thermal events, enthalpies, glass transition, calcination suggestions and activation energy.',
+        href: '#/thermal',
+        icon: <path d="M5 42h38M5 40V6M6 9h12c4 0 4 2 5 9s2 13 7 14h14" />,
+      },
+    ],
+  },
+  {
+    title: 'Microscopy',
+    tools: [
+      {
+        name: 'Particle Size SEM/TEM',
+        takes: 'SEM and TEM images (.dm3, .dm4, .tif, .png, .jpg)',
+        gives: 'Size distribution and particle shape',
+        features: 'Watershed, Stereology',
+        description: 'Measure particles in SEM or TEM images and build a size distribution.',
+        href: '#/particles',
+        icon: (
+          <>
+            <circle cx="12" cy="13" r="4" />
+            <circle cx="24" cy="9" r="3" />
+            <circle cx="34" cy="14" r="3.5" />
+            <circle cx="18" cy="24" r="3" />
+            <circle cx="29" cy="25" r="5" />
+            <circle cx="11" cy="34" r="3.5" />
+            <circle cx="22" cy="37" r="3" />
+            <circle cx="37" cy="35" r="2.5" />
+          </>
+        ),
+      },
+    ],
+  },
+  {
+    title: 'Any technique',
+    tools: [
       {
         name: 'Plot Digitizer',
-        badge: '.PNG / .JPG',
+        takes: 'A picture of a graph (.png, .jpg, .webp)',
+        gives: 'The curve as numbers, ready to analyse',
         features: 'Log/Linear Axes, Calibration',
         description:
           'Only have a figure from a paper? Calibrate its axes, trace the curve and analyse it in any tool.',
@@ -73,70 +148,10 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
           { label: 'TGA/DSC', href: '#/thermal/image' },
         ],
       },
-    ],
-  },
-  {
-    title: 'Spectroscopy',
-    tools: [
-      {
-        name: 'UV-Vis & Tauc',
-        badge: '.DAT / .CSV',
-        features: 'Band Gap, Film Optics',
-        description:
-          'Absorbance, transmittance and reflectance spectra, Tauc band gaps, concentration and thin films.',
-        href: '#/uvvis',
-        icon: <path d="M5 42h38M5 40V6M6 10c4 0 5 3 7 9s4 14 10 18 12 3 19 3" />,
-      },
-      {
-        name: 'FTIR & ATR',
-        badge: '.CSV / .SPA',
-        features: 'Functional Groups, Deconvolution',
-        description:
-          'Absorbance and transmittance spectra, peak tables, band fitting and functional group suggestions.',
-        href: '#/ftir',
-        icon: <path d="M5 42h38M5 40V6M6 8h3l2 22 3-22h2l2 12 3-12h2l3 26 3-26h2l2 9 2-9h5" />,
-      },
-    ],
-  },
-  {
-    title: 'Thermal analysis',
-    tools: [
-      {
-        name: 'Thermal TGA & DSC',
-        badge: '.TXT / .CSV',
-        features: 'Kinetics, Glass Transition',
-        description:
-          'Mass loss steps, thermal events, enthalpies, glass transition, calcination suggestions and activation energy.',
-        href: '#/thermal',
-        icon: <path d="M5 42h38M5 40V6M6 9h12c4 0 4 2 5 9s2 13 7 14h14" />,
-      },
-    ],
-  },
-  {
-    title: 'Microscopy & utilities',
-    tools: [
-      {
-        name: 'Particle Size SEM/TEM',
-        badge: '.TIF / .PNG',
-        features: 'Watershed, Stereology',
-        description: 'Measure particles in SEM or TEM images and build a size distribution.',
-        href: '#/particles',
-        icon: (
-          <>
-            <circle cx="12" cy="13" r="4" />
-            <circle cx="24" cy="9" r="3" />
-            <circle cx="34" cy="14" r="3.5" />
-            <circle cx="18" cy="24" r="3" />
-            <circle cx="29" cy="25" r="5" />
-            <circle cx="11" cy="34" r="3.5" />
-            <circle cx="22" cy="37" r="3" />
-            <circle cx="37" cy="35" r="2.5" />
-          </>
-        ),
-      },
       {
         name: 'Sample Report',
-        badge: '.PDF / .HTML',
+        takes: 'The analyses you have made with the tools here',
+        gives: 'One printable summary with a methods section',
         features: 'Unified Printable Brief',
         description:
           'One sample, several techniques: every analysis in one summary with a single methods section.',

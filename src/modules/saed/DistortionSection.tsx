@@ -158,7 +158,7 @@ export function DistortionSection({
         <p class="field-hint">
           The rings also place the centre {off.toFixed(2)} px away, at (
           {(centre.x + found.shift.x).toFixed(2)}, {(centre.y + found.shift.y).toFixed(2)}). You can
-          type this in step 2.
+          type this in the Centre step.
         </p>
       )}
     </section>

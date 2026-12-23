@@ -52,7 +52,7 @@ export function StatusBar({ path }: { path: string }) {
           |
         </span>
         <a href="#/validation" aria-current={here('/validation')}>
-          Validation: {VALIDATION_CHECKS} checks passed <span aria-hidden="true">✓</span>
+          Validation: {VALIDATION_CHECKS} checks recorded <span aria-hidden="true">✓</span>
         </a>
         <span class="status-sep is-wide" aria-hidden="true">
           |

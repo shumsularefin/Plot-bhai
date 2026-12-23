@@ -1,12 +1,7 @@
 import { migrateXrdData, XRD_STATE_VERSION, type XrdData } from './data';
-import { sessionReplacer, sessionReviver } from '../../ui/persist/sessionJson';
+import { SESSION_APP as APP, sessionReplacer, sessionReviver } from '../../ui/persist/sessionJson';
 import type { WizardState } from '../../ui/wizard/types';
 
-/**
- * Marks a file as an XRD session of this site, so other JSON files are refused with a clear
- * message. The id is kept from the site's earlier name so older session files still load.
- */
-const APP = 'xrd-toolkit';
 const KIND = 'xrd-session';
 
 export interface SessionFile {

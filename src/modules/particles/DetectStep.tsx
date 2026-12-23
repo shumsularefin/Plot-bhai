@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Dock } from '../../ui/Dock';
 import {
   AUTO_THRESHOLD_NAMES,
   autoThreshold,
@@ -43,6 +42,7 @@ import { ImageGate } from './ImageGate';
 import { ImageViewer, type DrawTool, type ParticleOverlay, type Tool } from './ImageViewer';
 import { LineProfile } from './LineProfile';
 import { GREY_GROUPS, MEASURE_GROUPS, measureColumns, type MeasureColumn } from './measureColumns';
+import { detectionKey, runDetection } from './runDetection';
 import { applyFilters, outlinePath, sizesOf } from './particleView';
 
 const TOOLS: { tool: Tool; label: string; hint: string }[] = [
@@ -100,7 +100,7 @@ interface Snapshot {
   nextId: number;
 }
 
-/** Plain-language list of what step 3 (Adjust the image) changed, for the summary here. */
+/** Plain-language list of what the Adjust step changed, for the summary here. */
 /** The parts of automatic detection, shown one at a time so the step stays short. */
 const AUTO_PARTS = ['The image', 'Separate from the background', 'Clean up and split'] as const;
 
@@ -118,7 +118,7 @@ function adjustSummary(settings: DetectSettings): string {
   return parts.length > 0 ? `Adjustments: ${parts.join(', ')}.` : 'No adjustments.';
 }
 
-/** The settings step 3 owns, kept when the detection settings are reset. */
+/** The settings the Adjust step owns, kept when the detection settings are reset. */
 const preparedOf = (settings: DetectSettings) => ({
   invert: settings.invert,
   adjust: settings.adjust,
@@ -183,7 +183,7 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
     return grayRef.current.value;
   };
   const area = useMemo(() => workingArea(data.crop, work.scale), [data.crop, work.scale]);
-  const key = JSON.stringify({ settings, area });
+  const key = detectionKey(settings, area);
   const stale = detect.detectedWith !== null && detect.detectedWith !== key;
 
   // Live threshold: the mask, the level and the histogram it was taken from, for the preview.
@@ -308,35 +308,16 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
     setProblem(null);
     try {
       const g = gray();
-      const result = await detectClient.current.detect({
-        gray: g.gray,
-        width: g.width,
-        height: g.height,
-        settings: use,
-        area,
-      });
-      if (result === null) return;
-      if (result === 'error') {
+      const found = await runDetection(detectClient.current, g, use, area);
+      if (found === null) return;
+      if (found === 'error') {
         setProblem('Detection failed. Try a smaller image or other settings.');
         return;
       }
       history.current = [];
       setCanUndo(false);
       setSelected(new Set());
-      setDetect({
-        particles: result.particles.map((runs, i) => ({
-          id: i + 1,
-          runs,
-          source: 'auto' as const,
-        })),
-        nextParticleId: result.particles.length + 1,
-        settings: use,
-        detectedWith: JSON.stringify({ settings: use, area }),
-        edited: false,
-        thresholdUsed: Number.isFinite(result.threshold) ? result.threshold : null,
-        fellBack: result.fellBack,
-        diameterUsed: result.diameter,
-      });
+      setDetect(found);
     } catch {
       setProblem('The image could not be prepared for detection in this browser.');
     } finally {
@@ -565,7 +546,7 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
         <p class="message">
           <strong>Review the outlines.</strong> Automatic detection works best on well separated
           particles with good contrast; for clumps, choose "In clumps or overlapping" in part 3.
-          Check every outline against the image and correct it with the tools under the image. The
+          Check every outline against the image and correct it with the tools beside the image. The
           result is an estimate.
         </p>
       )}
@@ -591,9 +572,7 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
             <h3 id="prep-title" class="process-step-title">
               1. The image
             </h3>
-            <p class="field-hint">
-              {adjustSummary(settings)} Change them in step 3, Adjust the image.
-            </p>
+            <p class="field-hint">{adjustSummary(settings)} Change them in the Adjust step.</p>
             <label class="check">
               <input
                 type="checkbox"
@@ -1048,22 +1027,20 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
           ))}
       </div>
       <p class="field-hint">{current?.hint}</p>
-      <Dock label="Image with the detected particles">
-        <ImageViewer
-          image={image}
-          tool={tool}
-          crop={data.crop}
-          focusCrop
-          particles={overlays}
-          workScale={work.scale}
-          mask={mask}
-          measurements={data.measurements}
-          onPick={pick}
-          onDraw={draw}
-          onTrace={trace}
-          label="Image with the detected particles"
-        />
-      </Dock>
+      <ImageViewer
+        image={image}
+        tool={tool}
+        crop={data.crop}
+        focusCrop
+        particles={overlays}
+        workScale={work.scale}
+        mask={mask}
+        measurements={data.measurements}
+        onPick={pick}
+        onDraw={draw}
+        onTrace={trace}
+        label="Image with the detected particles"
+      />
       <div class="clean-actions">
         <button type="button" class="btn" onClick={deleteSelected} disabled={selected.size === 0}>
           Delete selected ({selected.size})
@@ -1202,15 +1179,15 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
         </div>
         {perPixelNm === null && (
           <p class="field-hint">
-            No scale yet, so sizes are in pixels of the original image. Draw the scale bar in step
-            2.
+            No scale yet, so sizes are in pixels of the original image. Draw the scale bar in the
+            Scale step.
           </p>
         )}
         <Advanced id="particle-measurements" title="Set measurements (more columns)">
           <p class="field-hint">
             Add ImageJ's measurements to the table and the CSV file. Grey values are read from the
             original image{work.scale < 1 ? ' (its working copy)' : ''}, before the adjustments of
-            step 3.
+            the Adjust step.
           </p>
           <div class="measure-groups">
             {MEASURE_GROUPS.map((g) => (

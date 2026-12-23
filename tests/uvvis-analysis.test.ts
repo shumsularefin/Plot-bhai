@@ -93,7 +93,11 @@ describe('methods text', () => {
     expect(text).toContain('generated example data, not measurements');
     expect(text).toContain('subtraction of a blank spectrum (1 of 3 spectra)');
     expect(text).toContain('hc = 1239.84 eV nm');
-    expect(text).toContain('n = 1/2 (direct allowed transition) for all spectra');
+    // The blank has no absorption edge, so it is named apart from the two spectra with a gap.
+    expect(text).toContain(
+      'n = 1/2 (direct allowed transition) for Example absorbance (synthetic) and Example diffuse reflectance (synthetic)',
+    );
+    expect(text).toContain('No band gap is given for Example blank (synthetic)');
     expect(text).toContain('Kubelka–Munk');
     expect(text).not.toContain('Urbach');
     expect(text).not.toContain('Savitzky');

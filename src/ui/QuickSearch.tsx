@@ -1,11 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { searchItems } from './catalog';
+import { pressedOutsideText } from './Popover';
+
+interface QuickSearchProps {
+  /** Take the focus at once, for the search in a pop-up panel. */
+  autoFocus?: boolean;
+  /** Called when a result is opened. */
+  onOpenResult?: () => void;
+}
 
 /**
  * Search the tools, the methods they offer and the documentation. A combobox: arrow keys move
  * through the results, Enter opens the highlighted one, Escape clears, "/" anywhere focuses it.
  */
-export function QuickSearch() {
+export function QuickSearch({ autoFocus = false, onOpenResult }: QuickSearchProps) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
@@ -16,9 +24,7 @@ export function QuickSearch() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (!pressedOutsideText(event, '/')) return;
       event.preventDefault();
       input.current?.focus();
     };
@@ -26,11 +32,16 @@ export function QuickSearch() {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
+
   const go = (href: string) => {
     setQuery('');
     setOpen(false);
     input.current?.blur();
     window.location.hash = href.slice(1);
+    onOpenResult?.();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {

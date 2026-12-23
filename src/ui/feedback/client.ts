@@ -6,13 +6,26 @@
  */
 
 /**
+ * A copy of the site running on this computer (npm run dev, npm run preview, browser tests) must
+ * not add to the public counts, so there the service is off unless this key is set in local storage.
+ */
+function switchedOffHere(): boolean {
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return false;
+  try {
+    return localStorage.getItem('plot-bhai-feedback-local') !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Address of the deployed service, without a trailing slash; it must also be in connect-src in
  * firebase.json. VITE_FEEDBACK_API overrides it at build time; an empty value switches the
  * service off (the unit tests do that).
  */
 export const FEEDBACK_API: string =
   (import.meta.env['VITE_FEEDBACK_API'] as string | undefined) ??
-  'https://plot-bhai-feedback.plot-bhai.workers.dev';
+  (switchedOffHere() ? '' : 'https://plot-bhai-feedback.plot-bhai.workers.dev');
 
 const BROWSER_KEY = 'plot-bhai-browser';
 const PROOFS_KEY = 'plot-bhai-analyses';

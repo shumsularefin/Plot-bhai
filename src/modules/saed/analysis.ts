@@ -365,6 +365,10 @@ export function useRings(image: DecodedImage, data: SaedData) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the parts of data ringsOf reads
     [profile, data.addedRings, data.removedRings, data.exactRings, data.profile, data.image],
   );
+  const beamStop = useMemo(
+    () => beamStopLeftOut(image, { centre, profile: settings, image: info }),
+    [image, centre, settings, info],
+  );
   const scale = scaleOf(data);
-  return { profile, rings, scale };
+  return { profile, rings, scale, beamStop };
 }

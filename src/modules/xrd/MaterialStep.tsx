@@ -228,8 +228,8 @@ export function MaterialStep({ data, update }: StepContext<XrdData>) {
         )}
         {candidates.length === 0 ? (
           <p class="field-hint">
-            None yet. Add phases from the search results or load CIF files; step 4 then compares
-            them with your pattern.
+            None yet. Add phases from the search results or load CIF files; the Phases step then
+            compares them with your pattern.
           </p>
         ) : (
           <ul class="phase-results" aria-label="Candidate phases">
@@ -420,6 +420,7 @@ export function CifLoader({ onLoaded }: { onLoaded: (phases: ReferencePhase[]) =
         </HelpTip>
       </h3>
       <FileDrop
+        target="cif"
         title={null}
         button="Choose CIF files"
         formats="Drop .cif files here, from the Crystallography Open Database, the Materials Project, ICSD, a refinement or a paper's supporting information."

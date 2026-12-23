@@ -156,9 +156,9 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
         </div>
       )}
       <p class="field-hint">
-        Peaks are picked on the absorbance spectrum from step 2 (after the steps you switched on),
-        where bands are maxima; in transmittance the same bands are minima. Positions come from a
-        parabola through the highest point and its two neighbours.
+        Peaks are picked on the absorbance spectrum from the Clean step (after the steps you
+        switched on), where bands are maxima; in transmittance the same bands are minima. Positions
+        come from a parabola through the highest point and its two neighbours.
       </p>
       <QuantityChoice data={data} update={update} shown={shown} />
 
@@ -211,7 +211,7 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
         {peaks.length > MANY_PEAKS && (
           <p class="message is-warning">
             <strong>Check:</strong> {peaks.length} peaks is a lot, so many may be noise. Raise the
-            minimum prominence or switch smoothing on in step 2.
+            minimum prominence or switch smoothing on in the Clean step.
           </p>
         )}
         {unprocessed && peaks.length > 0 && (

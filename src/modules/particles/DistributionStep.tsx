@@ -13,6 +13,7 @@ import { HelpTip } from '../../ui/HelpTip';
 import { SessionSection } from '../../ui/SessionSection';
 import { DEFAULT_EXPORT_SETTINGS, downloadBlob, fileStem } from '../../ui/plot/export';
 import type { ExportSettings } from '../../ui/plot/export';
+import { stepIndex } from '../../ui/wizard/StepButton';
 import type { StepContext } from '../../ui/wizard/types';
 import { downloadCsv } from '../xrd/csv';
 import { annotatedImage } from './annotate';
@@ -23,16 +24,19 @@ import {
   type ParticleData,
   type SizeMeasure,
 } from './data';
+import { DetectPrompt } from './DetectPrompt';
 import { downloadParticles } from './DetectStep';
 import { grayOf } from './grayImage';
 import { HistogramChart } from './HistogramChart';
 import { ShapeSection } from './ShapeSection';
 import { GREY_GROUPS, measureColumns } from './measureColumns';
+import { particleSteps } from './steps';
 import { useImage } from './useImage';
 import { keptParticles, poolEntryOf } from './sizes';
 import { PARTICLE_SESSION_HINT, particleSession } from './session';
 import { StereologySection } from './StereologySection';
 import { distributionResults, MEASURE_WORDS } from './results';
+import { GoTo } from './GoTo';
 
 const fmt = (value: number, digits = 4) =>
   Number.isFinite(value) ? String(Number(value.toPrecision(digits))) : '–';
@@ -120,7 +124,7 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
     setNote(
       replaced
         ? `Replaced the saved numbers of ${name}.`
-        : `Saved ${current.equalArea.length} particles of ${name}. You can load the next image in step 1; the pool is kept.`,
+        : `Saved ${current.equalArea.length} particles of ${name}. You can load the next image in the Upload step; the pool is kept.`,
     );
   };
 
@@ -271,7 +275,7 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
       codec={particleSession}
       data={data}
       update={update}
-      step={4}
+      step={stepIndex(particleSteps, 'results')}
       stem={stem}
       hint={PARTICLE_SESSION_HINT}
     />
@@ -280,7 +284,8 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
   if (!hasImage && data.pool.length === 0) {
     return (
       <>
-        <p>No image is loaded. Go back to step 1 to add one.</p>
+        <p>No image is loaded.</p>
+        <GoTo to="upload" />
         {session}
       </>
     );
@@ -348,7 +353,7 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
                 onChange={(e) => set({ includeHand: e.currentTarget.checked })}
               />
               Also use the {data.measurements.length} hand measurement
-              {data.measurements.length === 1 ? '' : 's'} from step 3
+              {data.measurements.length === 1 ? '' : 's'} from the Detect step
             </label>
             <div class="export-actions">
               <button
@@ -362,9 +367,9 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
               <HelpTip term="pooling">
                 <p>
                   One image rarely holds enough particles. Save the numbers of each image here, load
-                  the next image in step 1, detect or measure it, and save it too. The distribution
-                  below then combines all saved images. Images with a scale and images without
-                  (pixels) cannot be combined.
+                  the next image in the Upload step, detect or measure it, and save it too. The
+                  distribution below then combines all saved images. Images with a scale and images
+                  without (pixels) cannot be combined.
                 </p>
               </HelpTip>
             </div>
@@ -393,8 +398,8 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
         )}
         {!scaled && sorted.length > 0 && (
           <p class="message is-warning">
-            <strong>No scale:</strong> sizes are in pixels. Set the scale bar in step 2 to get nm or
-            µm.
+            <strong>No scale:</strong> sizes are in pixels. Set the scale bar in the Scale step to
+            get nm or µm.
           </p>
         )}
         {collected.values.length > sorted.length && (
@@ -410,10 +415,13 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
       </section>
 
       {!summary ? (
-        <p class="message">
-          <strong>Nothing to show yet.</strong> Detect particles in step 3 or measure some by hand
-          in step 4.
-        </p>
+        <section aria-label="No distribution yet">
+          <DetectPrompt
+            data={data}
+            update={update}
+            image={imageState.status === 'ready' ? imageState.image : null}
+          />
+        </section>
       ) : (
         <>
           {warning && (

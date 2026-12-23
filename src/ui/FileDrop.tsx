@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { takeOver, type DropTarget } from './handoff';
+import { takeOver, waitingFor, type DropTarget } from './handoff';
+import './file-drop.css';
 
 interface FileDropProps {
   /** Accepted formats and the privacy note, under the title. */
@@ -40,13 +41,20 @@ export function FileDrop({
 }: FileDropProps) {
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const files = target && !disabled ? takeOver(target) : null;
-    if (files) onFiles(files);
-    // Only when the zone appears.
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!files) return;
+    onFiles(files);
+    // Further down the page (a CIF in the material step), show where the files went.
+    if ((zone.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight)
+      zone.current?.scrollIntoView({ block: 'center' });
+    // Only when the zone appears, or can take files again.
+  }, [disabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waiting = target && disabled ? waitingFor(target) : [];
   return (
     <div
+      ref={zone}
       class={`drop-zone${compact ? ' is-compact' : ''}${dragging ? ' is-dragging' : ''}`}
       onDragEnter={(e) => {
         e.preventDefault();
@@ -71,6 +79,12 @@ export function FileDrop({
           {title !== null && <p class="drop-zone-title">{title}</p>}
           <p class="field-hint">{formats}</p>
         </>
+      )}
+      {waiting.length > 0 && (
+        <p class="field-hint">
+          {waiting.join(', ')} {waiting.length === 1 ? 'is' : 'are'} waiting and will load as soon
+          as there is room.
+        </p>
       )}
       <button
         type="button"

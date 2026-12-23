@@ -143,7 +143,7 @@ export function DscCleanStep({ data, update }: StepContext<DscData>) {
           Scan rate used:{' '}
           {curve.rateKPerMin === null
             ? 'unknown'
-            : `${formatNumber(curve.rateKPerMin, 2)} K/min (${curve.rateSource === 'entered' ? 'entered in step 1' : 'from the time column'})`}
+            : `${formatNumber(curve.rateKPerMin, 2)} K/min (${curve.rateSource === 'entered' ? 'entered in the Upload step' : 'from the time column'})`}
           .
         </p>
       </section>

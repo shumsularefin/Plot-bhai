@@ -5,12 +5,16 @@ import { downloadBlob, fileStem } from '../../ui/plot/export';
 import type { AnalysisRecord } from '../../ui/report/record';
 import {
   combinedMethods,
+  exampleWarning,
+  sampleReportHtml,
   sampleReportMarkdown,
   type ReportPart,
+  type ReportSection,
 } from '../../ui/report/sampleReport';
 import { ftirStore } from '../ftir/ftirStore';
 import { ftirRecord } from '../ftir/record';
 import { particleStore } from '../particles/particleStore';
+import { saedStore } from '../saed/store';
 import { calcinationOf, useThermalView } from '../thermal/analysis';
 import { useDscCurve, useDscView } from '../thermal/dsc/analysis';
 import { useCombined } from '../thermal/dsc/combinedAnalysis';
@@ -26,6 +30,8 @@ import '../xrd/xrd.css';
 import '../../ui/about.css';
 import { dscPart } from './dscPart';
 import { particlesPart } from './particlesPart';
+import { isRingAnalysis, saedPart, saedResults, SAED_TOOL } from './saedPart';
+import { saedXrdChecks } from './saedXrd';
 import { thermalPart } from './thermalPart';
 
 const SAMPLE_KEY = 'sample-report-name';
@@ -51,12 +57,59 @@ const TOOLS = [
   { tool: 'Thermal analysis (TGA)', href: '#/thermal' },
   { tool: 'Thermal analysis (DSC)', href: '#/thermal' },
   { tool: 'Particle size (SEM/TEM)', href: '#/particles' },
+  { tool: SAED_TOOL, href: '#/saed' },
 ] as const;
 
+/** One section of results: its lines, and its table when it has one. */
+function Section({ section }: { section: ReportSection }) {
+  const { title, lines, table } = section;
+  return (
+    <div>
+      <h3 class="export-title">{title}</h3>
+      {lines.length > 0 && (
+        <ul>
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+      {table && (
+        <div
+          class="table-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label={`${title}, scrolls sideways`}
+        >
+          <table class="peak-table">
+            <thead>
+              <tr>
+                {table.header.map((h) => (
+                  <th key={h} scope="col">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((cells, i) => (
+                <tr key={i}>
+                  {cells.map((text, k) => (
+                    <td key={k}>{text}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
- * The sample report page: collects what is open in the XRD, FTIR, UV-Vis, thermal (TGA and DSC)
- * and particle size tools in this browser into one summary with one methods section, for a sample measured by several
- * techniques.
+ * The sample report page: collects what is open in the XRD, FTIR, UV-Vis, thermal (TGA and DSC),
+ * particle size and SAED tools in this browser into one summary with one methods section, for a
+ * sample measured by several techniques.
  */
 export default function SampleReport() {
   const xrd = useStore(xrdStore);
@@ -65,7 +118,10 @@ export default function SampleReport() {
   const thermal = useStore(tgaStore);
   const dsc = useStore(dscStore);
   const particles = useStore(particleStore);
-  const loading = [xrd, ftir, uvvis, thermal, dsc, particles].some((s) => s.status === 'loading');
+  const saed = useStore(saedStore);
+  const loading = [xrd, ftir, uvvis, thermal, dsc, particles, saed].some(
+    (s) => s.status === 'loading',
+  );
 
   const xrdData = xrd.state.data;
   const ftirData = ftir.state.data;
@@ -137,9 +193,21 @@ export default function SampleReport() {
   );
   const particleData = particles.state.data;
   const particleReport = useMemo(() => particlesPart(particleData), [particleData]);
+  const saedData = saed.state.data;
+  const saedFound = useMemo(() => saedResults(saedData), [saedData]);
+  // In an effect, because its figure is drawn by a render of its own.
+  const [saedReport, setSaedReport] = useState<ReportPart | null>(null);
+  useEffect(() => setSaedReport(saedPart(saedData, saedFound)), [saedData, saedFound]);
+  const checks = useMemo(
+    () => saedXrdChecks(saedData, saedFound, xrdData, phases),
+    [saedData, saedFound, xrdData, phases],
+  );
   const parts = useMemo(
-    () => [...records, tga, dscReport, particleReport].filter((p): p is ReportPart => p !== null),
-    [records, tga, dscReport, particleReport],
+    () =>
+      [...records, tga, dscReport, particleReport, saedReport].filter(
+        (p): p is ReportPart => p !== null,
+      ),
+    [records, tga, dscReport, particleReport, saedReport],
   );
 
   const [sample, setSample] = useState(() => {
@@ -167,33 +235,15 @@ export default function SampleReport() {
       setStatus('Copying is blocked in this browser. Select the text and copy it by hand.');
     }
   };
-  const download = () => {
-    const name = `${fileStem(sample.trim() || 'sample')}-report.md`;
-    const text = sampleReportMarkdown(sample, parts, new Date().toISOString());
-    downloadBlob(new Blob([text], { type: 'text/markdown' }), name);
+  const save = (extension: 'md' | 'html') => {
+    const name = `${fileStem(sample.trim() || 'sample')}-report.${extension}`;
+    const write = extension === 'md' ? sampleReportMarkdown : sampleReportHtml;
+    const text = write(sample, parts, new Date().toISOString(), checks);
+    const type = extension === 'md' ? 'text/markdown' : 'text/html;charset=utf-8';
+    downloadBlob(new Blob([text], { type }), name);
     setStatus(`Saved ${name}.`);
   };
-  const downloadHtml = () => {
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const title = sample.trim() || 'Sample report';
-    const sections = parts
-      .map(
-        (p) =>
-          `<section><h2>${esc(p.tool)}</h2>${p.results
-            .map(
-              (r) =>
-                `<h3>${esc(r.title)}</h3><ul>${r.lines
-                  .map((line) => `<li>${esc(line)}</li>`)
-                  .join('')}</ul>`,
-            )
-            .join('')}<p>${esc(p.methods)}</p></section>`,
-      )
-      .join('');
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>${esc(title)} — Plot Bhai</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#111;line-height:1.6}h1,h2{margin-top:1.6rem}ul{padding-left:1.25rem}li{margin:.25rem 0}</style></head><body><h1>${esc(title)}</h1>${sections}</body></html>`;
-    const name = `${fileStem(sample.trim() || 'sample')}-report.html`;
-    downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), name);
-    setStatus(`Saved ${name}.`);
-  };
+  const warning = exampleWarning(parts);
   const missing = TOOLS.filter((t) => !parts.some((p) => p.tool === t.tool));
 
   return (
@@ -201,9 +251,9 @@ export default function SampleReport() {
       <h1>Sample report</h1>
       <p>
         One sample is usually measured by several techniques. This page collects what is open in the
-        XRD, FTIR, UV-Vis, thermal (TGA and DSC) and particle size tools in this browser into one
-        summary with a single methods section. It reads your saved analyses on this device; nothing
-        is uploaded.
+        XRD, FTIR, UV-Vis, thermal (TGA and DSC), particle size and SAED tools in this browser into
+        one summary with a single methods section. It reads your saved analyses on this device;
+        nothing is uploaded.
       </p>
       <p class="message">
         <strong>Check that every analysis belongs to the same sample.</strong> The page cannot know
@@ -224,40 +274,55 @@ export default function SampleReport() {
         <p role="status">Reading your saved analyses…</p>
       ) : (
         <>
-          {parts.some((p) => p.example) && (
+          {warning && (
             <p class="message is-warning" role="note">
-              <strong>Check:</strong>{' '}
-              {parts
-                .filter((p) => p.example)
-                .map((p) => p.tool)
-                .join(', ')}{' '}
-              used generated example data, not measurements. Do not report those results.
+              <strong>Check:</strong> {warning}
             </p>
           )}
           {parts.map((part) => (
             <section key={part.tool} class="process-step is-on" aria-label={part.tool}>
               <h2 class="process-step-title">{part.tool}</h2>
               <p class="field-hint">Data: {part.data.join('; ')}</p>
-              {part.results.length === 0 && <p>No results yet. Finish the analysis in the tool.</p>}
-              {part.results.map((section) => (
-                <div key={section.title}>
-                  <h3 class="export-title">{section.title}</h3>
-                  <ul>
-                    {section.lines.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
+              {part.results.length === 0 && !part.missing?.length && (
+                <p>No results yet. Finish the analysis in the tool.</p>
+              )}
+              {part.missing?.map((text) => (
+                <p key={text} class="message is-info">
+                  <strong>Missing:</strong> {text}
+                </p>
               ))}
+              {part.results.map((section) => (
+                <Section key={section.title} section={section} />
+              ))}
+              {part.figure && (
+                <figure class="report-figure">
+                  <img
+                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(part.figure.svg)}`}
+                    alt={part.figure.caption}
+                  />
+                  <figcaption class="field-hint">{part.figure.caption}</figcaption>
+                </figure>
+              )}
             </section>
           ))}
+          {checks.length > 0 && (
+            <section aria-labelledby="report-checks">
+              <h2 id="report-checks">Checks between techniques</h2>
+              {checks.map((section) => (
+                <Section key={section.title} section={section} />
+              ))}
+            </section>
+          )}
           {missing.length > 0 && (
             <section aria-labelledby="report-missing">
               <h2 id="report-missing">Not in this report yet</h2>
               <ul>
                 {missing.map((t) => (
                   <li key={t.tool}>
-                    <a href={t.href}>{t.tool}</a>: no analysis is open in this browser.
+                    <a href={t.href}>{t.tool}</a>:{' '}
+                    {t.tool === SAED_TOOL && !isRingAnalysis(saedData)
+                      ? 'the open analysis is not of a ring pattern, and this report covers ring patterns only.'
+                      : 'no analysis is open in this browser.'}
                   </li>
                 ))}
               </ul>
@@ -270,17 +335,15 @@ export default function SampleReport() {
                 Written from the settings each tool used. Edit it to fit your paper, and add the
                 instrument details the files do not contain.
               </p>
-              {parts.map((p) => (
-                <p key={p.tool}>{p.methods}</p>
-              ))}
+              {parts.map((p) => p.methods && <p key={p.tool}>{p.methods}</p>)}
               <div class="export-actions">
                 <button type="button" class="btn" onClick={() => void copy()}>
                   Copy methods text
                 </button>
-                <button type="button" class="btn btn-primary" onClick={download}>
+                <button type="button" class="btn btn-primary" onClick={() => save('md')}>
                   Download the report (.md)
                 </button>
-                <button type="button" class="btn" onClick={downloadHtml}>
+                <button type="button" class="btn" onClick={() => save('html')}>
                   Download printable HTML
                 </button>
               </div>

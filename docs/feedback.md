@@ -31,6 +31,8 @@ keeps these, on the Cloudflare free plan.
 - **Comments** are at most 1000 characters and stay **pending** until the owner approves them.
   A validation without a comment needs no approval.
 - Writes are accepted only from the live site, its Firebase preview channels and `localhost`.
+- A copy running on `localhost` sends nothing, so that development and browser tests do not add to
+  the counts. To try the service there, set `plot-bhai-feedback-local` to `1` in local storage.
 - Without its secrets the service answers 503, and the site hides the counters and says that
   validation is unavailable. Everything else works without the service.
 

@@ -166,7 +166,8 @@ export function GsasSection({ data, phases }: { data: XrdData; phases: Reference
       </div>
       {!first && (
         <p class="field-hint">
-          The instrument file needs a Rietveld refinement (step 5), which gives the peak shape.
+          The instrument file needs a Rietveld refinement (the Rietveld step), which gives the peak
+          shape.
         </p>
       )}
       {phases.length > withStructure.length && (

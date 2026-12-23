@@ -4,6 +4,7 @@ import { COMMENT, detectLayout, numericRow, splitFields } from '../text/delimite
 import { baseName } from '../xrd/import';
 import { formatNumber } from '../xrd/parsers/numbers';
 import type { DataMessage } from '../xrd/types';
+import { looksLikeJcamp, readJcamp } from '../ftir/jcamp';
 import { readInstrumentFile } from '../spectrumFiles';
 import type { InstrumentFile } from '../spectrumFiles';
 import { kindFromText, suggestKind } from './kind';
@@ -91,7 +92,7 @@ function importInstrumentFile(name: string, file: InstrumentFile): SpectraImport
 }
 
 /**
- * Reads text with wavelength (nm) in the first column and one or more spectra in the
+ * Reads JCAMP-DX, or text with wavelength (nm) in the first column and one or more spectra in the
  * other columns. Detects the delimiter (tab, semicolon, comma or spaces), decimal commas,
  * header lines and comment lines. Column names come from the last header line when it has
  * one name per column. A spectrum recorded from long to short wavelength is reversed.
@@ -102,6 +103,23 @@ export function importSpectraText(
   source: SpectrumSource = 'pasted',
 ): SpectraImportResult {
   if (text.trim() === '') return { ok: false, error: 'There is no data to read.' };
+  if (looksLikeJcamp(text)) {
+    const parsed = readJcamp(text, 'nm');
+    if (!parsed.ok) return parsed;
+    const { x, values, yUnits, notes } = parsed.spectrum;
+    if (yUnits && !kindFromText(yUnits))
+      notes.push({
+        level: 'warning',
+        text: `The file gives its y values as "${yUnits}". Check the data type below.`,
+      });
+    return buildSpectra(
+      parsed.spectrum.title || baseName(name),
+      'instrument',
+      x,
+      [{ values, label: 'spectrum', hintText: yUnits }],
+      [{ level: 'info', text: 'Read from a JCAMP-DX file.' }, ...notes],
+    );
+  }
   const lines = text.split(/\r\n|\r|\n/);
   const layout = detectLayout(lines);
   if (!layout) {

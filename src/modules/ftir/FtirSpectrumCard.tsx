@@ -132,8 +132,8 @@ export function FtirSpectrumCard({ spectrum, onChange, onRemove }: FtirSpectrumC
           <p>
             Diffuse reflectance (R, from a DRIFTS accessory on a powder) is turned into the
             Kubelka–Munk function F(R) = (1 − R)² / (2R), or into log₁₀(1/R) if you choose that in
-            step 2. Specular reflectance from a flat, shiny surface is a different measurement that
-            needs a Kramers–Kronig transform, which this site does not do.
+            the Clean step. Specular reflectance from a flat, shiny surface is a different
+            measurement that needs a Kramers–Kronig transform, which this site does not do.
           </p>
         </HelpTip>
       </div>

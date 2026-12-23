@@ -1,7 +1,7 @@
 {
   "name": "Plot Bhai",
   "short_name": "Plot Bhai",
-  "description": "Free, private, in-browser tools for XRD, UV-Vis, FTIR, particle size and thermal analysis.",
+  "description": "Free, private, in-browser tools for XRD, UV-Vis, FTIR, particle size, SAED and thermal analysis.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

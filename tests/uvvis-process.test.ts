@@ -215,6 +215,9 @@ describe('toQuantity and lambdaMax', () => {
     expect(lambdaMax(x, y, m, 470, 500)?.wavelengthNm).toBe(480);
     expect(lambdaMax(x, y, m, 400, 430)?.wavelengthNm).toBe(430);
     expect(lambdaMax(x, y, m, 900, 950)).toBeNull();
+    // The highest point at the end of the range is not the maximum of a band.
+    expect(lambdaMax(x, y, m)?.atEnd).toBe(false);
+    expect(lambdaMax(x, y, m, 400, 430)?.atEnd).toBe(true);
     const t = Float64Array.from(y, (a) => 100 * 10 ** -a);
     expect(lambdaMax(x, t, { kind: 'transmittance', scale: 'percent' })?.wavelengthNm).toBe(450);
     const r = Float64Array.from(y, (a) => 100 * 10 ** -a);

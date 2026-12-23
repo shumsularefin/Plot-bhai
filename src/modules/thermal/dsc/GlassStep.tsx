@@ -6,6 +6,7 @@ import { eventBands, useDscCurve, useDscView } from './analysis';
 import { DEFAULT_CRYSTALLINITY, type DscData } from './data';
 import { DscPlot } from './DscPlot';
 import { num } from './EventsStep';
+import { GoTo } from './GoTo';
 
 /** DSC wizard step 4: glass transition (half-height) and polymer crystallinity. */
 export function DscGlassStep({ data, update }: StepContext<DscData>) {
@@ -14,9 +15,12 @@ export function DscGlassStep({ data, update }: StepContext<DscData>) {
   const curve = cleaned?.ok ? cleaned.curve : null;
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no DSC curve yet. Go back to the earlier steps.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>
+          There is no DSC curve yet: {cleaned && !cleaned.ok ? cleaned.error : 'no run is loaded.'}
+        </p>
+        <GoTo to={data.file ? 'clean' : 'upload'} />
+      </div>
     );
   }
   const { glass, windows, events, crystallinity: cryst } = view;
@@ -173,8 +177,8 @@ export function DscGlassStep({ data, update }: StepContext<DscData>) {
         )}
         {g && g.deltaCp === null && (
           <p class="message is-warning" role="status">
-            ΔCp needs heat flow per gram and a scan rate. Enter the sample mass and the rate in step
-            1.
+            ΔCp needs heat flow per gram and a scan rate. Enter the sample mass and the rate in the
+            Upload step.
           </p>
         )}
       </section>
@@ -194,11 +198,11 @@ export function DscGlassStep({ data, update }: StepContext<DscData>) {
         </h3>
         {curve.cooling ? (
           <p class="field-hint">
-            Crystallinity is calculated from a heating ramp. Choose one in step 2.
+            Crystallinity is calculated from a heating ramp. Choose one in the Clean step.
           </p>
         ) : !curve.specific ? (
           <p class="message is-warning" role="status">
-            Crystallinity needs enthalpies in J/g. Enter the sample mass in step 1.
+            Crystallinity needs enthalpies in J/g. Enter the sample mass in the Upload step.
           </p>
         ) : endo.length === 0 ? (
           <p class="field-hint">No melting event was found on this ramp.</p>

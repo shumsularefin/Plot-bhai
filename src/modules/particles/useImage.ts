@@ -54,7 +54,8 @@ export function useImage(
         if (active) {
           setState({
             status: 'error',
-            error: 'The image file is no longer stored in this browser. Load it again in step 1.',
+            error:
+              'The image file is no longer stored in this browser. Load it again in the Upload step.',
           });
         }
         return;

@@ -9,6 +9,7 @@ import type { StepContext } from '../../../ui/wizard/types';
 import { NumberInput } from '../../xrd/NumberInput';
 import { absorbanceOf, cut, swanepoelView } from './analysis';
 import type { FilmData } from './data';
+import { GoTo } from './GoTo';
 
 const PROFILES: [ProfileKind, string][] = [
   ['lorentzian', 'Lorentzian'],
@@ -27,7 +28,13 @@ export function FilmSetupStep({ data, update }: StepContext<FilmData>) {
   const swan = useMemo(() => (plasmon ? null : swanepoelView(data)), [plasmon, data]);
   const absorbance = useMemo(() => (s ? absorbanceOf(s) : null), [s]);
 
-  if (!s) return <p>No spectrum is loaded. Go back to step 1.</p>;
+  if (!s)
+    return (
+      <div class="message">
+        <p>No spectrum is loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   const setPlasmon = (patch: Partial<FilmData['plasmon']>) =>
     update({ plasmon: { ...p, ...patch, result: null } });
   const setSwan = (patch: Partial<FilmData['swanepoel']>) =>

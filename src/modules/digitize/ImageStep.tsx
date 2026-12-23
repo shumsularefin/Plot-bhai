@@ -19,7 +19,10 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
 
   const load = async (name: string, blob: Blob, figure: ExampleFigure | null) => {
     const synthetic = figure !== null;
-    if (hasWork && !window.confirm('Replace the image? This clears the calibration and the curve.'))
+    if (
+      (hasWork || data.crop !== null || data.rotation !== 0) &&
+      !window.confirm('Replace the image? This clears the crop, the calibration and the curve.')
+    )
       return;
     setBusy('Opening the image…');
     setProblem(null);
@@ -193,8 +196,8 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
                 <HelpTip term="straightening">
                   <p>
                     A photographed or skewed figure should be turned until its {target.axes.x} axis
-                    is level: the curve is read one pixel column at a time. The calibration in step
-                    2 says how far off the axis still is.
+                    is level: the curve is read one pixel column at a time. The calibration in the
+                    Axes step says how far off the axis still is.
                   </p>
                 </HelpTip>
               </span>

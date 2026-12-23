@@ -16,9 +16,9 @@ import { analyse, prepareRuns, type KineticOutcome } from './analysis';
 import { METHOD_LABELS, type KineticsData } from './data';
 import { kineticsMethodsText } from './methodsText';
 import { kineticsSession } from './session';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 2;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../../ui/wizard/StepButton';
+import { kineticsSteps } from './steps';
 
 const pm = (v: number, s: number, digits = 1) => `${v.toFixed(digits)} ± ${s.toFixed(digits)}`;
 
@@ -33,9 +33,10 @@ export function KineticsResultsStep({ data, update }: StepContext<KineticsData>)
   const [copied, setCopied] = useState<string | null>(null);
   if (!outcome.ok) {
     return (
-      <p class="message is-error" role="alert">
-        {outcome.error}
-      </p>
+      <div class="message is-error" role="alert">
+        <p>{outcome.error}</p>
+        <GoTo to="setup" />
+      </div>
     );
   }
   const copy = async () => {
@@ -294,7 +295,7 @@ export function KineticsResultsStep({ data, update }: StepContext<KineticsData>)
         codec={kineticsSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(kineticsSteps, 'results')}
         stem="kinetics"
       />
     </div>

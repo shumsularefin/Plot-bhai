@@ -17,11 +17,11 @@ import { GsasSection } from './GsasSection';
 import { PatternFilesSection } from './PatternFilesSection';
 import { parseSession, serialiseSession } from './session';
 import { allTables, combinedCsv } from './tables';
+import { stepIndex } from '../../ui/wizard/StepButton';
+import { xrdSteps } from './steps';
 import { useProcessed } from './useProcessed';
 import { useCandidatePhases } from './useReferencePhases';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const EXPORT_STEP = 7;
+import { GoTo } from './GoTo';
 
 /** Cleans one pattern in a worker and reports the result upward (hooks cannot run in a loop). */
 function ProcessedFeed({
@@ -90,7 +90,12 @@ export function ExportStep({ data, update }: StepContext<XrdData>) {
   const tables = useMemo(() => allTables(data, phases ?? []), [data, phases]);
 
   if (data.patterns.length === 0)
-    return <p>No patterns are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No patterns are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   return (
     <div class="export-step">
@@ -189,15 +194,18 @@ function TablesSection({ tables }: { tables: ReturnType<typeof allTables> }) {
         Tables
       </h3>
       {tables.length === 0 ? (
-        <p class="field-hint">
-          There are no tables yet. Fit peaks in step 6 to get the peak, assignment and size tables.
-        </p>
+        <>
+          <p class="field-hint">
+            There are no tables yet. The peak, assignment and size tables need fitted peaks.
+          </p>
+          <GoTo to="fit" />
+        </>
       ) : (
         <>
           <p class="field-hint">
             One CSV file per table, or all of them in one file with a &quot;## name&quot; line
             before each. Texture, crystallinity and the per-method line fits can be downloaded from
-            their own sections in step 8.
+            their own sections in the Results step.
           </p>
           <ul class="table-list">
             {tables.map((table) => (
@@ -232,7 +240,8 @@ function SessionSection({ data, update }: StepContext<XrdData>) {
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const save = () => {
-    const text = serialiseSession({ step: EXPORT_STEP, furthest: EXPORT_STEP, data });
+    const step = stepIndex(xrdSteps, 'export');
+    const text = serialiseSession({ step, furthest: step, data });
     downloadBlob(
       new Blob([text], { type: 'application/json' }),
       `${fileStem(data.patterns[0]?.name ?? 'xrd')}-session.json`,

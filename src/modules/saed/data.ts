@@ -61,6 +61,26 @@ export const DEFAULT_PROFILE: ProfileSettings = {
   maskBeamStop: true,
 };
 
+/**
+ * The rings as the results steps last showed them. Finding them needs the image, which is not in
+ * the session file and may be gone from the browser, so they are kept for the sample report.
+ */
+export interface RingSummary {
+  /** The settings the rings were found with (ringKey in summary.ts); another key means out of date. */
+  key: string;
+  /** True when a beam stop was found and left out of the profile. */
+  beamStop?: boolean;
+  /** Radii and widths in original pixels, from the centre outwards. */
+  rings: {
+    radius: number;
+    height: number;
+    fwhm: number | null;
+    source: 'auto' | 'added' | 'exact';
+  }[];
+  /** The background-subtracted radial profile at radii start, start + step, … (original pixels). */
+  profile: { start: number; step: number; net: Float64Array };
+}
+
 export interface SaedData {
   image: ImageInfo | null;
   centre: SaedCentre | null;
@@ -93,6 +113,8 @@ export interface SaedData {
    * fit the named phase (see calibrationCheck). Null or absent: the calibration as given.
    */
   calibrationCorrection?: { factor: number; phase: string } | null;
+  /** Kept for the sample report. Missing in sessions saved before it existed. */
+  ringSummary?: RingSummary | null;
   plot: PlotSettings;
 }
 
@@ -111,6 +133,7 @@ export const initialSaedData: SaedData = {
   shown: [],
   tolerancePercent: DEFAULT_TOLERANCE_PERCENT,
   calibrationCorrection: null,
+  ringSummary: null,
   plot: { normalise: false, offsetPercent: 0, export: DEFAULT_EXPORT_SETTINGS },
 };
 
