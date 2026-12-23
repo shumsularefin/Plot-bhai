@@ -5,18 +5,22 @@
 
 /** Names the drop zone that takes the files. */
 export type DropTarget =
-  'xrd' | 'uvvis' | 'ftir' | 'tga' | 'dsc' | 'particles' | 'saed' | 'digitize';
+  'xrd' | 'cif' | 'uvvis' | 'ftir' | 'tga' | 'dsc' | 'kinetics' | 'particles' | 'saed' | 'digitize';
 
-let waiting: { target: DropTarget; files: File[] } | null = null;
+const waiting = new Map<DropTarget, File[]>();
 
 export function handOver(target: DropTarget, files: readonly File[]): void {
-  waiting = { target, files: [...files] };
+  waiting.set(target, [...(waiting.get(target) ?? []), ...files]);
+}
+
+/** Names of the files waiting for a drop zone that cannot take them yet. */
+export function waitingFor(target: DropTarget): string[] {
+  return (waiting.get(target) ?? []).map((f) => f.name);
 }
 
 /** The files waiting for a drop zone, once. */
 export function takeOver(target: DropTarget): File[] | null {
-  if (waiting?.target !== target) return null;
-  const { files } = waiting;
-  waiting = null;
+  const files = waiting.get(target) ?? null;
+  waiting.delete(target);
   return files;
 }

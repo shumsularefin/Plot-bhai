@@ -24,6 +24,7 @@ import {
   useSpots,
   type PatternSpot,
 } from './spotAnalysis';
+import { SpotGoTo } from './SpotGoTo';
 import { SpotOverlay } from './SpotOverlay';
 
 /** Wizard step 5 of the spot analysis: the zone axis and the hkl of every spot. */
@@ -68,10 +69,10 @@ function IndexView({ data, update, image }: StepContext<SaedData> & { image: Dec
 
   if (!lattice)
     return (
-      <p>
-        No lattice fits the spots yet. Go back to step 3 to check them; at least a few spots in two
-        directions are needed.
-      </p>
+      <div class="message">
+        <p>No lattice fits the spots yet. At least a few spots in two directions are needed.</p>
+        <SpotGoTo to="spots" />
+      </div>
     );
 
   const compared = data.phases.filter((p) => data.shown.includes(p.id)).length;
@@ -159,8 +160,8 @@ function IndexView({ data, update, image }: StepContext<SaedData> & { image: Dec
       {!chosen && compared > 0 && (
         <p class="message is-warning">
           <strong>No zone axis fits.</strong> None of the compared phases has a zone with this
-          lattice inside the limits above. Check the calibration in step 4 or the spots in step 3,
-          or try another phase. For a rough calibration, allow a larger error.
+          lattice inside the limits above. Check the calibration in the Calibrate step or the spots
+          in the Spots step, or try another phase. For a rough calibration, allow a larger error.
         </p>
       )}
       {chosen && (

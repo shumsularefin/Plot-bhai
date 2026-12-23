@@ -1,7 +1,14 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
 /** The methods text with a button to copy it, or what is missing for one. */
-export function MethodsSection({ text, missing }: { text: string | null; missing: string }) {
+export function MethodsSection({
+  text,
+  missing,
+}: {
+  text: string | null;
+  missing: ComponentChildren;
+}) {
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async () => {
     if (!text) return;
@@ -19,7 +26,13 @@ export function MethodsSection({ text, missing }: { text: string | null; missing
       </h3>
       {text ? (
         <>
-          <textarea class="methods-text" readOnly rows={8} value={text} />
+          <textarea
+            class="methods-text"
+            aria-labelledby="saed-methods"
+            readOnly
+            rows={8}
+            value={text}
+          />
           <div class="radiation-fields">
             <button type="button" class="btn" onClick={() => void copy()}>
               Copy the methods text
@@ -30,7 +43,7 @@ export function MethodsSection({ text, missing }: { text: string | null; missing
           </div>
         </>
       ) : (
-        <p class="field-hint">{missing}</p>
+        missing
       )}
     </section>
   );

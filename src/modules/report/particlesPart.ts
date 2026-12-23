@@ -46,7 +46,9 @@ export function particlesPart(data: ParticleData): ReportPart | null {
   return {
     tool: 'Particle size (SEM/TEM)',
     data: r.collected.sources.map((source) => source.name),
-    example: data.image?.synthetic === true && r.collected.sources.length <= 1,
+    example:
+      data.image?.synthetic === true &&
+      r.collected.sources.some((source) => source.name === data.image?.name),
     results,
     methods: r.methods,
   };

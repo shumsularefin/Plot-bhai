@@ -232,19 +232,13 @@ interface ChartProps {
   onSettings: (patch: Partial<ExportSettings>) => void;
 }
 
-/** Histogram that fills its container's width, with figure size controls and SVG / PNG export. */
-export function HistogramChart({
-  figure,
-  name = 'histogram',
-  label = 'Histogram',
-  description,
-  exportName,
-  settings,
-  onSettings,
-}: ChartProps) {
+/**
+ * The histogram as wide as its place. It measures itself, inside the Dock: the figure's place
+ * changes when it is moved into the pane, and with it the element to measure.
+ */
+function FittedHistogram({ figure, description }: Pick<ChartProps, 'figure' | 'description'>) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [status, setStatus] = useState<string | null>(null);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
@@ -256,6 +250,26 @@ export function HistogramChart({
     return () => observer.disconnect();
   }, []);
   const height = Math.round(Math.min(380, Math.max(260, width * 0.55)));
+  return (
+    <div ref={ref} role="img" aria-label={description}>
+      {width > 0 && (
+        <HistogramSvg {...figure} width={width} height={height} fontSize={12} lineWidth={1.25} />
+      )}
+    </div>
+  );
+}
+
+/** Histogram that fills its container's width, with figure size controls and SVG / PNG export. */
+export function HistogramChart({
+  figure,
+  name = 'histogram',
+  label = 'Histogram',
+  description,
+  exportName,
+  settings,
+  onSettings,
+}: ChartProps) {
+  const [status, setStatus] = useState<string | null>(null);
   const stem = fileStem(exportName);
   const size = figureSize(settings);
   const exportPng = async (dpi: number) => {
@@ -270,17 +284,7 @@ export function HistogramChart({
   return (
     <figure class="bar-chart">
       <Dock label={label}>
-        <div ref={ref} role="img" aria-label={description}>
-          {width > 0 && (
-            <HistogramSvg
-              {...figure}
-              width={width}
-              height={height}
-              fontSize={12}
-              lineWidth={1.25}
-            />
-          )}
-        </div>
+        <FittedHistogram figure={figure} description={description} />
       </Dock>
       <div class="export-grid">
         <fieldset class="export-preset">

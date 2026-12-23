@@ -19,6 +19,7 @@ import { xrdLabels } from './labels';
 import { TableBox } from './MethodDetails';
 import { useProcessed } from './useProcessed';
 import { processingFor } from './data';
+import { GoTo } from './GoTo';
 
 interface AssignmentSectionProps {
   data: XrdData;
@@ -30,7 +31,7 @@ interface AssignmentSectionProps {
   onRefineZeroShift: (on: boolean) => void;
 }
 
-/** Step 7: the labelled figure, the combined peak table and the lattice parameters. */
+/** The labelled figure, the combined peak table and the lattice parameters. */
 export function AssignmentSection({
   data,
   update,
@@ -45,9 +46,12 @@ export function AssignmentSection({
         Phases, (hkl) labels and lattice parameters
       </h3>
       {'reason' in result ? (
-        <p class="message is-info" role="note">
-          <strong>Note:</strong> {result.reason}
-        </p>
+        <div class="message is-info" role="note">
+          <p>
+            <strong>Note:</strong> {result.reason}
+          </p>
+          {data.material.phaseIds.length === 0 && <GoTo to="material" />}
+        </div>
       ) : (
         <AssignmentBody
           data={data}
@@ -106,7 +110,7 @@ function AssignmentBody({
       <p class="field-hint">
         These are suggestions, not identifications. Each fitted peak is given the nearest reference
         line of your chosen phases within {material.toleranceDeg}° 2θ, after shifting the phase by
-        its best zero shift (found from your fitted peaks). Change the tolerance in step 4.
+        its best zero shift (found from your fitted peaks). Change the tolerance in the Phases step.
         {result.unassigned > 0 &&
           ` ${result.unassigned} of ${result.peaks.length} peaks have no reference line nearby and are unassigned (no label).`}
       </p>

@@ -86,7 +86,8 @@
 /* Wide screens: a real table. */
 @media (min-width: 900px) {
   .validation-table-scroll {
-    overflow-x: auto;
+    /* Not a scroll box: the header row has to stay in view with the page, under the site header. */
+    overflow: clip;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
@@ -123,7 +124,8 @@
 
   .validation-table thead th {
     position: sticky;
-    top: 56px;
+    top: var(--app-header-height);
+    z-index: 1;
     border-top: 0;
     border-bottom: 1px solid var(--color-head-border);
     background: var(--gradient-head);

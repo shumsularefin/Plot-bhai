@@ -5,6 +5,7 @@ import { phaseReference } from '../../core/xrd/reference/source';
 import { downloadBlob, fileStem } from '../../ui/plot/export';
 import { SessionSection } from '../../ui/SessionSection';
 import { SOFTWARE } from '../../ui/software';
+import { stepIndex } from '../../ui/wizard/StepButton';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
@@ -22,6 +23,8 @@ import {
   useSpots,
   type PatternSpot,
 } from './spotAnalysis';
+import { SpotGoTo } from './SpotGoTo';
+import { spotSteps } from './spotSteps';
 
 /** Wizard step 6 of the spot analysis: table, labelled image and methods text. */
 export function SpotExportStep(context: StepContext<SaedData>) {
@@ -108,7 +111,13 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
     });
   }, [data, image, search, spots, lattice, scale, chosen, equals]);
 
-  if (!data.centre) return <p>The centre is not set yet. Go back to step 2 to find it.</p>;
+  if (!data.centre)
+    return (
+      <div class="message">
+        <p>The centre is not set yet.</p>
+        <SpotGoTo to="centre" />
+      </div>
+    );
   const centre = lattice?.centre ?? data.centre;
 
   const downloadSpots = () =>
@@ -176,13 +185,18 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
       </section>
       <MethodsSection
         text={methods}
-        missing="Find spots that form a lattice (step 3) to get a methods text."
+        missing={
+          <div class="message">
+            <p>The methods text needs spots that form a lattice.</p>
+            <SpotGoTo to="spots" />
+          </div>
+        }
       />
       <SessionSection
         codec={saedSession}
         data={data}
         update={update}
-        step={5}
+        step={stepIndex(spotSteps, 'export')}
         stem={name}
         hint={SAED_SESSION_HINT}
       />

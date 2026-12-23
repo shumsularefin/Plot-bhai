@@ -22,15 +22,9 @@ import { HelpTip } from '../../ui/HelpTip';
 import { PlotPanel, type PlotInteraction } from '../../ui/plot/PlotPanel';
 import type { SeriesSource } from '../../ui/plot/series';
 import type { StepContext } from '../../ui/wizard/types';
-import {
-  fitInputKey,
-  fitOptionsFor,
-  peaksFor,
-  processingFor,
-  type PeakState,
-  type XrdData,
-} from './data';
+import { fitInputKey, peaksFor, processingFor, type PeakState, type XrdData } from './data';
 import { xrdLabels } from './labels';
+import { fitPattern } from './fitPattern';
 import { PeaksClient } from './peaksClient';
 import { assignmentFor, matchedPositions, peakLabelSet } from './assignment';
 import { useCandidatePhases } from './useReferencePhases';
@@ -150,38 +144,25 @@ export function FitStep({ data, update }: StepContext<XrdData>) {
     setFailed(false);
     setRefined(null);
     setProgress('Starting…');
-    const options = fitOptionsFor(fitOptions, processing, radiation);
-    // Fit, then keep adding missed peaks and removing spurious ones until every region fits or
-    // a change no longer improves the fit (improveFit). Undo goes back to the peaks before.
-    const result = await client.current.improveFit(
-      x,
-      y,
+    // Undo goes back to the peaks before the fit.
+    const result = await fitPattern(
+      client.current,
+      { twoTheta: x, intensity: y },
+      state,
+      processing,
+      radiation,
+      setProgress,
       toFit,
-      options,
-      state.detection,
-      step,
-      (done, total, round) =>
-        setProgress(
-          round === 0
-            ? `Fitting region ${done} of ${total}…`
-            : `Improving the fit, round ${round}: region ${done} of ${total}…`,
-        ),
+      fitOptions,
     );
+    setProgress(null);
     if (!result) {
-      setProgress(null);
       setFailed(true);
       return;
     }
-    const { regions, rounds, added, removed, stopped, shape } = result;
+    const { rounds, added, removed, stopped, shape } = result.improved;
     setRefined({ rounds, added, removed, stopped, ...(shape && { shape }) });
-    setProgress(null);
-    // The fitted peaks become the new starting positions, so editing and re-fitting continues from them.
-    const fitted = regions.flatMap((r) =>
-      r.peaks.map((p) => ({ center: p.center, width: p.fwhm })),
-    );
-    const nextGuesses = fitted.length > 0 ? fitted : toFit;
-    const key = fitInputKey(nextGuesses, fitOptions, processing, radiation);
-    setState({ ...state, fitOptions, guesses: nextGuesses, fit: { regions, inputKey: key } });
+    setState(result.state);
   };
   const cancelFit = () => {
     client.current?.cancelFit();
@@ -292,8 +273,8 @@ export function FitStep({ data, update }: StepContext<XrdData>) {
         </div>
       </div>
       <p class="field-hint">
-        Peaks are found and fitted on the data as cleaned in step 2. Every number in the table is an
-        estimate from the fit, with its standard uncertainty.
+        Peaks are found and fitted on the data as cleaned in the Clean step. Every number in the
+        table is an estimate from the fit, with its standard uncertainty.
       </p>
       {processing.smoothing.enabled && (
         <p class="message is-warning">
@@ -449,9 +430,9 @@ export function FitStep({ data, update }: StepContext<XrdData>) {
           <p class="field-hint">
             {matched
               ? unmatched === 0
-                ? `Every peak matches a line of the ${phaseWord} chosen in step 4.`
-                : `"Keep only reference peaks" removes the ${unmatched} of ${matched.length} peaks that no line of the ${phaseWord} chosen in step 4 explains (within ±${data.material.toleranceDeg}° 2θ). A removed peak may belong to an impurity or a second phase, so look at the plot first; Undo brings them back.`
-              : 'To keep only the peaks of your reference (library, COD or your own CIF), find it in step 3 and tick "Use this phase" in step 4.'}
+                ? `Every peak matches a line of the ${phaseWord} chosen in the Phases step.`
+                : `"Keep only reference peaks" removes the ${unmatched} of ${matched.length} peaks that no line of the ${phaseWord} chosen in the Phases step explains (within ±${data.material.toleranceDeg}° 2θ). A removed peak may belong to an impurity or a second phase, so look at the plot first; Undo brings them back.`
+              : 'To keep only the peaks of your reference (library, COD or your own CIF), find it in the Material step and tick "Use this phase" in the Phases step.'}
           </p>
           <Advanced id="xrd-add-peak" title="Add a peak by its position">
             <form
@@ -597,8 +578,9 @@ export function FitStep({ data, update }: StepContext<XrdData>) {
       )}
       {state.fit && !stale && !assignment && (
         <p class="field-hint">
-          Choose a phase in step 4 ("Use this phase") and the fitted peaks are labelled with their
-          Miller indices (hkl) here and in the exported figure. Edit the labels under "Edit figure".
+          Choose a phase in the Phases step ("Use this phase") and the fitted peaks are labelled
+          with their Miller indices (hkl) here and in the exported figure. Edit the labels under
+          "Edit figure".
         </p>
       )}
 

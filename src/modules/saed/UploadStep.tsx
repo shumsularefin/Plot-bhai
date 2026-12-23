@@ -212,8 +212,9 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
                 </dl>
                 {pixelSizeFromFile(data) && (
                   <p class="message">
-                    <strong>Calibrated:</strong> the pixel size stored in the file is used, so step
-                    4 is already filled in. Check it with a standard when accuracy matters.
+                    <strong>Calibrated:</strong> the pixel size stored in the file is used, so the
+                    Calibrate step is already filled in. Check it with a standard when accuracy
+                    matters.
                   </p>
                 )}
                 {info.synthetic && (
@@ -242,6 +243,7 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
         button="Choose an image"
         formats="Gatan .dm3 or .dm4 (best: full camera depth, and the calibration is read from the file), TIFF, PNG or JPEG. The image stays on your device. Use an image without contrast stretching if you can."
         accept={IMAGE_ACCEPT}
+        disabled={imageState.status === 'loading'}
         onFiles={loadFiles}
       />
 

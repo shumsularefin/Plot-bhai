@@ -6,6 +6,7 @@ import {
   type SigmoidFit,
   type SigmoidType,
 } from '../../core/uvvis/crossChecks';
+import { noEdgeReason, type NoEdgeReason } from '../../core/uvvis/edge';
 import { toQuantity, type Cleaned } from '../../core/uvvis/process';
 import {
   absorptionSignal,
@@ -55,6 +56,12 @@ export interface BandGapAnalysis extends TaucGap {
   cody: CodyGap | null;
   /** Sigmoid (Boltzmann) cross-check, when switched on. */
   sigmoid: SigmoidCheck | null;
+  /**
+   * Why the spectrum has no absorption edge to read a gap from, or null when it has one. No gap is
+   * then given (`fit` is null, and so are the other estimates), unless the user set the fit region
+   * by hand: that is a decision, and it is reported with a warning.
+   */
+  noEdge: NoEdgeReason | 'blank' | null;
 }
 
 /**
@@ -93,6 +100,7 @@ export function analyseBandGap(
   choice: BandGapChoice,
   component: CleanedSpectrum | null = null,
   reflectance: CleanedSpectrum | null = null,
+  usedAsBlank = false,
 ): BandGapAnalysis {
   const path = opticalPathNm(choice);
   const film = choice.sample === 'film' && path !== null && spectrum.kind !== 'reflectance';
@@ -170,6 +178,40 @@ export function analyseBandGap(
   );
   const { fit, region } = gap;
   const comparison = compareTransitions(signal.energyEv, signal.signal, choice.regions, options);
+  const common = {
+    signal,
+    component: componentSignal && component ? { name: component.spectrum.name } : null,
+    componentProblem,
+    automatic: choice.method === null,
+    sample: choice.sample,
+    reflection,
+  };
+  // With a component subtracted, the curve still holds that component's own bands.
+  const noEdge = usedAsBlank
+    ? 'blank'
+    : noEdgeReason(signal.energyEv, signal.signal, componentSignal ? null : region);
+  if (noEdge && !choice.regions[choice.transition]) {
+    return {
+      ...gap,
+      ...common,
+      method: choice.method ?? 'axis',
+      fit: null,
+      axisEgEv: null,
+      subtractedEgEv: null,
+      subGapLevel: false,
+      signalBaseline: null,
+      powerBaseline: null,
+      powerSuggestion: null,
+      baselineUncertain: false,
+      taucBaseline: null,
+      comparison: comparison.map((c) => (choice.regions[c.id] ? c : { ...c, fit: null })),
+      urbach: null,
+      derivative: null,
+      cody: null,
+      sigmoid: null,
+      noEdge,
+    };
+  }
 
   let urbach: BandGapAnalysis['urbach'] = null;
   if (choice.urbach.enabled) {
@@ -216,20 +258,7 @@ export function analyseBandGap(
         : null,
     };
   }
-  return {
-    ...gap,
-    signal,
-    component: componentSignal && component ? { name: component.spectrum.name } : null,
-    componentProblem,
-    automatic: choice.method === null,
-    comparison,
-    urbach,
-    derivative,
-    sample: choice.sample,
-    reflection,
-    cody,
-    sigmoid,
-  };
+  return { ...gap, ...common, comparison, urbach, derivative, cody, sigmoid, noEdge };
 }
 
 /**
@@ -242,7 +271,16 @@ export interface BandGapJob {
   choice: BandGapChoice;
   component: CleanedSpectrum | null;
   reflectance: CleanedSpectrum | null;
+  /** Another spectrum of the session is corrected with this one as its blank. */
+  usedAsBlank?: boolean;
 }
 
 export const runBandGapJob = (job: BandGapJob): BandGapAnalysis =>
-  analyseBandGap(job.spectrum, job.cleaned, job.choice, job.component, job.reflectance);
+  analyseBandGap(
+    job.spectrum,
+    job.cleaned,
+    job.choice,
+    job.component,
+    job.reflectance,
+    job.usedAsBlank,
+  );

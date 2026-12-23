@@ -68,7 +68,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
   };
 
   // The example is zinc oxide: its structure (COD 1577381) is read like any CIF, the patterns
-  // are calculated from its lines, and the phase is added to the candidates for steps 3 to 5.
+  // are calculated from its lines, and the phase is added to the candidates for the Material, Phases and Rietveld steps.
   const loadExample = async () => {
     setProblems([]);
     setRemoved(null);
@@ -134,6 +134,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
         <>
           <DataSources imageHref="#/xrd/image">
             <FileDrop
+              target="xrd"
               formats=".xy, .xye, .dat, .txt, .csv, .xrdml (PANalytical), .ras and .rasx (Rigaku), .brml and .raw (Bruker). Files stay on your device."
               onFiles={importFiles}
               disabled={full}
@@ -227,6 +228,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
       {patterns.length > 0 && (
         <section class="add-more" aria-label="Add more data">
           <FileDrop
+            target="xrd"
             formats=".xy, .xye, .dat, .txt, .csv, .xrdml (PANalytical), .ras and .rasx (Rigaku), .brml and .raw (Bruker). Files stay on your device."
             onFiles={importFiles}
             disabled={full}

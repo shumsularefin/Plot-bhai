@@ -286,7 +286,7 @@ export function IndexingPanel({ data, patternId: fixedId, fitted, onUse }: Index
                           onClick={() => {
                             onUse(s);
                             setUsed(
-                              `Suggestion ${i + 1} (${s.system} ${s.centring}) is now one of your candidate phases. In step 5 it is refined by a Le Bail fit, which refines the cell against the whole pattern.`,
+                              `Suggestion ${i + 1} (${s.system} ${s.centring}) is now one of your candidate phases. In the Rietveld step it is refined by a Le Bail fit, which refines the cell against the whole pattern.`,
                             );
                           }}
                         >

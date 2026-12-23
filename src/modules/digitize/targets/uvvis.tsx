@@ -10,6 +10,7 @@ import { DigitizeTool } from '../DigitizeTool';
 import { drawFigure } from '../example';
 import { KindChoice, type KindOption } from '../KindChoice';
 import { SendButton } from '../SendButton';
+import { SHOT_KEYS } from '../shotStore';
 import type { DigitizeTarget, SendProps } from '../target';
 
 const EXAMPLE_GRID = { startNm: 250, endNm: 800, stepNm: 1 };
@@ -98,7 +99,7 @@ function Send({ data, curve }: SendProps) {
 const target: DigitizeTarget = {
   tool: 'UV-Vis',
   route: '#/uvvis',
-  storeKey: 'uvvis-image-session',
+  storeKey: SHOT_KEYS.uvvis,
   imageKey: 'uvvis-image-file',
   figure: 'a UV-Vis spectrum plotted against wavelength in nm',
   axes: {

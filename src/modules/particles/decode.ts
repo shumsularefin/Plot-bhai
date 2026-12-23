@@ -199,5 +199,31 @@ export async function decodeImage(bytes: Uint8Array, blob: Blob): Promise<Decode
   }
 }
 
+/**
+ * The pixel size stored in a Gatan or TIFF file, or why the file cannot be read; null when it
+ * gives none, and for PNG and JPEG, which cannot.
+ */
+export async function storedPixelSize(
+  bytes: Uint8Array,
+): Promise<{ ok: true; pixelSize: PixelSize | null } | { ok: false; error: string }> {
+  const sniffed = sniffFormat(bytes);
+  if ('error' in sniffed) return { ok: false, error: sniffed.error };
+  if (sniffed.format === 'dm3' || sniffed.format === 'dm4') {
+    const read = readDm(bytes);
+    return read.ok ? { ok: true, pixelSize: read.image.pixelSize } : read;
+  }
+  if (sniffed.format !== 'tiff') return { ok: true, pixelSize: null };
+  try {
+    const { decode } = await import('tiff');
+    const [header] = decode(bytes, { ignoreImageData: true, pages: [0] });
+    return {
+      ok: true,
+      pixelSize: header ? tiffSettings(header.fields, header.width).pixelSize : null,
+    };
+  } catch {
+    return { ok: false, error: `This TIFF could not be read. ${EXPORT_HINT}` };
+  }
+}
+
 const tooBig = (width: number, height: number) =>
   `This image is ${width} × ${height} pixels (${Math.round((width * height) / 1e6)} megapixels), which is too large to open in a browser tab. Reduce its size first (for example in ImageJ) and load that file.`;

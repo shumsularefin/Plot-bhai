@@ -84,7 +84,7 @@ export function RietveldSetup({ settings, set, phases, lambda, result, patternNa
         `Loaded U, V, W, X, Y, SH/L${read.polarisation !== 0.5 ? ` and the polarisation coefficient ${read.polarisation}` : ''} from ${file.name}.`,
         ...(read.kAlpha1 !== null && Math.abs(read.kAlpha1 - lambda) > 1e-4
           ? [
-              `Its wavelength (${read.kAlpha1} Å) is not the one set for this pattern (${lambda} Å); check the radiation in step 1.`,
+              `Its wavelength (${read.kAlpha1} Å) is not the one set for this pattern (${lambda} Å); check the radiation in the Clean step.`,
             ]
           : []),
         ...read.notes,
@@ -135,7 +135,7 @@ export function RietveldSetup({ settings, set, phases, lambda, result, patternNa
           P = {polarisationOf(optics, lambda).toFixed(4)}
           {angle !== null && ` (monochromator angle 2θ_m = ${angle.toFixed(2)}°)`}.
           {optics.monochromator === 'germanium' &&
-            ' A germanium incident-beam monochromator removes Kα2: tick “Kα1 only” in step 1. P assumes an ideally perfect crystal, an approximation (dynamical calculations give a slightly smaller polarisation); if your manufacturer gives a measured value, choose Other and type it.'}
+            ' A germanium incident-beam monochromator removes Kα2: tick “Kα1 only” in the Clean step. P assumes an ideally perfect crystal, an approximation (dynamical calculations give a slightly smaller polarisation); if your manufacturer gives a measured value, choose Other and type it.'}
         </p>
         <label class="check">
           <input
@@ -215,8 +215,8 @@ export function RietveldSetup({ settings, set, phases, lambda, result, patternNa
               Near an absorption edge an atom scatters less (f′, negative) and with a phase shift
               (f″). For Cu radiation this matters most for Fe, Co, Mn and the rare earths. The
               values are Cromer–Liberman f′ and f″ computed by GSAS-II for the Kα1 wavelength of the
-              anode chosen in step 1; GSAS-II always includes them, so tick this to match a GSAS-II
-              refinement. It needs the atom positions of each phase (added from a CIF).
+              anode chosen in the Clean step; GSAS-II always includes them, so tick this to match a
+              GSAS-II refinement. It needs the atom positions of each phase (added from a CIF).
             </p>
           </HelpTip>
         </legend>

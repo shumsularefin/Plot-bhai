@@ -189,7 +189,7 @@ export function cleanDsc(
   if (setup.fileExoUp === null) {
     return {
       ok: false,
-      error: 'Say whether exothermic peaks point up or down in your file (step 1).',
+      error: 'Say whether exothermic peaks point up or down in your file (the Upload step).',
     };
   }
   const segments = splitSegments(run.temperatureC);
@@ -235,7 +235,7 @@ export function cleanDsc(
   if (!specific) {
     notes.push({
       level: 'warning',
-      text: 'The heat flow is in mW and no sample mass was entered, so it cannot be divided by the mass. Enthalpies will be in mJ and the heat capacity change cannot be given. Enter the sample mass in step 1 to get J/g.',
+      text: 'The heat flow is in mW and no sample mass was entered, so it cannot be divided by the mass. Enthalpies will be in mJ and the heat capacity change cannot be given. Enter the sample mass in the Upload step to get J/g.',
     });
   }
   const smoothed = settings.smoothWindowC > 0 ? smooth(T, exo, settings.smoothWindowC) : exo;
@@ -259,7 +259,7 @@ export function cleanDsc(
   if (rateKPerMin === null) {
     notes.push({
       level: 'warning',
-      text: 'The scan rate is unknown (no heating rate entered and no time column). Enthalpies and the heat capacity change need it: enter the rate in step 1.',
+      text: 'The scan rate is unknown (no heating rate entered and no time column). Enthalpies and the heat capacity change need it: enter the rate in the Upload step.',
     });
   }
   return {

@@ -18,6 +18,7 @@ import {
   spotSettingsOf,
   useSpots,
 } from './spotAnalysis';
+import { SpotGoTo } from './SpotGoTo';
 import { SpotOverlay } from './SpotOverlay';
 
 /** Wizard step 3 of the spot analysis: the spots and the lattice they form. */
@@ -77,7 +78,12 @@ function SpotsView({ data, update, image }: StepContext<SaedData> & { image: Dec
     setSpots({ settings: { ...kept.settings, ...patch } });
 
   if (!data.centre || !search)
-    return <p>The centre is not set yet. Go back to step 2 to find it.</p>;
+    return (
+      <div class="message">
+        <p>The centre is not set yet.</p>
+        <SpotGoTo to="centre" />
+      </div>
+    );
 
   const centre = lattice?.centre ?? data.centre;
   const pick = (p: Point) => {
@@ -219,8 +225,8 @@ function SpotsView({ data, update, image }: StepContext<SaedData> & { image: Dec
             </dl>
             <p class="field-hint">
               The lattice puts the direct beam at ({lattice.centre.x.toFixed(2)},{' '}
-              {lattice.centre.y.toFixed(2)}), {lattice.shift.toFixed(2)} pixels from the centre of
-              step 2. This finer position is used from here on.
+              {lattice.centre.y.toFixed(2)}), {lattice.shift.toFixed(2)} pixels from the centre set
+              in the Centre step. This finer position is used from here on.
             </p>
             {outside > lattice.explained / 2 && (
               <p class="message is-warning">
@@ -233,8 +239,9 @@ function SpotsView({ data, update, image }: StepContext<SaedData> & { image: Dec
         ) : (
           <p class="message is-warning">
             <strong>Check:</strong> no lattice fits these spots. At least a few spots in two
-            directions around the direct beam are needed. Check the centre in step 2, choose "More
-            spots", or add spots by clicking them. For a pattern of rings, choose Rings at the top.
+            directions around the direct beam are needed. Check the centre in the Centre step,
+            choose "More spots", or add spots by clicking them. For a pattern of rings, choose Rings
+            at the top.
           </p>
         )}
       </section>

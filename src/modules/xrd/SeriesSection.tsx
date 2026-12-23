@@ -184,7 +184,7 @@ export function SeriesSection(props: SeriesSectionProps) {
             when the structure is refined, so the peaks line up even when the cell changes a lot
             along the series. Scale, background and peak shape start from the same values on every
             pattern. The phases, the parameters to refine and the 2θ range are the same for every
-            pattern; each pattern uses its own cleaning from step 2.
+            pattern; each pattern uses its own cleaning from the Clean step.
           </p>
         </HelpTip>
       </p>

@@ -6,7 +6,7 @@ import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
 import { SessionSection } from '../../ui/SessionSection';
 import type { StepContext } from '../../ui/wizard/types';
-import { resultJobs, rowsFrom } from './analysis';
+import { lambdaMaxText, NO_EDGE_TEXT, resultJobs, rowsFrom } from './analysis';
 import type { BandGapAnalysis } from './bandGap';
 import { useBandGaps } from './bandGapClient';
 import { BAND_COLUMNS, BAND_NOTE, bandRows } from './bands';
@@ -16,9 +16,9 @@ import { downloadCsv } from '../xrd/csv';
 import { methodsText } from './methodsText';
 import { uvvisSession } from './session';
 import { gapText, powerBaselineText, RESULTS_NOTE, RESULT_COLUMNS } from './tables';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 4;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../ui/wizard/StepButton';
+import { uvvisSteps } from './steps';
 
 const eV = (value: number, digits = 3) => formatNumber(value, digits);
 
@@ -36,7 +36,12 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
   const [copied, setCopied] = useState<string | null>(null);
 
   if (data.spectra.length === 0) {
-    return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   }
   if (!rows) {
     return gaps.error ? (
@@ -48,6 +53,7 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
     );
   }
 
+  const unfitted = rows.filter((r) => !r.analysis.fit && !r.analysis.noEdge);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(methods);
@@ -68,14 +74,15 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
               eV, and the absorption edge is the wavelength with that photon energy. The ± is the
               uncertainty of the line fit only; it does not include the effect of choosing the fit
               region or the transition type. λmax is the highest point of the absorbance (or F(R)
-              for reflectance).
+              for reflectance). At the end of the range it is only the highest point there, not the
+              maximum of a band.
             </p>
           </HelpTip>
         </h3>
         <p class="message">
           <strong>Estimates:</strong> the band gaps depend on the transition type and fit region you
-          chose in step 4. Report them together. Cody and sigmoid values are cross-checks, shown
-          next to the Tauc value, not in its place.
+          chose in the Band gap step. Report them together. Cody and sigmoid values are
+          cross-checks, shown next to the Tauc value, not in its place.
         </p>
         <div
           class="table-scroll"
@@ -113,16 +120,16 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
                       {r.spectrum.name}
                       {r.primary ? '' : ' (also reported)'}
                     </th>
-                    <td>{r.lambdaMax ? eV(r.lambdaMax.wavelengthNm, 2) : '–'}</td>
+                    <td>{lambdaMaxText(r.lambdaMax)}</td>
                     <td>{r.edgeNm !== null ? eV(r.edgeNm, 1) : '–'}</td>
-                    <td>{fit ? gapText(fit) : 'no fit'}</td>
+                    <td>{fit ? gapText(fit) : r.analysis.noEdge ? 'no edge' : 'no fit'}</td>
                     <td>
                       {TRANSITIONS[r.choice.transition].label} (n ={' '}
                       {TRANSITIONS[r.choice.transition].nText})
                     </td>
                     <td>{fit ? fit.rSquared.toFixed(4) : '–'}</td>
                     <td>
-                      Tauc, {fit ? GAP_METHODS[r.analysis.method].short : 'no fit'}
+                      {fit ? `Tauc, ${GAP_METHODS[r.analysis.method].short}` : '–'}
                       {fit && r.analysis.powerBaseline ? `; ${powerBaselineText(r.analysis)}` : ''}
                       {r.analysis.derivative ? '; derivative' : ''}
                     </td>
@@ -139,17 +146,30 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
           </table>
         </div>
         {rows.some((r) => !r.analysis.fit) && (
-          <p class="message is-warning">
-            <strong>Check:</strong>{' '}
+          <div class="message is-warning">
             {rows
-              .filter((r) => !r.analysis.fit)
-              .map(
-                (r) =>
-                  `${r.spectrum.name} (${TRANSITIONS[r.choice.transition].label.toLowerCase()})`,
-              )
-              .join(', ')}{' '}
-            has no band gap fit. Go back to step 4 and choose a fit region.
-          </p>
+              .filter((r) => r.primary && r.analysis.noEdge && !r.analysis.fit)
+              .map((r) => (
+                <p key={r.spectrum.id}>
+                  <strong>{r.spectrum.name}: no band gap.</strong>{' '}
+                  {r.analysis.noEdge && NO_EDGE_TEXT[r.analysis.noEdge]}
+                </p>
+              ))}
+            {unfitted.length > 0 && (
+              <p>
+                <strong>Check:</strong>{' '}
+                {unfitted
+                  .map(
+                    (r) =>
+                      `${r.spectrum.name} (${TRANSITIONS[r.choice.transition].label.toLowerCase()})`,
+                  )
+                  .join(', ')}{' '}
+                {unfitted.length === 1 ? 'has' : 'have'} no band gap fit. Choose a fit region in the
+                Band gap step.
+              </p>
+            )}
+            <GoTo to="bandgap" />
+          </div>
         )}
         <div class="export-actions">
           <button
@@ -167,8 +187,8 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
           Absorption bands ({bands.length})
         </h3>
         <p class="field-hint">
-          The band tables of step 3 for every spectrum: position in nm and eV, value, prominence and
-          origin. λmax above is still the highest data point.
+          The band tables of the Bands step for every spectrum: position in nm and eV, value,
+          prominence and origin. λmax above is still the highest data point.
         </p>
         <div class="export-actions">
           <button
@@ -225,7 +245,7 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
         codec={uvvisSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(uvvisSteps, 'results')}
         stem={data.spectra[0]?.name ?? 'uvvis'}
       />
     </div>

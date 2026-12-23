@@ -226,6 +226,14 @@ export function UploadStep({ data, update }: StepContext<ThermalData>) {
   const load = async (list: FileList | File[] | null) => {
     const picked = list?.[0];
     if (!picked) return;
+    if (
+      file &&
+      !file.synthetic &&
+      !window.confirm(
+        `Replace the run ${file.name}? The settings and step assignments of this analysis stay and are used for the new run.`,
+      )
+    )
+      return;
     setBusy(true);
     const result = await loadTable(picked);
     setBusy(false);

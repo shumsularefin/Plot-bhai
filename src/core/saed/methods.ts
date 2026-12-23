@@ -39,7 +39,7 @@ export interface SaedMethodsInput {
 
 const num = (v: number, digits: number) => Number(v.toPrecision(digits)).toString();
 
-/** How the pattern was calibrated, as it reads after "with". */
+/** What the calibration was, as a noun phrase: "a scale bar of 10 nm⁻¹ measured as 125 pixels …". */
 export function calibrationText(cal: SaedCalibration, fromFile: boolean): string {
   switch (cal.kind) {
     case 'pixel':

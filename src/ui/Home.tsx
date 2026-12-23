@@ -3,7 +3,9 @@ import { TOOL_GROUPS, type ToolEntry } from './catalog';
 import { Community } from './feedback/Community';
 // A figure exported by the XRD tool from its example data, unedited (see the caption below).
 import exampleFigure from './home-figure.svg';
-import { readSession, timeAgo } from './lastSession';
+import { readSession, timeAgo, type LastSession } from './lastSession';
+import { StartDrop } from './start/StartDrop';
+import { listNames, readWork, WORK_PLACES, type Work } from './workInProgress';
 import './home.css';
 
 const STEPS = [
@@ -21,75 +23,132 @@ const STEPS = [
   },
 ];
 
-/** Picks up the tool last used; on a first visit, says what the site is instead. */
-function ResumeBar() {
-  const [session] = useState(readSession);
-  if (!session) {
-    return (
-      <section class="resume-bar is-intro" aria-labelledby="home-title">
-        <div class="resume-text">
-          <h1 id="home-title" class="resume-title">
-            Plot Bhai
-          </h1>
-          <p>
-            Analyse materials characterisation data step by step, and get figures, tables and
-            methods text ready for your paper. Free, no account, and your files never leave this
-            device.
-          </p>
-        </div>
-        <a class="btn btn-primary resume-action" href="#/xrd">
-          Try an example
-        </a>
-      </section>
-    );
-  }
+/** What the site is, on a first visit. */
+function Welcome() {
   return (
-    <section class="resume-bar" aria-labelledby="home-title">
-      <h1 id="home-title" class="visually-hidden">
+    <section class="home-card home-welcome" aria-labelledby="home-title">
+      <h1 id="home-title" class="home-title">
         Plot Bhai
       </h1>
-      <svg class="resume-icon" viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M10 3.5a6.5 6.5 0 1 1-6.3 8.1M3.5 4.5v3.8h3.8M10 6.5V10l2.5 1.6" />
-      </svg>
-      <p class="resume-text">
-        <strong>Resume last session:</strong> {session.name}{' '}
-        <span class="resume-time">(opened {timeAgo(session.at)})</span>
+      <p>
+        Analyse materials characterisation data step by step, and get figures, tables and methods
+        text ready for your paper. Free, no account, and your files never leave this device.
       </p>
-      <a class="btn btn-primary resume-action" href={`#${session.path}`}>
-        Quick launch
-      </a>
+      <p class="home-welcome-action">
+        <a class="btn" href="#/xrd">
+          Try an example
+        </a>
+      </p>
     </section>
   );
 }
 
-function ToolCard({ tool }: { tool: ToolEntry }) {
+/** The tool last used, when nothing is known about what it holds. */
+function ResumeBar({ session }: { session: LastSession }) {
+  return (
+    <section class="home-card home-welcome" aria-labelledby="home-title">
+      <h1 id="home-title" class="visually-hidden">
+        Plot Bhai
+      </h1>
+      <p>
+        <strong>Resume last session:</strong> {session.name}{' '}
+        <span class="work-detail">(opened {timeAgo(session.at)})</span>
+      </p>
+      <p class="home-welcome-action">
+        <a class="btn" href={`#${session.path}`}>
+          Quick launch
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/** Rows shown before the rest are folded away. */
+const WORK_SHOWN = 4;
+
+function WorkRow({ work }: { work: Work }) {
+  const place = WORK_PLACES[work.key];
+  if (!place) return null;
+  return (
+    <li>
+      <a class="work-row" href={`#${place.path}`} onClick={() => place.choose?.()}>
+        <span class="work-name">{place.name}</span>
+        <span class="work-files">{listNames(work.names)}</span>
+        <span class="work-detail">
+          Step {work.step + 1}, changed {timeAgo(work.at)}
+        </span>
+      </a>
+    </li>
+  );
+}
+
+/** Every analysis that holds something in this browser, the last changed first. */
+function ContinueWork({ works }: { works: readonly Work[] }) {
+  const more = works.slice(WORK_SHOWN);
+  return (
+    <section class="home-card home-work" aria-labelledby="home-work">
+      <h1 class="visually-hidden">Plot Bhai</h1>
+      <h2 id="home-work" class="home-section-title">
+        Continue your work
+      </h2>
+      <ul class="work-list">
+        {works.slice(0, WORK_SHOWN).map((w) => (
+          <WorkRow key={w.key} work={w} />
+        ))}
+      </ul>
+      {more.length > 0 && (
+        <details>
+          <summary>{more.length} more</summary>
+          <ul class="work-list">
+            {more.map((w) => (
+              <WorkRow key={w.key} work={w} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function StartPanel() {
+  const [works] = useState(readWork);
+  const [session] = useState(readSession);
+  if (works.length > 0) return <ContinueWork works={works} />;
+  return session ? <ResumeBar session={session} /> : <Welcome />;
+}
+
+function ToolCard({ tool, family }: { tool: ToolEntry; family: string }) {
   return (
     <li class={`tool-card${tool.links ? ' has-links' : ''}`}>
-      <svg class="tool-icon" viewBox="0 0 48 48" aria-hidden="true">
-        {tool.icon}
-      </svg>
-      <div class="tool-body">
-        <div class="tool-name-row">
+      <div class="tool-head">
+        <svg class="tool-icon" viewBox="0 0 48 48" aria-hidden="true">
+          {tool.icon}
+        </svg>
+        <div class="tool-title">
           <h3 class="tool-name">
             <a href={tool.href} class="tool-link">
               {tool.name}
             </a>
           </h3>
-          <span class="tool-badge">{tool.badge}</span>
+          <p class="tool-family">{family}</p>
         </div>
-        <p class="tool-features">{tool.features}</p>
-        <p class="tool-description">{tool.description}</p>
-        {tool.links && (
-          <p class="tool-chips">
-            <span class="visually-hidden">Open for:</span>
-            {tool.links.map((l) => (
-              <a key={l.href} href={l.href} class="tool-chip">
-                {l.label}
-              </a>
-            ))}
-          </p>
-        )}
       </div>
+      <dl class="tool-io">
+        <dt>Takes</dt>
+        <dd>{tool.takes}</dd>
+        <dt>Gives</dt>
+        <dd>{tool.gives}</dd>
+      </dl>
+      {tool.links && (
+        <p class="tool-chips">
+          <span class="visually-hidden">Open for:</span>
+          {tool.links.map((l) => (
+            <a key={l.href} href={l.href} class="tool-chip">
+              {l.label}
+            </a>
+          ))}
+        </p>
+      )}
     </li>
   );
 }
@@ -97,25 +156,23 @@ function ToolCard({ tool }: { tool: ToolEntry }) {
 export function Home() {
   return (
     <div class="home">
-      <ResumeBar />
-
-      <div class="tool-groups">
-        {TOOL_GROUPS.map((group) => {
-          const id = `home-${group.title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
-          return (
-            <section key={group.title} class="tool-group" aria-labelledby={id}>
-              <h2 id={id} class="home-section-title">
-                {group.title}
-              </h2>
-              <ul class="tool-grid">
-                {group.tools.map((tool) => (
-                  <ToolCard key={tool.name} tool={tool} />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+      <div class="home-top">
+        <StartPanel />
+        <StartDrop />
       </div>
+
+      <section aria-labelledby="home-tools" class="home-tools">
+        <h2 id="home-tools" class="home-section-title">
+          Tools
+        </h2>
+        <ul class="tool-grid">
+          {TOOL_GROUPS.flatMap((group) =>
+            group.tools.map((tool) => (
+              <ToolCard key={tool.name} tool={tool} family={group.title} />
+            )),
+          )}
+        </ul>
+      </section>
 
       <div class="home-more">
         <section aria-labelledby="home-figure" class="home-card home-example">

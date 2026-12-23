@@ -78,7 +78,7 @@ export function shownQuantity(
   if (normalised.length === 0) return { quantity: 'transmittance', reason: null, ...names };
   return {
     quantity: 'absorbance',
-    reason: `Shown as absorbance because ${normalised.map((s) => s.name).join(', ')} ${normalised.length === 1 ? 'is' : 'are'} normalised, and a normalised absorbance cannot be turned back into transmittance. Switch normalisation off in step 2 to see transmittance.`,
+    reason: `Shown as absorbance because ${normalised.map((s) => s.name).join(', ')} ${normalised.length === 1 ? 'is' : 'are'} normalised, and a normalised absorbance cannot be turned back into transmittance. Switch normalisation off in the Clean step to see transmittance.`,
     ...names,
   };
 }

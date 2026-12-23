@@ -1,9 +1,11 @@
 import record from '../../docs/validation.md?raw';
 import { codeSpans, parseMarkdown, type MarkdownBlock } from './markdown';
+import { startsOpenList, validationCounts } from './validationCounts';
 import './about.css';
 import './validation.css';
 
 const BLOCKS = parseMarkdown(record);
+const COUNTS = validationCounts(BLOCKS);
 
 /** Text with its `code` spans marked up. */
 function Inline({ text }: { text: string }) {
@@ -11,11 +13,6 @@ function Inline({ text }: { text: string }) {
     <>{codeSpans(text).map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : part))}</>
   );
 }
-
-/** True for the "Open:" line or "### Open" heading that starts a list of checks not yet done. */
-const startsOpenList = (block: MarkdownBlock | undefined) =>
-  (block?.kind === 'paragraph' && block.text === 'Open:') ||
-  (block?.kind === 'heading' && block.text.trim() === 'Open');
 
 function Block({ block, open }: { block: MarkdownBlock; open: boolean }) {
   if (block.kind === 'heading')
@@ -30,7 +27,7 @@ function Block({ block, open }: { block: MarkdownBlock; open: boolean }) {
     );
   if (block.kind === 'paragraph')
     return startsOpenList(block) ? (
-      <p class="validation-open-title">Not yet checked</p>
+      <p class="validation-open-title">Open: not yet checked, or a known limit</p>
     ) : (
       <p>
         <Inline text={block.text} />
@@ -86,11 +83,6 @@ function Block({ block, open }: { block: MarkdownBlock; open: boolean }) {
  * page always says what the project's own record says.
  */
 export default function Validation() {
-  const checks = BLOCKS.reduce((n, b) => n + (b.kind === 'table' ? b.rows.length : 0), 0);
-  const openItems = BLOCKS.reduce(
-    (n, b, i) => n + (b.kind === 'list' && startsOpenList(BLOCKS[i - 1]) ? b.items.length : 0),
-    0,
-  );
   return (
     <article class="about validation">
       <p class="back-link">
@@ -105,10 +97,11 @@ export default function Validation() {
       </p>
       <ul class="validation-summary">
         <li>
-          <strong>{checks}</strong> recorded checks, each with its source and tolerance
+          <strong>{COUNTS.checks}</strong> checks recorded, each with its reference and tolerance
         </li>
         <li>
-          <strong>{openItems}</strong> checks not yet done, listed openly under each section
+          <strong>{COUNTS.open}</strong> open items (checks not yet done and known limits), listed
+          under each section
         </li>
         <li>
           Every check is a test in the{' '}

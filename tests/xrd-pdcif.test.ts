@@ -56,9 +56,9 @@ _pd_meas_counts_total
     expect(r.scan.sigma).toBeUndefined();
   });
 
-  it('points a structure CIF to step 3', () => {
+  it('points a structure CIF to the Material step', () => {
     const r = importText('ZnO.cif', 'data_ZnO\n_cell_length_a 3.25\n', 'cif');
-    expect(r.ok ? '' : r.error).toContain('Choose material');
+    expect(r.ok ? '' : r.error).toContain('the Material step');
   });
 
   it('is detected by content when pasted', () => {

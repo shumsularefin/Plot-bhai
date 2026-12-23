@@ -3,7 +3,6 @@ import { autoRange, DEFAULT_ADJUST, type AdjustSettings } from '../../core/parti
 import type { DetectSettings } from '../../core/particles/detect/pipeline';
 import { histogram } from '../../core/particles/detect/threshold';
 import { Advanced } from '../../ui/Advanced';
-import { Dock } from '../../ui/Dock';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import { NumberInput } from '../xrd/NumberInput';
@@ -439,15 +438,13 @@ function Adjuster({ data, update, image }: StepContext<ParticleData> & { image: 
           <strong>Problem:</strong> {problem}
         </p>
       )}
-      <Dock label="Adjusted image">
-        <ImageViewer
-          image={show === 'adjusted' && preview ? preview.image : image}
-          tool="pan"
-          crop={data.crop}
-          focusCrop
-          label={show === 'adjusted' ? 'Adjusted image' : 'Original image'}
-        />
-      </Dock>
+      <ImageViewer
+        image={show === 'adjusted' && preview ? preview.image : image}
+        tool="pan"
+        crop={data.crop}
+        focusCrop
+        label={show === 'adjusted' ? 'Adjusted image' : 'Original image'}
+      />
       {preview && (
         <GrayHistogram
           hist={preview.after}

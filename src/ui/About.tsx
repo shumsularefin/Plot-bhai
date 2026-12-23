@@ -49,8 +49,8 @@ export default function About() {
     <article class="about">
       <h1 class="page-title">About Plot Bhai</h1>
       <p class="page-lead">
-        Free, in-browser tools for XRD, UV-Vis, FTIR, particle size and thermal analysis. This page
-        lists the equations used, the assumptions behind them and what the tools cannot do.
+        Free, in-browser tools for XRD, UV-Vis, FTIR, particle size, SAED and thermal analysis. This
+        page lists the equations used, the assumptions behind them and what the tools cannot do.
       </p>
 
       <section aria-labelledby="about-credits">

@@ -132,6 +132,6 @@ export function parsePdCif(text: string): ParseResult {
   return {
     ok: false,
     error:
-      'This CIF holds no powder pattern (no intensity column). A CIF of a crystal structure is loaded in step 3, Choose material.',
+      'This CIF holds no powder pattern (no intensity column). A CIF of a crystal structure is loaded in the Material step.',
   };
 }

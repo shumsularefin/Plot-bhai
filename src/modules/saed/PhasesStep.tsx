@@ -2,6 +2,7 @@ import { useMemo } from 'preact/hooks';
 import { ringLattice, STRONG_LINE } from '../../core/saed/phases';
 import { formatHkl } from '../../core/xrd/reference/hkl';
 import { phaseReference } from '../../core/xrd/reference/source';
+import { formatWithSigma } from '../../ui/format';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
@@ -19,6 +20,8 @@ import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
 import { PhasePicker, phaseEdits } from './PhasePicker';
 import { SaedPlot } from './SaedPlot';
+import { useSaveRings } from './summary';
+import { GoTo } from './GoTo';
 
 /** Wizard step 5: compare the rings with candidate phases. */
 export function PhasesStep(context: StepContext<SaedData>) {
@@ -47,11 +50,25 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
   const { profile, rings, scale } = useRings(image, data);
   const spacings = useMemo(() => ringSpacings(rings, scale), [rings, scale]);
   const { ranked, shown } = useCandidates(data, spacings);
+  useSaveRings(data, profile, rings);
 
   if (!scale || !spacings)
-    return <p>The pattern is not calibrated yet. Go back to step 4 to calibrate it.</p>;
+    return (
+      <div class="message">
+        <p>The pattern is not calibrated yet, so the rings have no d-spacings to compare.</p>
+        <GoTo to="calibrate" />
+      </div>
+    );
   if (!profile)
-    return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
+    return (
+      <div class="message">
+        <p>
+          There is no radial profile yet, because the centre is not set or no ring range fits in the
+          image.
+        </p>
+        <GoTo to={data.centre ? 'rings' : 'centre'} />
+      </div>
+    );
 
   const { removePhase, toggle } = phaseEdits(data, update);
 
@@ -384,7 +401,7 @@ function LatticeResult({
         ? `${outcome.fit.edges
             .map(
               (e) =>
-                `${e.name} = ${e.a.value.toFixed(4)}${Number.isNaN(e.a.sigma) ? '' : ` ± ${e.a.sigma.toFixed(4)}`} Å (reference ${cell[e.name].toFixed(4)} Å)`,
+                `${e.name} = ${formatWithSigma(e.a.value, e.a.sigma)} Å (reference ${cell[e.name].toFixed(4)} Å)`,
             )
             .join(', ')}, from ${outcome.fit.n} rings.${
             correctedTo

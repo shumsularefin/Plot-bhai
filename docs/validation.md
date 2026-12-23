@@ -1874,3 +1874,44 @@ Open:
   and adds up to about 1 % to the spread of d.
 - Ring intensities are kinematic (no dynamical scattering, no texture), and Mott–Bethe factors
   are not compared with tabulated electron factors (Peng et al. 1996).
+
+## 25 · Microscope files (December 2026)
+
+Pixels and pixel size of 48 real files from the test data of
+[RosettaSciIO](https://github.com/hyperspy/rosettasciio) (Gatan DM3 and DM4; TIFF from Zeiss, Thermo
+Fisher (FEI), JEOL, ImageJ and DigitalMicrograph), read by this site and by RosettaSciIO 0.16. The files
+are under the GPL and are not kept here; `scripts/validation/microscopy` repeats the comparison.
+`tests/microscopy-files.test.ts` checks the same code on files written for the test.
+
+| Check                                                           | Independent reference     | Tolerance     | Result                          |
+| --------------------------------------------------------------- | ------------------------- | ------------- | ------------------------------- |
+| Pixels of greyscale images: sum of all counts, first values     | RosettaSciIO 0.16         | 1e-9, exact   | Pass (34 of 34 files)           |
+| Pixel size stored by DigitalMicrograph (nm and 1/nm)            | RosettaSciIO 0.16         | 1e-6 relative | Pass (4 files)                  |
+| Pixel size in Zeiss, Thermo Fisher, ImageJ and DM-exported TIFF | RosettaSciIO 0.16         | 1e-6 relative | Pass (7 files)                  |
+| Pixel size of a JEOL pattern and image from nominal values      | RosettaSciIO 0.16         | 1e-6 relative | Pass (0.27225 1/nm, 1.8208 nm)  |
+| Complex-valued DM images (FFTs)                                 | Data type in RosettaSciIO | Refused       | Pass (9 files, with the reason) |
+
+Limits: one JPEG-compressed TIFF (Olympus) is refused, and four colour DM images are read as the mean of
+red, green and blue, which has no counterpart in the reference. A pixel size worked out from a
+nominal camera length or magnification can be a few percent off, and the site says so.
+
+## 26 · No band gap without an edge, and the data bar of SEM images (December 2026)
+
+Synthetic spectra and images with a known answer. `tests/uvvis-edge.test.ts` and
+`tests/dataBar.test.ts` repeat these checks; the limits are stated in `src/core/uvvis/edge.ts` and
+`src/core/particles/dataBar.ts` and are choices of this project, not values from the literature.
+
+| Check                                                                     | Known answer                        | Tolerance | Result            |
+| ------------------------------------------------------------------------- | ----------------------------------- | --------- | ----------------- |
+| Level, slope and λ⁻ⁿ scattering, with and without noise                   | No edge                             | exact     | Pass (8 spectra)  |
+| 200 noisy copies of a sloping blank, raw and smoothed                     | No edge                             | exact     | Pass (400 of 400) |
+| Dye and plasmon bands                                                     | A band, not an edge                 | exact     | Pass (2 spectra)  |
+| Direct edges from 2.0 to 4.4 eV                                           | Edge kept, Eg as drawn              | 0.03 eV   | Pass (7 spectra)  |
+| Indirect edges from 1.8 to 3.4 eV, noise up to 1.3 % of the highest value | Edge kept                           | exact     | Pass (300 of 300) |
+| Data bar in drawn images: black, grey, framed, and none                   | Its height in rows; 0 without a bar | exact     | Pass (8 images)   |
+
+A first version of the edge test compared the residual with three times the noise and refused indirect
+edges in moderately noisy spectra; it was replaced before release. An edge below the measured range
+(1.2 eV in a scan that ends at 800 nm) counts as none, and the message says why. In two real Zeiss
+images the data bar was found to the row, frame line included (77 and 34 rows, read from the pixel
+values with NumPy).

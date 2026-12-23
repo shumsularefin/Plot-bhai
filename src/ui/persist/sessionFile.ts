@@ -1,8 +1,5 @@
 import type { WizardState } from '../wizard/types';
-import { sessionReplacer, sessionReviver } from './sessionJson';
-
-/** Marks files as belonging to this site's tools, so other JSON files are refused with a clear message. */
-const APP = 'xrd-toolkit';
+import { SESSION_APP as APP, sessionReplacer, sessionReviver } from './sessionJson';
 
 export interface SessionCodecOptions<D> {
   /** Identifies the tool, for example "uvvis-session". */

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { guessMapping } from '../src/core/thermal/import';
 import { exampleTgaTable, syntheticMassPct } from '../src/core/thermal/synthetic';
 import { CleanStep } from '../src/modules/thermal/CleanStep';
@@ -60,6 +60,31 @@ describe('thermal upload step', () => {
     expect((screen.getByLabelText('Temperature column') as HTMLSelectElement).value).toBe('0');
     expect((screen.getAllByRole('spinbutton')[1] as HTMLInputElement).value).toBe('10');
     expect(screen.getByText(/Only the heating part is drawn/)).toBeTruthy();
+  });
+
+  it('asks before another file replaces a run, but not before it replaces the example', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    let latest = withExample;
+    const { container } = render(
+      <Harness initial={withExample} Step={UploadStep} onData={(d) => (latest = d)} />,
+    );
+    const choose = (name: string) => {
+      const rows = Array.from({ length: 60 }, (_, i) => `${30 + 10 * i},${100 - i / 2}`);
+      const file = new File([`Temperature (°C),Weight (%)\n${rows.join('\n')}`], name);
+      fireEvent.change(container.querySelector('input[type=file]') as Element, {
+        target: { files: [file] },
+      });
+    };
+    choose('first.csv');
+    await waitFor(() => expect(latest.file?.name).toBe('first.csv'));
+    expect(confirm).not.toHaveBeenCalled();
+    choose('second.csv');
+    expect(confirm.mock.calls[0]?.[0]).toContain('first.csv');
+    expect(latest.file?.name).toBe('first.csv');
+    confirm.mockReturnValue(true);
+    choose('second.csv');
+    await waitFor(() => expect(latest.file?.name).toBe('second.csv'));
+    confirm.mockRestore();
   });
 
   it('refuses to continue without a run, and without a mass column', () => {

@@ -8,6 +8,7 @@ import {
 import type { FtirPeak } from '../../core/ftir/peaks';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
+import { GoTo } from './GoTo';
 import type { StepContext } from '../../ui/wizard/types';
 import { NumberInput } from '../xrd/NumberInput';
 import {
@@ -182,10 +183,13 @@ export function AssignStep({ data, update }: StepContext<FtirData>) {
       />
 
       {rows.length === 0 ? (
-        <p class="message is-warning">
-          <strong>Check:</strong> there are no peaks to assign. Go back to step 3 and lower the
-          minimum prominence.
-        </p>
+        <div class="message is-warning">
+          <p>
+            <strong>Check:</strong> there are no peaks to assign. A lower minimum prominence finds
+            weaker bands.
+          </p>
+          <GoTo to="peaks" />
+        </div>
       ) : (
         <>
           <nav class="assign-pager" aria-label="Peaks">

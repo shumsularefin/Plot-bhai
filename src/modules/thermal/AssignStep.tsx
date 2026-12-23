@@ -17,6 +17,7 @@ import {
 } from './analysis';
 import type { EventAssignment, ThermalData } from './data';
 import { ThermalPlot } from './ThermalPlot';
+import { GoTo } from './GoTo';
 
 const num = (value: number | null, digits = 1) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
@@ -35,9 +36,10 @@ export function AssignStep({ data, update }: StepContext<ThermalData>) {
 
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no cleaned TGA curve yet. Go back to Upload and load a run with a mass column.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>There is no cleaned TGA curve yet. It needs a run with a mass column.</p>
+        <GoTo to="upload" />
+      </div>
     );
   }
 
@@ -84,8 +86,8 @@ export function AssignStep({ data, update }: StepContext<ThermalData>) {
               oxide, the mass loss can be calculated from the formulas: loss = (moles of precursor ×
               its molar mass − moles of product × its molar mass) ÷ (moles of precursor × its molar
               mass). It is compared with the measured loss as a percentage of the mass just before
-              that step. If the precursor lost moisture earlier, use "Set 100 % at" in step 2 or
-              enter the dry formula. Agreement supports the idea but does not prove it.
+              that step. If the precursor lost moisture earlier, use "Set 100 % at" in the Clean
+              step or enter the dry formula. Agreement supports the idea but does not prove it.
             </p>
           </HelpTip>
         </h3>
@@ -224,9 +226,10 @@ export function AssignStep({ data, update }: StepContext<ThermalData>) {
           confidence label says how well the evidence fits, not how likely the event is.
         </p>
         {steps.length === 0 && (
-          <p class="message is-warning">
-            There are no mass loss steps yet. Go back to step 3 to find them.
-          </p>
+          <div class="message is-warning">
+            <p>There are no mass loss steps yet, so there is nothing to assign.</p>
+            <GoTo to="steps" />
+          </div>
         )}
         {steps.map((step) => {
           const ranked = candidates.get(step.id) ?? [];

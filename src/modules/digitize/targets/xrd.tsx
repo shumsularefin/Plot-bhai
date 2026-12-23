@@ -7,6 +7,7 @@ import { curveName, digitizedNotes } from '../digitized';
 import { DigitizeTool } from '../DigitizeTool';
 import { drawFigure } from '../example';
 import { SendButton } from '../SendButton';
+import { SHOT_KEYS } from '../shotStore';
 import type { DigitizeTarget, SendProps } from '../target';
 
 /*
@@ -105,7 +106,7 @@ const target: DigitizeTarget = {
   tool: 'XRD',
   route: '#/xrd',
   // The keys of the earlier "XRD from a screenshot" tool, so saved work is kept.
-  storeKey: 'xrd-screenshot-session',
+  storeKey: SHOT_KEYS.xrd,
   imageKey: 'xrd-screenshot-image',
   figure: 'an XRD pattern',
   axes: {
