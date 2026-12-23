@@ -854,7 +854,10 @@ try {
   // SAED spots: the synthetic silicon pattern is drawn along [011].
   await page.getByLabel('Kind of pattern').selectOption('spots');
   // The ring example is loaded, so the spot example is still offered.
-  await page.locator('.stepper').getByRole('button', { name: /Upload/ }).click();
+  await page
+    .locator('.stepper')
+    .getByRole('button', { name: /Upload/ })
+    .click();
   await page.getByRole('button', { name: 'Try with example data' }).click();
   await page.getByText('example-saed-silicon-spots-synthetic.png').waitFor();
   await page.locator('.image-viewer').first().waitFor({ timeout: 15_000 });
