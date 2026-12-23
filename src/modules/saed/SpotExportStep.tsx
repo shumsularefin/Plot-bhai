@@ -1,16 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
-import { spotMethodsText } from '../../core/saed/spotMethods';
 import { formatAxis, type ZoneSolution } from '../../core/saed/zoneAxis';
-import { phaseReference } from '../../core/xrd/reference/source';
 import { downloadBlob, fileStem } from '../../ui/plot/export';
 import { SessionSection } from '../../ui/SessionSection';
-import { SOFTWARE } from '../../ui/software';
 import { stepIndex } from '../../ui/wizard/StepButton';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
-import { effectiveCalibration, pixelSizeFromFile } from './analysis';
-import { spotDataOf, type SaedData } from './data';
+import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { MethodsSection } from './MethodsSection';
 import { canvasPng, drawCentre, drawLabel, patternCanvas } from './patternImage';
@@ -25,6 +21,7 @@ import {
 } from './spotAnalysis';
 import { SpotGoTo } from './SpotGoTo';
 import { spotSteps } from './spotSteps';
+import { spotMethods, useSaveSpots } from './spotSummary';
 
 /** Wizard step 6 of the spot analysis: table, labelled image and methods text. */
 export function SpotExportStep(context: StepContext<SaedData>) {
@@ -72,44 +69,16 @@ async function labelledImage(
 function ExportView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
   const [problem, setProblem] = useState<string | null>(null);
   const analysis = useSpots(image, data);
-  const { search, spots, lattice, scale } = analysis;
-  const { chosen, equals } = useSolutions(image, data, analysis);
+  const { spots, lattice, scale } = analysis;
+  const solutions = useSolutions(image, data, analysis);
+  const { chosen, equals } = solutions;
   const name = data.image?.name.replace(/\.[^.]+$/, '') ?? 'saed';
 
-  const methods = useMemo(() => {
-    if (!search || !lattice) return null;
-    const kept = spotDataOf(data);
-    return spotMethodsText({
-      software: SOFTWARE,
-      synthetic: data.image?.synthetic ?? false,
-      centre: lattice.centre,
-      window: search.window / image.workScale,
-      spots: spots.length,
-      addedByHand: spots.filter((s) => s.source === 'added').length,
-      removedByHand: kept.removed.length,
-      explained: lattice.explained,
-      rms: lattice.rms,
-      calibration: scale ? effectiveCalibration(data) : null,
-      calibrationFromFile: pixelSizeFromFile(data),
-      correction: scale ? (data.calibrationCorrection ?? null) : null,
-      scaleTolerancePercent: kept.scaleTolerancePercent,
-      phases: data.phases
-        .filter((p) => data.shown.includes(p.id))
-        .map((p) => ({ name: p.name, formula: p.formula, source: phaseReference(p) })),
-      solution: chosen && {
-        phase: chosen.phase.name,
-        axis: formatAxis(chosen.axis),
-        matched: chosen.matched,
-        byDoubleDiffraction: chosen.byDoubleDiffraction,
-        meanMisfit: chosen.meanMisfit,
-        scale: chosen.scale,
-        impliedPerPixel: chosen.impliedPerPixel === null ? null : chosen.impliedPerPixel * 10,
-        equals: equals.filter((s) => s !== chosen).map(solutionName),
-        chosenAgainst: !equals.includes(chosen),
-        otherLabels: chosen.otherLabels,
-      },
-    });
-  }, [data, image, search, spots, lattice, scale, chosen, equals]);
+  const methods = useMemo(
+    () => spotMethods(image, data, analysis, solutions),
+    [image, data, analysis, solutions],
+  );
+  useSaveSpots(image, data, analysis, solutions);
 
   if (!data.centre)
     return (

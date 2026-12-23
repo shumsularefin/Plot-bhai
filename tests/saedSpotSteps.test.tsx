@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { fireEvent, render, screen, within } from '@testing-library/preact';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import scattering from '../data/reference/scattering-factors.json';
@@ -21,6 +21,8 @@ import { SpotExportStep } from '../src/modules/saed/SpotExportStep';
 import { spotSteps } from '../src/modules/saed/spotSteps';
 import { SpotsStep } from '../src/modules/saed/SpotsStep';
 import { saedSteps } from '../src/modules/saed/steps';
+import { saedStore } from '../src/modules/saed/store';
+import { saedPart } from '../src/modules/report/saedPart';
 import type { StepContext } from '../src/ui/wizard/types';
 
 const factors = (scattering as unknown as { factors: FormFactors }).factors;
@@ -208,6 +210,23 @@ describe('SAED spot wizard', () => {
     expect(text).toContain('synthetic example pattern');
     expect(text).toContain('Silicon (Si, COD 2104737)');
     expect(text).toMatch(/along the zone axis \[0/);
+  });
+
+  it('keeps the zone axis, its misfit and its ambiguities for the sample report', async () => {
+    const say = (data: SaedData) => JSON.stringify(saedPart(data, null));
+    expect(say(ready)).toContain('Open the Index step');
+    saedStore.set((s) => ({ ...s, data: ready }));
+    show(IndexStep, ready);
+    await waitFor(() => expect(saedStore.get().data.spotSummary).toBeTruthy());
+    const { data } = saedStore.get();
+    const text = say(data);
+    expect(text).toMatch(/Zone axis \[0.*\] of Silicon \(Si, COD 2104737\)/);
+    expect(text).toContain('mean misfit');
+    expect(text).toContain('turn by 180°');
+    expect(text).toContain('3 spots are not explained');
+    expect(text).toContain('synthetic example pattern');
+    // A changed setting makes the saved result out of date.
+    expect(say({ ...data, calibration: { kind: 'none' } })).toContain('Open the Index step');
   });
 
   it('saves and reopens a session, and opens an old one as rings', () => {

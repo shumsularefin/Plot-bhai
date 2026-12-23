@@ -26,6 +26,7 @@ import {
 } from './spotAnalysis';
 import { SpotGoTo } from './SpotGoTo';
 import { SpotOverlay } from './SpotOverlay';
+import { useSaveSpots } from './spotSummary';
 
 /** Wizard step 5 of the spot analysis: the zone axis and the hkl of every spot. */
 export function IndexStep(context: StepContext<SaedData>) {
@@ -62,7 +63,9 @@ function IndexView({ data, update, image }: StepContext<SaedData> & { image: Dec
   const [pickerOpen] = useState(data.phases.length === 0);
   const analysis = useSpots(image, data);
   const { spots, lattice, scale } = analysis;
-  const { solutions, chosen, equals } = useSolutions(image, data, analysis);
+  const found = useSolutions(image, data, analysis);
+  const { solutions, chosen, equals } = found;
+  useSaveSpots(image, data, analysis, found);
   const { removePhase, toggle } = phaseEdits(data, update);
   const kept = spotDataOf(data);
   const setSpots = (patch: Partial<SpotData>) => update({ spots: { ...kept, ...patch } });

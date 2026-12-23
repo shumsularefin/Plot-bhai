@@ -30,7 +30,7 @@ import '../xrd/xrd.css';
 import '../../ui/about.css';
 import { dscPart } from './dscPart';
 import { particlesPart } from './particlesPart';
-import { isRingAnalysis, saedPart, saedResults, SAED_TOOL } from './saedPart';
+import { isRingAnalysis, saedPart, saedResults, SAED_SPOT_TOOL, SAED_TOOL } from './saedPart';
 import { saedXrdChecks } from './saedXrd';
 import { thermalPart } from './thermalPart';
 
@@ -244,7 +244,10 @@ export default function SampleReport() {
     setStatus(`Saved ${name}.`);
   };
   const warning = exampleWarning(parts);
-  const missing = TOOLS.filter((t) => !parts.some((p) => p.tool === t.tool));
+  const missing = TOOLS.filter(
+    (t) =>
+      !parts.some((p) => p.tool === t.tool || (t.tool === SAED_TOOL && p.tool === SAED_SPOT_TOOL)),
+  );
 
   return (
     <div class="about">
@@ -320,8 +323,8 @@ export default function SampleReport() {
                 {missing.map((t) => (
                   <li key={t.tool}>
                     <a href={t.href}>{t.tool}</a>:{' '}
-                    {t.tool === SAED_TOOL && !isRingAnalysis(saedData)
-                      ? 'the open analysis is not of a ring pattern, and this report covers ring patterns only.'
+                    {t.tool === SAED_TOOL && saedData.image && !isRingAnalysis(saedData)
+                      ? 'the open analysis is of a kind this report does not cover.'
                       : 'no analysis is open in this browser.'}
                   </li>
                 ))}

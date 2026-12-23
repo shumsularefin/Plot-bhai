@@ -7,6 +7,7 @@ import type { Point } from '../../core/particles/geometry';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import { DEFAULT_EXPORT_SETTINGS } from '../../ui/plot/export';
 import type { PlotSettings } from '../../ui/plot/PlotPanel';
+import type { ReportSection } from '../../ui/report/sampleReport';
 import type { WizardState } from '../../ui/wizard/types';
 import type { ImageInfo } from '../particles/data';
 
@@ -56,6 +57,15 @@ export const DEFAULT_PROFILE: ProfileSettings = {
   haloWindow: null,
   maskAnnotations: true,
 };
+
+/** The result of a spot pattern as the results steps last showed it, for the sample report. */
+export interface SpotSummary {
+  /** The settings it was found with (spotKey in spotSummary.ts); another key means out of date. */
+  key: string;
+  results: ReportSection[];
+  missing: string[];
+  methods: string;
+}
 
 /** Rings of many crystallites, or the spots of a single crystal. */
 export type SaedMode = 'rings' | 'spots';
@@ -134,6 +144,7 @@ export interface SaedData {
   calibrationCorrection?: { factor: number; phase: string } | null;
   /** Kept for the sample report. Missing in sessions saved before it existed. */
   ringSummary?: RingSummary | null;
+  spotSummary?: SpotSummary | null;
   plot: PlotSettings;
 }
 
@@ -154,6 +165,7 @@ export const initialSaedData: SaedData = {
   tolerancePercent: DEFAULT_TOLERANCE_PERCENT,
   calibrationCorrection: null,
   ringSummary: null,
+  spotSummary: null,
   plot: { normalise: false, offsetPercent: 0, export: DEFAULT_EXPORT_SETTINGS },
 };
 

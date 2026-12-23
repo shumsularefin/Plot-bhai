@@ -19,10 +19,12 @@ import {
 } from '../saed/analysis';
 import type { SaedData } from '../saed/data';
 import { axisLabels, phaseLanes, plotX, ringLabels } from '../saed/SaedPlot';
+import { spotKey } from '../saed/spotSummary';
 import { savedRings, saedMethods } from '../saed/summary';
 import type { RadiusScale } from '../../core/saed/calibration';
 
 export const SAED_TOOL = 'SAED ring patterns';
+export const SAED_SPOT_TOOL = 'SAED spot patterns';
 
 /** Said wherever a cell or a d-spacing from SAED is given. */
 export const SAED_CALIBRATION_NOTE =
@@ -35,8 +37,8 @@ export function signedPercent(v: number): string {
 }
 
 /**
- * True for an analysis of a ring pattern. The state also has room for other kinds of pattern
- * (`mode`), whose results are not rings: the report leaves those out rather than misread them.
+ * True for an analysis of a ring pattern. Spot patterns (`mode` "spots") have a part of their own;
+ * a kind this version does not know is left out rather than misread.
  */
 export function isRingAnalysis(data: SaedData): boolean {
   const mode = (data as { mode?: unknown }).mode;
@@ -74,6 +76,7 @@ export function saedResults(data: SaedData): SaedResults | null {
  * its results were last on screen; what is missing is said in plain words.
  */
 export function saedPart(data: SaedData, results: SaedResults | null): ReportPart | null {
+  if (data.mode === 'spots') return spotPart(data);
   if (!isRingAnalysis(data) || !data.image) return null;
   const part: ReportPart = {
     tool: SAED_TOOL,
@@ -114,6 +117,22 @@ export function saedPart(data: SaedData, results: SaedResults | null): ReportPar
   }
   part.methods = saedMethods(data, rings, spacings, shown) ?? '';
   return part;
+}
+
+/** The zone axis and the indexed spots of a single crystal, as the tool last showed them. */
+function spotPart(data: SaedData): ReportPart | null {
+  if (!data.image) return null;
+  const saved = data.spotSummary?.key === spotKey(data) ? data.spotSummary : null;
+  return {
+    tool: SAED_SPOT_TOOL,
+    data: [data.image.name],
+    example: data.image.synthetic,
+    results: saved?.results ?? [],
+    missing: saved?.missing ?? [
+      'The indexed spots are not saved with this analysis, or a setting changed after they were. Open the Index step of the SAED tool once, with the image loaded: the result is then kept for this report, also without the image.',
+    ],
+    methods: saved?.methods ?? '',
+  };
 }
 
 function ringTable(
