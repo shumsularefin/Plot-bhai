@@ -27,6 +27,9 @@ describe('data bar', () => {
     expect(dataBarHeight(micrograph({ height: 30, level: 0 }))).toBe(30);
     expect(dataBarHeight(micrograph({ height: 45, level: 128 }))).toBe(45);
     expect(dataBarHeight(micrograph({ height: 30, level: 0, frame: true }))).toBe(30);
+    const framed = micrograph({ height: 30, level: 0, frame: true });
+    framed.data[270 * 400] = 90; // The line starts one pixel in, as in Zeiss images.
+    expect(dataBarHeight(framed)).toBe(30);
   });
 
   it('finds none in a picture without a bar', () => {

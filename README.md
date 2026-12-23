@@ -57,7 +57,7 @@ XRD · Rietveld · UV-Vis · FTIR · TGA / DSC · Particle size from SEM / TEM �
 | **TGA and DSC**         | Mass loss steps with DTG, onset / peak / endset temperatures, T5, T10 and T50, enthalpy, glass transition, ranked event suggestions, a calcination starting point and multi-rate activation energy.                                                                                       |
 | **Particle size**       | Set the scale bar on an SEM or TEM image, detect or draw particles, and build a size distribution with statistics.                                                                                                                                                                        |
 | **SAED rings**          | Load a selected area electron diffraction pattern of a polycrystalline sample, find its centre and rings, convert radii to d-spacings (pixel size, scale bar, camera length or a standard ring) and compare them with crystal structures from COD or CIF files.                           |
-| **Sample report**       | Combine the XRD, FTIR, UV-Vis, thermal (TGA/DSC) and particle size results for one sample into a single summary with one methods section.                                                                                                                                                 |
+| **Sample report**       | Combine the XRD, FTIR, UV-Vis, thermal (TGA/DSC) and particle size and SAED results for one sample into a single summary with one methods section.                                                                                                                                        |
 
 Size and strain methods: Scherrer, Monshi–Scherrer, Williamson–Hall (UDM, USDM, UDEDM), size–strain
 plot and Halder–Wagner, plus dislocation density, texture coefficient and crystallinity index.
@@ -121,7 +121,7 @@ Hosting setup is in [docs/deploying.md](docs/deploying.md).
 
 ```
 src/core/          pure TypeScript science code, no UI imports, fully unit tested
-src/modules/       one lazy-loaded folder per tool (xrd, uvvis, ftir, particles, thermal)
+src/modules/       one lazy-loaded folder per tool (xrd, uvvis, ftir, particles, saed, thermal, ...)
 src/ui/            app shell, wizard, plots, design tokens and themes
 src/workers/       web workers for heavy computation
 data/              reference patterns (from COD), FTIR, thermal and crystallographic tables
@@ -146,7 +146,7 @@ are in [DATA-SOURCES.md](DATA-SOURCES.md).
 If you use Plot Bhai in published work, please cite it (see [CITATION.cff](CITATION.cff)):
 
 > Arefin, S. (2026). Plot Bhai: a client-side wizard for XRD, UV-Vis, FTIR, particle size and
-> thermal analysis (Version 1.1.0) [Computer software]. Zenodo.
+> thermal analysis (Version 1.2.0) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.24222105
 
 The concept DOI always points to the latest version. Please also cite the original paper or COD

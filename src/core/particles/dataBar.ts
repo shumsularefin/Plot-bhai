@@ -47,10 +47,14 @@ export function dataBarHeight({ data, width, height }: GrayImage): number {
   if (above > ABOVE_SHARE) return 0;
   // Take in the frame: rows of one level each, whatever it is.
   const uniform = (y: number) => {
-    const first = data[y * width] as number;
+    const row = Float64Array.from(
+      { length: width },
+      (_, x) => data[y * width + x] as number,
+    ).sort();
+    const middle = row[width >> 1] as number;
     let n = 0;
     for (let x = 0; x < width; x++)
-      if (Math.abs((data[y * width + x] as number) - first) <= SAME) n++;
+      if (Math.abs((data[y * width + x] as number) - middle) <= SAME) n++;
     return n >= 0.95 * width;
   };
   while (height - top < limit && uniform(top - 1)) top--;
