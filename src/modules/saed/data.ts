@@ -2,6 +2,7 @@ import type { SaedCalibration } from '../../core/saed/calibration';
 import { DEFAULT_TOLERANCE_PERCENT } from '../../core/saed/phases';
 import type { RadialStatistic } from '../../core/saed/radial';
 import { DEFAULT_RING_SEARCH } from '../../core/saed/rings';
+import type { SpotSettings } from '../../core/saed/spots';
 import type { Point } from '../../core/particles/geometry';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import { DEFAULT_EXPORT_SETTINGS } from '../../ui/plot/export';
@@ -56,7 +57,39 @@ export const DEFAULT_PROFILE: ProfileSettings = {
   maskAnnotations: true,
 };
 
+/** Rings of many crystallites, or the spots of a single crystal. */
+export type SaedMode = 'rings' | 'spots';
+
+/** What the analysis of a spot pattern keeps. Positions are original pixels, lengths too. */
+export interface SpotData {
+  /** Changes to the default search settings. */
+  settings: Partial<SpotSettings>;
+  /** Places clicked to add a spot; each snaps to the spot under it. */
+  added: Point[];
+  /** Found spots the user removed. */
+  removed: Point[];
+  /** Largest error of the calibration allowed when indexing, percent. */
+  scaleTolerancePercent: number;
+  /** Largest misfit of the lattice shape allowed, percent. */
+  maxDistortionPercent: number;
+  /** The solution chosen by the user (see solutionKey); null: the best one. */
+  solution: string | null;
+}
+
+export const DEFAULT_SPOT_DATA: SpotData = {
+  settings: {},
+  added: [],
+  removed: [],
+  scaleTolerancePercent: 6,
+  maxDistortionPercent: 2.5,
+  solution: null,
+};
+
 export interface SaedData {
+  /** Missing in sessions saved before spots could be analysed, which are ring patterns. */
+  mode?: SaedMode;
+  /** Missing until the spot analysis is used. */
+  spots?: SpotData;
   image: ImageInfo | null;
   centre: SaedCentre | null;
   /** Points clicked on one ring for the circle fit, original pixels. */
@@ -127,4 +160,9 @@ export function haloWindowOf(data: Pick<SaedData, 'profile' | 'image'>): number 
   if (set !== null && set !== undefined) return set;
   const info = data.image;
   return info ? Math.max(9, Math.round(0.02 * Math.min(info.width, info.height))) : 15;
+}
+
+/** The spot analysis, with every field present. */
+export function spotDataOf(data: Pick<SaedData, 'spots'>): SpotData {
+  return data.spots ? { ...DEFAULT_SPOT_DATA, ...data.spots } : DEFAULT_SPOT_DATA;
 }
