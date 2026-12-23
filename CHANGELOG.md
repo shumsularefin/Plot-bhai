@@ -31,6 +31,9 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   buttons for fine adjustment; ring detection is a simple Fewer / Normal / More choice with the
   detailed settings under More settings; a scale bar burned into the image is found and measured
   automatically; and every step's tips say what to click.
+- **SAED, elliptical distortion**: the axis ratio and direction of the rings are measured with their
+  uncertainties, and the distortion can be corrected before the d-spacings are read. The pattern can
+  be shown brighter or on a logarithmic scale without changing the analysis.
 - **SAED in the sample report**: phases, ring table, calibration, figure and methods text, and a
   comparison with XRD when both found the same phase.
 - **Microscope files**: SAED and Particle size read Gatan DM3 and DM4 files and the calibration in
@@ -50,6 +53,7 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   scattering or a dye band used to get one (1.735 ± 0.003 eV for the example blank), because a
   straight stretch can be found in any curve. A region set by hand is still used, with a warning.
   λmax at the end of the scan is labelled as such.
+- SAED: a beam stop no longer gives a false ring near the centre. It is left out of the profile.
 - TGA and DSC ask before a new file replaces a run.
 - Steps without results offer the action that fills them instead of an empty page, and texts name a
   step instead of giving its number, which was wrong in several places.

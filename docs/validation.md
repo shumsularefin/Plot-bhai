@@ -1870,8 +1870,6 @@ Open:
 
 - Real SAED patterns (for example an evaporated gold or aluminium film) cross-checked with
   CrysTBox ringGUI, PASAD (DigitalMicrograph) or pyFAI azimuthal integration.
-- Elliptical distortion of the rings by the projector lens is not corrected; it widens the rings
-  and adds up to about 1 % to the spread of d.
 - Ring intensities are kinematic (no dynamical scattering, no texture), and Mott–Bethe factors
   are not compared with tabulated electron factors (Peng et al. 1996).
 
@@ -1915,3 +1913,43 @@ edges in moderately noisy spectra; it was replaced before release. An edge below
 (1.2 eV in a scan that ends at 800 nm) counts as none, and the message says why. In two real Zeiss
 images the data bar was found to the row, frame line included (77 and 34 rows, read from the pixel
 values with NumPy).
+
+## 27 · Elliptical distortion of SAED rings (December 2026)
+
+Gold ring patterns drawn by `scripts/validation/saed/ellipse.py` (NumPy, SciPy) with a known axis
+ratio and direction, and measured there by a method that shares no code with this site: a Gaussian
+along rays in 72 directions, then the polar equation of an ellipse by least squares.
+`scripts/validation/saed/measure.mjs` runs the site's code on the same images, and
+`tests/saed-distortion.test.ts` repeats three of them with a tolerance of 0.0015 on ratio and direction
+together and 0.15 % on d.
+
+| Check                    | Drawn: ratio, direction | Python         | This site                        | Largest error of d after correction |
+| ------------------------ | ----------------------- | -------------- | -------------------------------- | ----------------------------------- |
+| Round                    | 1.0000                  | 1.0000         | 1.0000 ± 0.0001, not significant | 0.073 % (nothing to correct)        |
+| 0.5 %                    | 1.0050, 75°             | 1.0051, 75.2°  | 1.0049 ± 0.0001, 75.3 ± 0.6°     | 0.076 %                             |
+| 1 % along the horizontal | 1.0100, 0°              | 1.0102, 179.9° | 1.0099 ± 0.0001, 180.0 ± 0.3°    | 0.100 %                             |
+| 1 %                      | 1.0100, 140°            | 1.0101, 140.0° | 1.0100 ± 0.0001, 140.1 ± 0.3°    | 0.097 %                             |
+| 2 %                      | 1.0200, 30°             | 1.0205, 30.1°  | 1.0199 ± 0.0001, 30.1 ± 0.2°     | 0.100 %                             |
+| 2 %, beam stop           | 1.0200, 90°             | 1.0205, 89.9°  | 1.0200 ± 0.0001, 90.0 ± 0.2°     | 0.102 %                             |
+| 2 %, noise of 15 levels  | 1.0200, 165°            | 1.0199, 164.9° | 1.0202 ± 0.0003, 165.0 ± 0.4°    | 0.112 %                             |
+| 3 %, beam stop           | 1.0300, 60°             | 1.0306, 60.1°  | 1.0299 ± 0.0001, 60.1 ± 0.1°     | 0.100 %                             |
+| 5 %                      | 1.0500, 120°            | 1.0492, 119.9° | 1.0500 ± 0.0001, 119.9 ± 0.1°    | 0.108 %                             |
+| Round, spotty            | 1.0000                  | 1.0008         | 1.0007 ± 0.0005, not significant | 0.107 % (nothing to correct)        |
+| 2 %, spotty              | 1.0200, 30°             | 1.0203, 31.4°  | 1.0200 ± 0.0004, 31.2 ± 0.6°     | 0.118 %                             |
+| 3 %, spotty, beam stop   | 1.0300, 110°            | 1.0286, 110.0° | 1.0300 ± 0.0009, 109.0 ± 0.8°    | 0.204 %                             |
+| 2 %, two texture arcs    | 1.0200, 45°             | 1.0278, 53.5°  | Refused: the rings have gaps     | not corrected                       |
+| 2 %, four texture arcs   | 1.0200, 45°             | 1.0181, 48.4°  | Refused: the rings have gaps     | not corrected                       |
+
+All seven rings were found within 1 % of their true d, except in the patterns with arcs. Without the
+correction one to four of the seven were missed at ratios of 1.02 and above.
+
+The false ring near a beam stop (d ≈ 9.7 Å in the gold example) came from the background filter, which
+cannot follow a profile at its first points. The beam stop is now left out of the profile, and a peak
+whose rise is cut off by the start of the profile is not taken for a ring. In 144 patterns with three
+difficult backgrounds, 16 still gave an extra ring, mostly a very weak one, and 2 lost a real ring at
+48 px. The d of a ring right beside the direct beam can be off by up to 1.7 %.
+
+Open:
+
+- The distortion has been measured on drawn patterns only; no real polycrystalline pattern of known
+  distortion was available.

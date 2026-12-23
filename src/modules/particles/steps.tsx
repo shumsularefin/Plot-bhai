@@ -13,7 +13,7 @@ export const particleSteps: readonly WizardStep<ParticleData>[] = [
     title: 'Upload',
     summary: 'Load SEM or TEM images',
     guide: [
-      'Drop an SEM or TEM image on the box, or press Choose an image (PNG, JPEG or TIFF).',
+      'Drop an SEM or TEM image on the box, or press Choose an image (DM3, DM4, TIFF, PNG or JPEG).',
       'No image at hand? Press Try with example data.',
       'Then press Next.',
     ],
