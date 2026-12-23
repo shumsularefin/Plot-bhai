@@ -5,7 +5,6 @@ import { SessionSection } from '../../ui/SessionSection';
 import type { StepContext } from '../../ui/wizard/types';
 import { newId } from '../particles/data';
 import { decodeImage } from '../particles/decode';
-import { ImageViewer } from '../particles/ImageViewer';
 import { pixelAspect, pixelNm, pixelPerNm } from '../../core/microscopy/pixelSize';
 import { pixelSizeFromFile } from './analysis';
 import { FORMAT_NAMES, IMAGE_ACCEPT, imageInfo, sha256Hex } from '../particles/imageFile';
@@ -13,6 +12,7 @@ import { cacheImage, clearImageCache } from '../particles/useImage';
 import { initialSaedData, type SaedData } from './data';
 import { EXAMPLE_DESCRIPTION, EXAMPLE_PER_PIXEL, makeExampleImage } from './example';
 import { ImageGate, useSaedImage } from './ImageGate';
+import { PatternViewer } from './PatternViewer';
 import { SAED_SESSION_HINT, saedSession } from './session';
 import { saedImages } from './store';
 
@@ -191,7 +191,13 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
                     <strong>Check:</strong> {n}
                   </p>
                 ))}
-                <ImageViewer image={image} tool="pan" label="Preview of the loaded pattern" />
+                <PatternViewer
+                  data={data}
+                  update={update}
+                  image={image}
+                  tool="pan"
+                  label="Preview of the loaded pattern"
+                />
               </>
             )}
           </ImageGate>

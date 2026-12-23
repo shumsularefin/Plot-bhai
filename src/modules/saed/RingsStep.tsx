@@ -2,9 +2,10 @@ import { useState } from 'preact/hooks';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
-import { ImageViewer } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
-import { useRings, type Ring } from './analysis';
+import { roundRadius } from '../../core/saed/ellipse';
+import { distortionPatch, useRings, type Ring } from './analysis';
+import { DistortionSection } from './DistortionSection';
 import {
   addRingPatch,
   moveRingPatch,
@@ -15,6 +16,7 @@ import {
 import { DEFAULT_PROFILE, haloWindowOf, innerRadiusOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PatternViewer } from './PatternViewer';
 import { SaedPlot } from './SaedPlot';
 
 /** Wizard step 3: radial profile and its rings. */
@@ -139,16 +141,19 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
         {RING_TOOLS.find((t) => t.tool === ringTool)?.hint}
       </p>
 
-      <ImageViewer
+      <PatternViewer
+        data={data}
+        update={update}
         image={image}
         tool="select"
-        onPick={(p) => clickAt(Math.hypot(p.x - centre.x, p.y - centre.y))}
+        onPick={(p) => clickAt(roundRadius(data.distortion, p.x - centre.x, p.y - centre.y))}
         label="Diffraction pattern with the rings found. Click a ring to select, add or remove it."
         overlay={(s, zoom) => (
           <RingOverlay
             s={s}
             zoom={zoom}
             centre={centre}
+            distortion={data.distortion}
             rings={rings.map((r) => ({
               radius: r.radius,
               kind: 'measured' as const,
@@ -254,6 +259,8 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
           )}
         </div>
       </section>
+
+      {profile && <DistortionSection data={data} update={update} image={image} />}
 
       {!profile ? (
         <p class="message is-warning">
@@ -406,7 +413,7 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
                 }
               >
                 <option value="mean">Mean (less noise)</option>
-                <option value="median">Median (ignores spots and the beam stop)</option>
+                <option value="median">Median (ignores spots)</option>
               </select>
             </label>
             <NumberInput
@@ -482,6 +489,14 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
             <label class="check">
               <input
                 type="checkbox"
+                checked={settings.maskBeamStop ?? true}
+                onChange={(e) => setProfile({ maskBeamStop: e.currentTarget.checked })}
+              />{' '}
+              Leave out the beam stop
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
                 checked={withBackground}
                 onChange={(e) => setWithBackground(e.currentTarget.checked)}
               />{' '}
@@ -491,7 +506,13 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
           <button
             type="button"
             class="btn btn-quiet"
-            onClick={() => update({ profile: DEFAULT_PROFILE, ...resetRingsPatch })}
+            onClick={() =>
+              update({
+                profile: DEFAULT_PROFILE,
+                ...resetRingsPatch,
+                ...distortionPatch(image, data, null),
+              })
+            }
           >
             Reset all settings and ring edits
           </button>

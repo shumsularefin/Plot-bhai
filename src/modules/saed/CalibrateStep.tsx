@@ -5,7 +5,7 @@ import { distance, type Point } from '../../core/particles/geometry';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
-import { ImageViewer, type DrawTool, type Tool } from '../particles/ImageViewer';
+import type { DrawTool, Tool } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
 import { findScaleBar } from '../../core/saed/filters';
 import {
@@ -18,6 +18,7 @@ import {
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PatternViewer } from './PatternViewer';
 
 type Kind = SaedCalibration['kind'];
 
@@ -269,7 +270,9 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
         </>
       )}
 
-      <ImageViewer
+      <PatternViewer
+        data={data}
+        update={update}
         image={image}
         tool={cal.kind === 'scale-bar' ? tool : 'pan'}
         scale={cal.kind === 'scale-bar' ? data.scaleBar : null}
@@ -282,6 +285,7 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
             s={s}
             zoom={zoom}
             centre={data.centre}
+            distortion={data.distortion}
             rings={rings.map((r) => ({
               radius: r.radius,
               kind: 'measured' as const,

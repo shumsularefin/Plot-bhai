@@ -4,12 +4,13 @@ import type { Point } from '../../core/particles/geometry';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
-import { ImageViewer, type Tool } from '../particles/ImageViewer';
+import type { Tool } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
 import { grayImageOf, useRings, workScaleOf } from './analysis';
 import { innerRadiusOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PatternViewer } from './PatternViewer';
 
 type Mode = 'pan' | 'centre' | 'points';
 
@@ -110,7 +111,9 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
       <p class="field-hint" role="status">
         {hint}
       </p>
-      <ImageViewer
+      <PatternViewer
+        data={data}
+        update={update}
         image={image}
         tool={tool}
         onPick={pick}
@@ -120,6 +123,7 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
             s={s}
             zoom={zoom}
             centre={centre}
+            distortion={data.distortion}
             points={data.ringPoints}
             rings={rings.map((r) => ({ radius: r.radius, kind: 'measured' as const }))}
             circle={fit}
@@ -139,6 +143,11 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
               a beam stop. Check it: the blue circles of the rings found should lie on the rings of
               the pattern all the way round. If they do not, click the centre, or click points on
               one ring and fit a circle through them.
+            </p>
+            <p>
+              If the circles run inside the ring on two opposite sides and outside it in between,
+              the centre is right and the pattern is stretched. The next step measures that as
+              elliptical distortion.
             </p>
           </HelpTip>
         </h3>

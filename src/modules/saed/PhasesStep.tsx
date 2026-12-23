@@ -6,7 +6,6 @@ import type { ReferencePhase } from '../../core/xrd/reference/types';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
-import { ImageViewer } from '../particles/ImageViewer';
 import { CifLoader } from '../xrd/MaterialStep';
 import { NumberInput } from '../xrd/NumberInput';
 import { PhaseSearch } from '../xrd/PhaseSearch';
@@ -20,6 +19,7 @@ import {
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PatternViewer } from './PatternViewer';
 import { SaedPlot } from './SaedPlot';
 
 /** Wizard step 5: compare the rings with candidate phases. */
@@ -207,7 +207,9 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
         exportName={`${data.image?.name ?? 'saed'}-phases`}
       />
 
-      <ImageViewer
+      <PatternViewer
+        data={data}
+        update={update}
         image={image}
         tool="pan"
         label="Pattern with the rings of the shown phases"
@@ -216,6 +218,7 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
             s={s}
             zoom={zoom}
             centre={data.centre}
+            distortion={data.distortion}
             rings={[
               ...rings.map((r) => ({ radius: r.radius, kind: 'measured' as const })),
               ...phaseRings,

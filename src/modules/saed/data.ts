@@ -1,4 +1,5 @@
 import type { SaedCalibration } from '../../core/saed/calibration';
+import type { Distortion } from '../../core/saed/ellipse';
 import { DEFAULT_TOLERANCE_PERCENT } from '../../core/saed/phases';
 import type { RadialStatistic } from '../../core/saed/radial';
 import { DEFAULT_RING_SEARCH } from '../../core/saed/rings';
@@ -8,6 +9,7 @@ import { DEFAULT_EXPORT_SETTINGS } from '../../ui/plot/export';
 import type { PlotSettings } from '../../ui/plot/PlotPanel';
 import type { WizardState } from '../../ui/wizard/types';
 import type { ImageInfo } from '../particles/data';
+import type { ImageDisplay } from '../particles/display';
 
 export type { ImageInfo };
 
@@ -42,6 +44,8 @@ export interface ProfileSettings {
   haloWindow?: number | null;
   /** Leave burned-in scale bars and labels out of the profile (default true). */
   maskAnnotations?: boolean;
+  /** Leave the beam stop out of the profile (default true). */
+  maskBeamStop?: boolean;
 }
 
 export const DEFAULT_PROFILE: ProfileSettings = {
@@ -54,6 +58,7 @@ export const DEFAULT_PROFILE: ProfileSettings = {
   removeHalo: true,
   haloWindow: null,
   maskAnnotations: true,
+  maskBeamStop: true,
 };
 
 export interface SaedData {
@@ -68,6 +73,13 @@ export interface SaedData {
   removedRings: number[];
   /** Rings placed or moved by hand at an exact radius (not snapped to a peak), original pixels. */
   exactRings?: number[];
+  /**
+   * Elliptical distortion that is corrected, as measured when the correction was switched on. Null
+   * or absent: rings are taken as circles.
+   */
+  distortion?: (Distortion & { ratioError: number; azimuthError: number }) | null;
+  /** How bright the pattern is drawn on screen; it changes nothing else (default normal). */
+  display?: ImageDisplay;
   calibration: SaedCalibration;
   /** The scale bar drawn on the image (original pixels), for the scale-bar calibration. */
   scaleBar: { p1: Point; p2: Point } | null;
@@ -92,6 +104,7 @@ export const initialSaedData: SaedData = {
   addedRings: [],
   removedRings: [],
   exactRings: [],
+  distortion: null,
   calibration: { kind: 'none' },
   scaleBar: null,
   phases: [],

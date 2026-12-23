@@ -13,9 +13,19 @@ import {
 } from '../../core/saed/phases';
 import { removeHotPixels } from '../../core/microscopy/levels';
 import { pixelPerNm } from '../../core/microscopy/pixelSize';
-import { findAnnotations, maskOutside, whiteTopHat } from '../../core/saed/filters';
-import { radialProfile } from '../../core/saed/radial';
-import { findRings, measureRing, profileBackground } from '../../core/saed/rings';
+import {
+  measureDistortion,
+  type Distortion,
+  type DistortionOutcome,
+} from '../../core/saed/ellipse';
+import {
+  preparePattern,
+  ringProfile,
+  type PreparedPattern,
+  type PrepareOptions,
+  type RingProfile,
+} from '../../core/saed/prepare';
+import { findRings, measureRing } from '../../core/saed/rings';
 import { distance } from '../../core/particles/geometry';
 import { cellVolume } from '../../core/xrd/rietveld/cell';
 import type { FormFactors } from '../../core/xrd/reference/powder';
@@ -27,49 +37,34 @@ import { haloWindowOf, innerRadiusOf, type SaedData } from './data';
 export const FACTORS = (scattering as unknown as { factors: FormFactors }).factors;
 
 const grays = new WeakMap<DecodedImage, GrayImage>();
-const topHats = new WeakMap<GrayImage, Map<number, Float32Array>>();
-const masks = new WeakMap<GrayImage, Map<string, Uint8Array | undefined>>();
+const prepared = new WeakMap<GrayImage, Map<string, PreparedPattern>>();
 
-/** The white top-hat of the working copy for a window (pixels), computed once per window. */
-function topHatOf(gray: GrayImage, window: number): Float32Array {
-  const size = Math.max(3, Math.round(window) | 1);
-  let byWindow = topHats.get(gray);
-  if (!byWindow) {
-    byWindow = new Map();
-    topHats.set(gray, byWindow);
-  }
-  let out = byWindow.get(size);
-  if (!out) {
-    out = whiteTopHat(gray.data, gray.width, gray.height, size);
-    byWindow.clear();
-    byWindow.set(size, out);
-  }
-  return out;
-}
-
-/** Pixels outside burned-in annotations (undefined when there are none). */
-function annotationMaskOf(
+/** The pattern ready for averaging, kept for the last few settings (each takes a moment to make). */
+function preparedOf(
   gray: GrayImage,
   centre: { x: number; y: number },
-  minSize: number,
-  keepRadius: number,
-): Uint8Array | undefined {
-  const key = `${centre.x.toFixed(1)},${centre.y.toFixed(1)},${minSize.toFixed(0)},${keepRadius.toFixed(0)}`;
-  let byKey = masks.get(gray);
+  data: Pick<SaedData, 'profile' | 'image'>,
+  k: number,
+): PreparedPattern {
+  const options: PrepareOptions = {
+    haloWindow: (data.profile.removeHalo ?? true) ? Math.max(3, haloWindowOf(data) * k) : null,
+    annotations: data.profile.maskAnnotations ?? true,
+    beamStop: data.profile.maskBeamStop ?? true,
+    innerRadius: innerRadiusOf(data) * k,
+  };
+  const key = JSON.stringify([centre.x.toFixed(1), centre.y.toFixed(1), options]);
+  let byKey = prepared.get(gray);
   if (!byKey) {
     byKey = new Map();
-    masks.set(gray, byKey);
+    prepared.set(gray, byKey);
   }
-  if (!byKey.has(key)) {
-    const boxes = findAnnotations(gray.data, gray.width, gray.height, centre, {
-      minSize,
-      keepRadius,
-      ...(gray.white !== undefined && { white: gray.white }),
-    });
-    byKey.clear();
-    byKey.set(key, boxes.length > 0 ? maskOutside(boxes, gray.width, gray.height) : undefined);
+  let out = byKey.get(key);
+  if (!out) {
+    out = preparePattern(gray, centre, options);
+    if (byKey.size >= 3) byKey.delete(byKey.keys().next().value as string);
+    byKey.set(key, out);
   }
-  return byKey.get(key);
+  return out;
 }
 
 /**
@@ -96,14 +91,8 @@ export function workScaleOf(image: DecodedImage, gray: GrayImage): number {
   return gray.width / image.width;
 }
 
-export interface Profile {
-  /** Radius, original pixels. */
-  r: Float64Array;
-  value: Float64Array;
-  background: Float64Array;
-  /** value − background. */
-  net: Float64Array;
-}
+/** A radial profile and its background, with the radius in original pixels. */
+export type Profile = RingProfile;
 
 export interface Ring {
   /** Number shown to the user, from 1 at the centre outwards. */
@@ -117,46 +106,110 @@ export interface Ring {
   source: 'auto' | 'added' | 'exact';
 }
 
-/** The radial profile about the centre, in original pixels. */
-export function computeProfile(
-  image: DecodedImage,
-  data: Pick<SaedData, 'centre' | 'profile' | 'image'>,
-): Profile | null {
+type ProfileInput = Pick<SaedData, 'centre' | 'profile' | 'image'> & {
+  distortion?: Distortion | null;
+};
+
+/** The pattern ready for averaging, with its centre in working pixels and their scale. */
+function patternOf(image: DecodedImage, data: ProfileInput) {
   if (!data.centre) return null;
   const gray = grayImageOf(image);
   const k = workScaleOf(image, gray);
   const centre = { x: data.centre.x * k, y: data.centre.y * k };
-  const inner = innerRadiusOf(data);
-  const source =
-    (data.profile.removeHalo ?? true)
-      ? { ...gray, data: topHatOf(gray, Math.max(3, haloWindowOf(data) * k)) }
-      : gray;
-  const mask =
-    (data.profile.maskAnnotations ?? true)
-      ? annotationMaskOf(
-          gray,
-          centre,
-          Math.max(12, 0.015 * Math.min(gray.width, gray.height)),
-          inner * k,
-        )
-      : undefined;
-  const p = radialProfile(source, centre, {
+  return { k, centre, pattern: preparedOf(gray, centre, data, k) };
+}
+
+/** True when a beam stop was found in the pattern and is left out of the profile. */
+export function beamStopLeftOut(image: DecodedImage, data: ProfileInput): boolean {
+  return patternOf(image, data)?.pattern.beamStop ?? false;
+}
+
+/** The radial profile about the centre, in original pixels. */
+export function computeProfile(image: DecodedImage, data: ProfileInput): Profile | null {
+  const ready = patternOf(image, data);
+  if (!ready) return null;
+  const { k, centre, pattern } = ready;
+  const p = ringProfile(pattern, centre, {
     binWidth: Math.max(0.5, data.profile.binWidth * k),
     statistic: data.profile.statistic,
-    minCoverage: 0.5,
-    ...(mask && { mask }),
+    backgroundWidth: data.profile.backgroundWidth * k,
+    distortion: data.distortion ?? null,
   });
-  // The direct beam inside the inner radius is left out: its steep fall is not background the
-  // SNIP filter can follow, and it would dwarf the rings on the plot.
-  let start = 0;
-  while (start < p.r.length && (p.r[start] as number) / k < inner) start++;
-  const r = p.r.slice(start).map((v) => v / k);
-  const value = p.value.slice(start);
-  if (r.length < 5) return null;
-  const step = (r[1] as number) - (r[0] as number);
-  const background = profileBackground(value, data.profile.backgroundWidth / step);
-  const net = value.map((v, i) => v - (background[i] as number));
-  return { r, value, background, net };
+  return p && { ...p, r: p.r.map((v) => v / k) };
+}
+
+/**
+ * The elliptical distortion measured on the rings, starting from the correction already applied,
+ * if any. Rings run together by a strong distortion come apart once a first estimate is undone,
+ * so the measurement is repeated on the rings found then.
+ */
+export function measureRingDistortion(image: DecodedImage, data: SaedData): DistortionOutcome {
+  const ready = patternOf(image, data);
+  if (!ready) return { ok: false, reason: 'no-rings' };
+  const { k, centre, pattern } = ready;
+  const measure = (start: Distortion | null) => {
+    const rings = ringsOf(data, computeProfile(image, { ...data, distortion: start }));
+    return measureDistortion(
+      pattern.image,
+      centre,
+      rings.map((ring) => ({
+        radius: ring.radius * k,
+        fwhm: ring.fwhm === null ? null : ring.fwhm * k,
+      })),
+      { ...(pattern.mask && { mask: pattern.mask }), start },
+    );
+  };
+  const first = measure(data.distortion ?? null);
+  if (!first.ok) return first;
+  const again = first.significant ? measure({ ratio: first.ratio, azimuth: first.azimuth }) : first;
+  const best = again.ok ? again : first;
+  return {
+    ...best,
+    // Judged against what is applied, not against the first estimate.
+    significant: first.significant,
+    shift: { x: best.shift.x / k, y: best.shift.y / k },
+    shiftError: best.shiftError / k,
+  };
+}
+
+/**
+ * The state with a distortion corrected (or with the correction off). A calibration on a ring keeps
+ * its ring: the radius is read again, as the correction moves it a little.
+ */
+export function distortionPatch(
+  image: DecodedImage,
+  data: SaedData,
+  distortion: NonNullable<SaedData['distortion']> | null,
+): Partial<SaedData> {
+  const cal = data.calibration;
+  if (cal.kind !== 'ring' || cal.radiusPx === null) return { distortion };
+  const { radiusPx } = cal;
+  const closest = (rings: readonly Ring[], within: number) =>
+    rings
+      .filter((ring) => Math.abs(ring.radius - radiusPx) <= within)
+      .sort((a, b) => Math.abs(a.radius - radiusPx) - Math.abs(b.radius - radiusPx))[0];
+  const now = closest(ringsOf(data, computeProfile(image, data)), 0.01);
+  const next = { ...data, distortion };
+  const then = now && closest(ringsOf(next, computeProfile(image, next)), 0.02 * radiusPx);
+  return then ? { distortion, calibration: { ...cal, radiusPx: then.radius } } : { distortion };
+}
+
+/** Median FWHM (original pixels) of the rings that both lists have, before and after. */
+export function widthsBeforeAfter(
+  before: readonly Ring[],
+  after: readonly Ring[],
+): { before: number; after: number; rings: number } | null {
+  const pairs = after.flatMap((a) => {
+    const b = before.find((o) => Math.abs(o.radius / a.radius - 1) < 0.01);
+    return a.fwhm !== null && b && b.fwhm !== null ? [[b.fwhm, a.fwhm] as const] : [];
+  });
+  if (pairs.length === 0) return null;
+  const median = (v: number[]) => v.sort((p, q) => p - q)[v.length >> 1] as number;
+  return {
+    before: median(pairs.map((p) => p[0])),
+    after: median(pairs.map((p) => p[1])),
+    rings: pairs.length,
+  };
 }
 
 /** Same ring when the radii differ by less than this (original pixels) or two bins. */
@@ -171,6 +224,7 @@ export function ringsOf(data: SaedData, profile: Profile | null): Ring[] {
     prominencePercent: data.profile.prominencePercent,
     minSnr: data.profile.minSnr,
     rMin: innerRadiusOf(data),
+    recorded: profile.netRecorded,
   }).filter((ring) => !data.removedRings.some((x) => sameRing(x, ring.radius, step)));
   const list: Omit<Ring, 'n'>[] = auto.map((ring) => ({ ...ring, source: 'auto' as const }));
   for (const radius of data.addedRings) {
@@ -301,10 +355,10 @@ export function candidateCalibration(
 
 /** Profile, rings and calibration of the current state, recomputed only when their inputs change. */
 export function useRings(image: DecodedImage, data: SaedData) {
-  const { centre, profile: settings, image: info } = data;
+  const { centre, profile: settings, image: info, distortion = null } = data;
   const profile = useMemo(
-    () => computeProfile(image, { centre, profile: settings, image: info }),
-    [image, centre, settings, info],
+    () => computeProfile(image, { centre, profile: settings, image: info, distortion }),
+    [image, centre, settings, info, distortion],
   );
   const rings = useMemo(
     () => ringsOf(data, profile),

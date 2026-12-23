@@ -8,9 +8,13 @@
  * single-crystal spots or a dead area of the detector; the mean has less noise on a clean pattern.
  * This is the same reduction as ImageJ's Radial Profile plugin and pyFAI's integrate1d with
  * "no splitting" of pixels. An annulus of radius r and width w holds about 2π r w pixels.
+ *
+ * With an elliptical distortion given, distances are taken after the map that makes the rings
+ * round again (see ellipse.ts), which keeps areas, so the same holds.
  */
 
 import type { CentrePoint, GrayImage } from './centre';
+import { roundingMap, type Distortion } from './ellipse';
 
 export type RadialStatistic = 'mean' | 'median';
 
@@ -25,11 +29,15 @@ export interface RadialOptions {
   /**
    * The profile ends at the first bin, beyond the inscribed circle, whose pixels cover less than
    * this fraction of the full annulus (2π r w): towards the corners of the image a ring is only
-   * a short arc, too noisy to measure (default 0, the whole image).
+   * a short arc, too noisy to measure (default 0, the whole image). Pixels left out by `mask`
+   * count as covered: a beam stop hides much of the smallest circles, but the profile goes on
+   * beyond it.
    */
   minCoverage?: number;
   /** 1 for pixels to use, 0 for pixels to leave out (for example annotations); default all. */
   mask?: Uint8Array;
+  /** Elliptical distortion of the pattern to undo; default none. */
+  distortion?: Distortion | null;
 }
 
 export interface RadialProfile {
@@ -47,15 +55,19 @@ export function radialProfile(
 ): RadialProfile {
   const { width, height, data } = img;
   const w = options.binWidth;
+  const { xx, xy, yy } = roundingMap(options.distortion);
+  const radius = (dx: number, dy: number) =>
+    Math.sqrt((xx * dx + xy * dy) ** 2 + (xy * dx + yy * dy) ** 2);
   const corners = [
     [0, 0],
     [width, 0],
     [0, height],
     [width, height],
-  ].map(([x, y]) => Math.hypot((x as number) - centre.x, (y as number) - centre.y));
+  ].map(([x, y]) => radius((x as number) - centre.x, (y as number) - centre.y));
   const rMax = options.rMax ?? Math.max(...corners);
   const bins = Math.max(1, Math.ceil(rMax / w));
   const count = new Int32Array(bins);
+  const inside = new Int32Array(bins);
   const median = options.statistic === 'median';
   const mask = options.mask;
   // Grey levels 0…255 (all the images here) are counted per bin, which gives the exact median.
@@ -76,9 +88,11 @@ export function radialProfile(
   for (let y = 0; y < height; y++) {
     const dy = y + 0.5 - centre.y;
     for (let x = 0; x < width; x++) {
-      const r = Math.hypot(x + 0.5 - centre.x, dy);
-      if (r >= rMax || (mask && !mask[y * width + x])) continue;
+      const r = radius(x + 0.5 - centre.x, dy);
+      if (r >= rMax) continue;
       const k = Math.floor(r / w);
+      inside[k] = (inside[k] as number) + 1;
+      if (mask && !mask[y * width + x]) continue;
       const v = data[y * width + x] as number;
       count[k] = (count[k] as number) + 1;
       if (histograms) histograms[k * 256 + v] = (histograms[k * 256 + v] as number) + 1;
@@ -93,7 +107,12 @@ export function radialProfile(
   const minCoverage = options.minCoverage ?? 0;
   for (let k = 0; k < bins; k++) {
     const n = count[k] as number;
-    if (minCoverage > 0 && k > 0 && n < minCoverage * 2 * Math.PI * (k + 0.5) * w * w) break;
+    if (
+      minCoverage > 0 &&
+      k > 0 &&
+      (inside[k] as number) < minCoverage * 2 * Math.PI * (k + 0.5) * w * w
+    )
+      break;
     if (n < minCount) continue;
     let value: number;
     if (histograms) {
@@ -124,4 +143,41 @@ export function radialProfile(
     value: Float64Array.from(values),
     count: Int32Array.from(counts),
   };
+}
+
+/**
+ * Radius (pixels) inside which the direct beam is clipped: the first circle from the centre
+ * outwards with less than 2 % of its usable pixels at or above the clipping level `white`. Grey
+ * levels inside it are not a measurement, and a clipped top that ends in a steep fall looks like a
+ * peak once a smooth background is subtracted, so a profile starts outside it.
+ */
+export function clippedRadius(
+  img: GrayImage,
+  centre: CentrePoint,
+  mask?: Uint8Array,
+  white = img.white ?? 250,
+): number {
+  const { width, height, data } = img;
+  const n = Math.ceil(Math.min(width, height) / 2);
+  const all = new Int32Array(n);
+  const clipped = new Int32Array(n);
+  const [y0, y1] = [Math.max(0, Math.floor(centre.y - n)), Math.min(height, centre.y + n)];
+  const [x0, x1] = [Math.max(0, Math.floor(centre.x - n)), Math.min(width, centre.x + n)];
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const i = y * width + x;
+      const r = Math.floor(Math.sqrt((x + 0.5 - centre.x) ** 2 + (y + 0.5 - centre.y) ** 2));
+      if (r >= n || (mask && !mask[i])) continue;
+      all[r] = (all[r] as number) + 1;
+      if ((data[i] as number) >= white) clipped[r] = (clipped[r] as number) + 1;
+    }
+  let r = 0;
+  let outer = 0;
+  // Circles hidden by the beam stop say nothing: the search goes on outside them.
+  for (; r < n; r++) {
+    if (all[r] === 0) continue;
+    if ((clipped[r] as number) < 0.02 * (all[r] as number)) break;
+    outer = r + 1;
+  }
+  return outer;
 }

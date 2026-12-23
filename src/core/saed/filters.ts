@@ -9,7 +9,11 @@
  * (P. Soille, Morphological Image Analysis, 2nd ed., Springer 2003, section 4.4). The opening
  * I ∘ B is an erosion (minimum over B) followed by a dilation (maximum over B), each computed as
  * two one-dimensional passes with the algorithm of M. van Herk, Pattern Recognit. Lett. 13
- * (1992) 517–521, in three comparisons per pixel whatever the window.
+ * (1992) 517–521, in three comparisons per pixel whatever the window. Pixels that are left out of
+ * the analysis (a beam stop, a label) are filled in first, so that their edges do not show in the
+ * pixels next to them. A pattern looks the same half a turn away (Friedel's law), so each takes the
+ * grey level of the pixel opposite the centre, or a quarter turn away when that is left out too,
+ * or of the nearest usable pixel further out when the whole circle is hidden.
  *
  * Annotations. Scale bars and their labels are burned into exported images in pure white. A
  * connected group of near-white pixels (grey level ≥ 250) larger than a diffraction spot, away
@@ -77,6 +81,44 @@ export function whiteTopHat(
   const out = new Float32Array(src.length);
   for (let i = 0; i < src.length; i++)
     out[i] = Math.max(0, (src[i] as number) - (opened[i] as number));
+  return out;
+}
+
+/**
+ * A copy with the pixels that are 0 in `mask` filled from the same circle about the centre: half a
+ * turn away, else a quarter turn either way, else from the nearest usable pixel further out in the
+ * same direction.
+ */
+export function fillFromCircle(
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+  centre: { x: number; y: number },
+  mask: Uint8Array,
+): Float32Array {
+  const out = Float32Array.from(data);
+  /** The usable pixel at an offset from the centre, or −1. */
+  const at = (dx: number, dy: number): number => {
+    const x = Math.floor(centre.x + dx);
+    const y = Math.floor(centre.y + dy);
+    const i = y * width + x;
+    return x >= 0 && y >= 0 && x < width && y < height && mask[i] ? i : -1;
+  };
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) {
+      if (mask[i]) continue;
+      const dx = x + 0.5 - centre.x;
+      const dy = y + 0.5 - centre.y;
+      let from = at(-dx, -dy);
+      if (from < 0) from = at(-dy, dx);
+      if (from < 0) from = at(dy, -dx);
+      const r = Math.sqrt(dx * dx + dy * dy);
+      for (let s = r + 1; from < 0 && s < width + height; s++) {
+        const k = r > 0 ? s / r : 0;
+        from = r > 0 ? at(k * dx, k * dy) : at(s, 0);
+      }
+      if (from >= 0) out[i] = data[from] as number;
+    }
   return out;
 }
 

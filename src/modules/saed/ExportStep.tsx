@@ -9,7 +9,10 @@ import { SOFTWARE } from '../../ui/software';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
+import { ringPoint } from '../../core/saed/ellipse';
+import { displaySource } from '../particles/display';
 import {
+  beamStopLeftOut,
   effectiveCalibration,
   pixelSizeFromFile,
   ringSpacings,
@@ -34,9 +37,13 @@ export function ExportStep(context: StepContext<SaedData>) {
   );
 }
 
-/** The pattern with the centre and the numbered rings drawn on it, as PNG (working copy size). */
+/**
+ * The pattern with the centre and the numbered rings drawn on it, as PNG (working copy size), in
+ * the brightness chosen for the screen.
+ */
 async function labelledImage(
   image: DecodedImage,
+  { distortion, display }: Pick<SaedData, 'distortion' | 'display'>,
   centre: { x: number; y: number },
   rings: readonly Ring[],
   labels: readonly string[],
@@ -49,13 +56,22 @@ async function labelledImage(
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('A canvas is not available in this browser.');
-  ctx.drawImage(image.source, 0, 0, width, height);
+  ctx.drawImage(displaySource(image, display ?? 'normal'), 0, 0, width, height);
   const unit = Math.max(1, Math.max(width, height) / 1000);
   ctx.font = `${Math.round(13 * unit)}px sans-serif`;
   ctx.textBaseline = 'bottom';
+  const stretch = Math.sqrt(distortion?.ratio ?? 1);
   rings.forEach((ring, i) => {
     ctx.beginPath();
-    ctx.arc(centre.x * k, centre.y * k, ring.radius * k, 0, 2 * Math.PI);
+    ctx.ellipse(
+      centre.x * k,
+      centre.y * k,
+      ring.radius * k * stretch,
+      (ring.radius * k) / stretch,
+      (-(distortion?.azimuth ?? 0) * Math.PI) / 180,
+      0,
+      2 * Math.PI,
+    );
     ctx.lineWidth = 3 * unit;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.stroke();
@@ -64,8 +80,9 @@ async function labelledImage(
     ctx.stroke();
     const { angle, left } = labelPlacement(i);
     ctx.textAlign = left ? 'right' : 'left';
-    const x = (centre.x + ring.radius * Math.cos(angle)) * k;
-    const y = (centre.y + ring.radius * Math.sin(angle)) * k;
+    const at = ringPoint(distortion, ring.radius, angle);
+    const x = (centre.x + at.x) * k;
+    const y = (centre.y + at.y) * k;
     ctx.lineWidth = 3 * unit;
     ctx.strokeStyle = '#000000';
     ctx.fillStyle = '#ffff00';
@@ -103,6 +120,8 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
       backgroundWidth: data.profile.backgroundWidth,
       haloWindow: (data.profile.removeHalo ?? true) ? haloWindowOf(data) : null,
       annotationsMasked: data.profile.maskAnnotations ?? true,
+      beamStopMasked: beamStopLeftOut(image, data),
+      distortion: data.distortion ?? null,
       calibration: effectiveCalibration(data),
       calibrationFromFile: pixelSizeFromFile(data),
       correction: data.calibrationCorrection ?? null,
@@ -129,15 +148,19 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         };
       }),
     });
-  }, [data, spacings, rings, shown]);
+  }, [data, image, spacings, rings, shown]);
 
   if (!data.centre || !profile)
     return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
 
+  const corrected = data.distortion
+    ? `; corrected for an elliptical distortion of ratio ${data.distortion.ratio.toFixed(5)}, long axis at ${data.distortion.azimuth.toFixed(2)} degrees anticlockwise from horizontal`
+    : '';
+
   const downloadRings = () =>
     downloadCsv(
       `${name}-rings`,
-      `SAED rings of ${data.image?.name ?? 'the pattern'}; radius in pixels of the original image${scale ? '' : '; not calibrated'}`,
+      `SAED rings of ${data.image?.name ?? 'the pattern'}; radius in pixels of the original image${scale ? '' : '; not calibrated'}${corrected}`,
       rings.map((ring, i) => ({ ring, d: spacings?.[i] ?? null, i })),
       [
         { header: 'ring', value: (r) => r.ring.n },
@@ -163,7 +186,7 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
   const downloadProfile = () =>
     downloadCsv(
       `${name}-radial-profile`,
-      `Radial profile of ${data.image?.name ?? 'the pattern'} about (${data.centre?.x.toFixed(2)}, ${data.centre?.y.toFixed(2)}) px; ${data.profile.statistic} grey level`,
+      `Radial profile of ${data.image?.name ?? 'the pattern'} about (${data.centre?.x.toFixed(2)}, ${data.centre?.y.toFixed(2)}) px; ${data.profile.statistic} grey level${corrected}`,
       Array.from(profile.r, (_, i) => i),
       [
         { header: 'radius_px', value: (i) => (profile.r[i] as number).toFixed(3) },
@@ -187,7 +210,10 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
     );
     const centre = data.centre;
     if (!centre) return;
-    downloadBlob(await labelledImage(image, centre, rings, labels), `${fileStem(name)}-rings.png`);
+    downloadBlob(
+      await labelledImage(image, data, centre, rings, labels),
+      `${fileStem(name)}-rings.png`,
+    );
   };
 
   const copy = async () => {
@@ -228,6 +254,12 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
             Pattern with the rings (PNG)
           </button>
         </div>
+        {data.display !== undefined && data.display !== 'normal' && (
+          <p class="field-hint">
+            The picture is drawn as on screen ({data.display}), so its grey levels are not
+            proportional to the intensity.
+          </p>
+        )}
       </section>
 
       <section class="material-section" aria-labelledby="saed-methods">

@@ -9,6 +9,14 @@
  * Radius: the vertex of a Gaussian fitted to the points of the background-subtracted peak above
  * half its height (see measureRing), which is not tied to the bin grid; FWHM by linear
  * interpolation of the half-height crossings.
+ *
+ * The start of the profile. SNIP leaves the first point of a profile as it is and can only clip
+ * the points after it as far as the profile reaches on both sides, so any rounded or flat top at
+ * the start, such as the foot of the direct beam, is left standing as a hump that rises from zero
+ * at the first point. A ring is symmetric about its radius: its inner side is as wide as its
+ * outer side. So a peak counts as a ring only when the profile reaches inwards from it by at least
+ * 2.5 times the half width of its outer side (3 σ of a Gaussian ring, where it has fallen to 1 %).
+ * Otherwise its rise is cut off, and it cannot be told from such a hump.
  */
 
 import { detectPeaks } from '../xrd/peaks/detect';
@@ -35,9 +43,14 @@ export interface RingSearchOptions {
   minSnr: number;
   /** Rings closer than this radius (profile units) are ignored, for example the direct beam. */
   rMin: number;
+  /**
+   * The profile without the halo filter, at the same radii (see prepare.ts). A ring must stand
+   * there with at least 30 % of its height.
+   */
+  recorded?: Float64Array | undefined;
 }
 
-export const DEFAULT_RING_SEARCH: Omit<RingSearchOptions, 'rMin'> = {
+export const DEFAULT_RING_SEARCH: Pick<RingSearchOptions, 'prominencePercent' | 'minSnr'> = {
   prominencePercent: 2,
   minSnr: 4,
 };
@@ -102,14 +115,16 @@ export function measureRing(
   const hi = (r[to] as number) - r0;
   const radius = r0 + Math.max(lo, Math.min(hi, vertex));
   const step = n > 1 ? ((r[n - 1] as number) - (r[0] as number)) / (n - 1) : 1;
+  /** Where the side falls to half; null when it turns up again, or the profile ends, before. */
   const cross = (inside: number, outside: number) => {
     const yi = y[inside] as number;
-    const yo = y[outside] as number;
+    const yo = y[outside];
+    if (yo === undefined || yo > half) return null;
     const t = yi === yo ? 0 : (yi - half) / (yi - yo);
     return (r[inside] as number) + t * ((r[outside] as number) - (r[inside] as number));
   };
-  const left = a > 0 ? cross(a, a - 1) : null;
-  const right = b < n - 1 ? cross(b, b + 1) : null;
+  const left = cross(a, a - 1);
+  const right = cross(b, b + 1);
   return {
     radius,
     height,
@@ -117,6 +132,23 @@ export function measureRing(
     area: sw * step,
     snr: Infinity,
   };
+}
+
+/**
+ * Distance from the top at index i outwards to where the peak has fallen to half, passing over
+ * noise, or to its lowest point when a higher peak comes first.
+ */
+function outerHalfWidth(r: Float64Array, y: Float64Array, i: number): number {
+  const top = y[i] as number;
+  let lowest = i;
+  for (let k = i + 1; k < y.length; k++) {
+    const v = y[k] as number;
+    if (v > top) break;
+    if (v < (y[lowest] as number)) lowest = k;
+    if (v <= top / 2) break;
+  }
+  // No ring is counted as narrower than two points in all (see minWidthSteps below).
+  return Math.max((r[lowest] as number) - (r[i] as number), (r[1] as number) - (r[0] as number));
 }
 
 /** Rings found automatically in a background-subtracted profile, from the centre outwards. */
@@ -136,9 +168,16 @@ export function findRings(
     minWidthSteps: 2,
   });
   const rings: RingPeak[] = [];
+  const recorded = options.recorded?.subarray(start);
+  /** Mean of the three points about index i, which halves the noise of one. */
+  const around = (v: Float64Array, i: number) =>
+    ((v[i - 1] ?? 0) + (v[i] ?? 0) + (v[i + 1] ?? 0)) / 3;
   for (const p of peaks) {
+    if (recorded && around(recorded, p.index) < 0.3 * around(yy, p.index)) continue;
     const ring = measureRing(rr, yy, p.index);
-    if (ring) rings.push({ ...ring, snr: p.snr });
+    // See "The start of the profile" above.
+    const inner = (rr[p.index] as number) - (rr[0] as number);
+    if (ring && inner >= 2.5 * outerHalfWidth(rr, yy, p.index)) rings.push({ ...ring, snr: p.snr });
   }
   return rings;
 }

@@ -103,3 +103,13 @@
 .saed-ring.is-measured.is-strong {
   stroke: #ff9f1a;
 }
+
+.saed-viewer {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.saed-display .field-hint {
+  margin-left: var(--space-3);
+}
