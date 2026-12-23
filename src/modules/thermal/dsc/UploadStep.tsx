@@ -183,7 +183,8 @@ export function DscUploadStep({ data, update }: StepContext<DscData>) {
           Try with combined TGA-DSC example
         </button>
         <span class="field-hint">
-          Loads a synthetic simultaneous run with mass and heat flow in one file, for step 5.
+          Loads a synthetic simultaneous run with mass and heat flow in one file, for the
+          Interpretation step.
         </span>
       </div>
       <p class="upload-status" role="status">
@@ -410,7 +411,7 @@ export function DscUploadStep({ data, update }: StepContext<DscData>) {
               <p class="field-hint" role="status">
                 {file.mapping.mass !== null
                   ? 'The mass column of the file above is used.'
-                  : 'No mass curve yet. Step 5 needs one.'}
+                  : 'No mass curve yet. The Interpretation step needs one.'}
               </p>
               <button type="button" class="btn" onClick={() => tgaInput.current?.click()}>
                 Load a separate TGA file

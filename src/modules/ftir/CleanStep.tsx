@@ -19,6 +19,7 @@ import { curveOf, FtirPlot, type FtirCurve } from './FtirPlot';
 import { REFLECTANCE_TEXT } from './FtirSpectrumCard';
 import { QuantityChoice } from './QuantityChoice';
 import { shownQuantity } from './quantity';
+import { GoTo } from './GoTo';
 
 type View = 'after' | 'before' | 'both' | 'all';
 const VIEW_LABELS: Record<View, string> = {
@@ -46,7 +47,7 @@ const FINGERPRINT: readonly [number, number] = [1500, 400];
 const UNDO_LIMIT = 50;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Wizard step 2: how the spectra are shown, then optional, reversible processing. */
+/** Wizard step: how the spectra are shown, then optional, reversible processing. */
 export function CleanStep({ data, update }: StepContext<FtirData>) {
   const spectra = data.spectra;
   const [selectedId, setSelectedId] = useState(spectra[0]?.id);
@@ -106,7 +107,13 @@ export function CleanStep({ data, update }: StepContext<FtirData>) {
     return list;
   }, [view, spectrum, result, spectra, processed, settings.reflectance]);
 
-  if (!spectrum || !result) return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+  if (!spectrum || !result)
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   const remember = () => {
     history.current = [...history.current, data.processing].slice(-UNDO_LIMIT);

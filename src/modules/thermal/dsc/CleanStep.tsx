@@ -12,6 +12,7 @@ import { NumberInput } from '../../xrd/NumberInput';
 import { useDscCurve } from './analysis';
 import type { DscData } from './data';
 import { DscPlot, type DscLine } from './DscPlot';
+import { GoTo } from './GoTo';
 
 const UNDO_LIMIT = 50;
 
@@ -33,7 +34,13 @@ export function DscCleanStep({ data, update }: StepContext<DscData>) {
       .filter((x) => x.r.ok);
   }, [run, cleaned, overlay, data.setup, data.info, settings]);
 
-  if (!run) return <p>No run is loaded. Go back to Upload to add one.</p>;
+  if (!run)
+    return (
+      <div class="message">
+        <p>No run is loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   if (!cleaned?.ok) {
     return (
       <p class="message is-error" role="alert">
@@ -143,7 +150,7 @@ export function DscCleanStep({ data, update }: StepContext<DscData>) {
           Scan rate used:{' '}
           {curve.rateKPerMin === null
             ? 'unknown'
-            : `${formatNumber(curve.rateKPerMin, 2)} K/min (${curve.rateSource === 'entered' ? 'entered in step 1' : 'from the time column'})`}
+            : `${formatNumber(curve.rateKPerMin, 2)} K/min (${curve.rateSource === 'entered' ? 'entered in the Upload step' : 'from the time column'})`}
           .
         </p>
       </section>

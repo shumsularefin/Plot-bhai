@@ -16,13 +16,13 @@ import { downloadCsv } from '../xrd/csv';
 import { methodsText } from './methodsText';
 import { uvvisSession } from './session';
 import { gapText, powerBaselineText, RESULTS_NOTE, RESULT_COLUMNS } from './tables';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 4;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../ui/wizard/StepButton';
+import { uvvisSteps } from './steps';
 
 const eV = (value: number, digits = 3) => formatNumber(value, digits);
 
-/** Wizard step 5: results table, figures, methods text and the session file. */
+/** Wizard step: results table, figures, methods text and the session file. */
 export function ResultsStep({ data, update }: StepContext<UvvisData>) {
   const pending = useMemo(() => resultJobs(data), [data]);
   const jobs = useMemo(() => pending.map((r) => r.job), [pending]);
@@ -36,7 +36,12 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
   const [copied, setCopied] = useState<string | null>(null);
 
   if (data.spectra.length === 0) {
-    return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   }
   if (!rows) {
     return gaps.error ? (
@@ -74,8 +79,8 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
         </h3>
         <p class="message">
           <strong>Estimates:</strong> the band gaps depend on the transition type and fit region you
-          chose in step 4. Report them together. Cody and sigmoid values are cross-checks, shown
-          next to the Tauc value, not in its place.
+          chose in the Band gap step. Report them together. Cody and sigmoid values are
+          cross-checks, shown next to the Tauc value, not in its place.
         </p>
         <div
           class="table-scroll"
@@ -148,7 +153,7 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
                   `${r.spectrum.name} (${TRANSITIONS[r.choice.transition].label.toLowerCase()})`,
               )
               .join(', ')}{' '}
-            has no band gap fit. Go back to step 4 and choose a fit region.
+            has no band gap fit. Go back to the Band gap step and choose a fit region.
           </p>
         )}
         <div class="export-actions">
@@ -167,8 +172,8 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
           Absorption bands ({bands.length})
         </h3>
         <p class="field-hint">
-          The band tables of step 3 for every spectrum: position in nm and eV, value, prominence and
-          origin. λmax above is still the highest data point.
+          The band tables of the Bands step for every spectrum: position in nm and eV, value,
+          prominence and origin. λmax above is still the highest data point.
         </p>
         <div class="export-actions">
           <button
@@ -225,7 +230,7 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
         codec={uvvisSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(uvvisSteps, 'results')}
         stem={data.spectra[0]?.name ?? 'uvvis'}
       />
     </div>

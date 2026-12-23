@@ -11,6 +11,7 @@ import { NumberInput } from '../xrd/NumberInput';
 import { useCleaned, useStepsView } from './analysis';
 import { DEFAULT_STEP_SETTINGS, type StepSettings, type ThermalData } from './data';
 import { ThermalPlot } from './ThermalPlot';
+import { GoTo } from './GoTo';
 
 /** Closest allowed distance between the two limits of one step, °C. */
 const MIN_STEP_WIDTH = 1;
@@ -18,7 +19,7 @@ const MIN_STEP_WIDTH = 1;
 const num = (value: number | null, digits = 1) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step 3: DTG, mass loss steps with draggable limits, T5/T10/T50 and the residue. */
+/** Wizard step: DTG, mass loss steps with draggable limits, T5/T10/T50 and the residue. */
 export function StepsStep({ data, update }: StepContext<ThermalData>) {
   const { cleaned } = useCleaned(data);
   const view = useStepsView(data, cleaned);
@@ -43,12 +44,13 @@ export function StepsStep({ data, update }: StepContext<ThermalData>) {
 
   if (!curve || !view || !dtgScaled) {
     return (
-      <p class="message is-error" role="alert">
-        There is no cleaned TGA curve yet.{' '}
-        {cleaned && !cleaned.ok
-          ? cleaned.error
-          : 'Go back to Upload and load a run with a mass column.'}
-      </p>
+      <div class="message is-error" role="alert">
+        <p>
+          There is no cleaned TGA curve yet.{' '}
+          {cleaned && !cleaned.ok ? cleaned.error : 'It needs a run with a mass column.'}
+        </p>
+        <GoTo to={cleaned && !cleaned.ok ? 'clean' : 'upload'} />
+      </div>
     );
   }
 

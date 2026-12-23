@@ -10,7 +10,7 @@ import { cacheShot, clearShotCache, decodeShot, type ShotImage } from './prepare
 import { ShotGate } from './ShotGate';
 import { useTarget, type ExampleFigure } from './target';
 
-/** Wizard step 1: load the screenshot, straighten it and crop it to the plot. */
+/** Wizard step: load the screenshot, straighten it and crop it to the plot. */
 export function ImageStep({ data, update }: StepContext<ShotData>) {
   const target = useTarget();
   const [busy, setBusy] = useState<string | null>(null);
@@ -193,8 +193,8 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
                 <HelpTip term="straightening">
                   <p>
                     A photographed or skewed figure should be turned until its {target.axes.x} axis
-                    is level: the curve is read one pixel column at a time. The calibration in step
-                    2 says how far off the axis still is.
+                    is level: the curve is read one pixel column at a time. The calibration in the
+                    Axes step says how far off the axis still is.
                   </p>
                 </HelpTip>
               </span>

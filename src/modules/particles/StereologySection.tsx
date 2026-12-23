@@ -91,7 +91,8 @@ export function StereologySection({ data, update, particleNm, stem }: Props) {
       </h3>
       {!result ? (
         <p class="field-hint">
-          Detect particles in step 3 to get the area fraction and the line intercepts of this image.
+          Detect particles in the Detect step to get the area fraction and the line intercepts of
+          this image.
         </p>
       ) : (
         <>
@@ -150,7 +151,7 @@ export function StereologySection({ data, update, particleNm, stem }: Props) {
           </div>
           <p class="field-hint">
             {result.regions} regions in the analysis area, including those cut by its edge. The size
-            and shape filters of step 3 apply.
+            and shape filters of the Detect step apply.
           </p>
           {result.intercepts < MIN_INTERCEPTS && (
             <p class="message is-warning">
@@ -165,7 +166,9 @@ export function StereologySection({ data, update, particleNm, stem }: Props) {
             </p>
           )}
           {result.unit === 'px' && (
-            <p class="field-hint">Set the scale in step 2 to get lengths in nm and ASTM G.</p>
+            <p class="field-hint">
+              Set the scale in the Scale step to get lengths in nm and ASTM G.
+            </p>
           )}
           {result.astmG !== null && (
             <p class="field-hint">
@@ -187,7 +190,7 @@ export function StereologySection({ data, update, particleNm, stem }: Props) {
             </HelpTip>
           </h4>
           {!particleNm ? (
-            <p class="field-hint">Set the scale in step 2 to compare with XRD.</p>
+            <p class="field-hint">Set the scale in the Scale step to compare with XRD.</p>
           ) : (
             <>
               <div class="radiation-fields">

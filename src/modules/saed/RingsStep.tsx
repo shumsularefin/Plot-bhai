@@ -16,8 +16,9 @@ import { DEFAULT_PROFILE, haloWindowOf, innerRadiusOf, type SaedData } from './d
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
 import { SaedPlot } from './SaedPlot';
+import { GoTo } from './GoTo';
 
-/** Wizard step 3: radial profile and its rings. */
+/** Wizard step: radial profile and its rings. */
 export function RingsStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">
@@ -88,7 +89,13 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
   const setProfile = (patch: Partial<SaedData['profile']>) =>
     update({ profile: { ...settings, ...patch } });
 
-  if (!data.centre) return <p>The centre is not set yet. Go back to step 2 to find it.</p>;
+  if (!data.centre)
+    return (
+      <div class="message">
+        <p>The centre is not set yet.</p>
+        <GoTo to="centre" />
+      </div>
+    );
   const centre = data.centre;
 
   const selectedRing = selected === null ? null : nearestRing(rings, selected, 0.01);
@@ -258,7 +265,7 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
       {!profile ? (
         <p class="message is-warning">
           <strong>Check:</strong> there is no profile outside the inner radius. Lower "Ignore rings
-          inside" under More settings, or check the centre in step 2.
+          inside" under More settings, or check the centre in the Centre step.
         </p>
       ) : (
         <SaedPlot
@@ -286,8 +293,8 @@ function RingsView({ data, update, image }: StepContext<SaedData> & { image: Dec
         </h3>
         {rings.length === 0 ? (
           <p class="field-hint">
-            No rings found. Choose "More rings" above, check the centre in step 2, or add rings by
-            clicking them.
+            No rings found. Choose "More rings" above, check the centre in the Centre step, or add
+            rings by clicking them.
           </p>
         ) : (
           <div class="table-scroll">

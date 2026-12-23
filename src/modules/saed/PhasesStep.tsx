@@ -23,8 +23,9 @@ import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
 import { SaedPlot } from './SaedPlot';
 import { useSaveRings } from './summary';
+import { GoTo } from './GoTo';
 
-/** Wizard step 5: compare the rings with candidate phases. */
+/** Wizard step: compare the rings with candidate phases. */
 export function PhasesStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">
@@ -54,9 +55,19 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
   useSaveRings(data, profile, rings);
 
   if (!scale || !spacings)
-    return <p>The pattern is not calibrated yet. Go back to step 4 to calibrate it.</p>;
+    return (
+      <div class="message">
+        <p>The pattern is not calibrated yet, so the rings have no d-spacings to compare.</p>
+        <GoTo to="calibrate" />
+      </div>
+    );
   if (!profile)
-    return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
+    return (
+      <p>
+        No radial profile yet. Set the centre in the Centre step and check the rings in the Rings
+        step.
+      </p>
+    );
 
   const addPhases = (phases: ReferencePhase[]) => {
     const ids = new Set(phases.map((p) => p.id));

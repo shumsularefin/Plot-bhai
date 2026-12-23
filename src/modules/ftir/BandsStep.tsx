@@ -9,6 +9,7 @@ import { bandsFor, type BandSettings, type FtirData } from './data';
 import { DerivativeSection } from './DerivativeSection';
 import { SubtractSection } from './SubtractSection';
 import { useSelectedSpectrum } from './useSelected';
+import { GoTo } from './GoTo';
 
 /** What every section of the Bands step works on. */
 export interface BandContext extends StepContext<FtirData> {
@@ -23,7 +24,7 @@ export interface BandContext extends StepContext<FtirData> {
 }
 
 /**
- * Wizard step 4: spectrum subtraction, second derivative, band fitting and band areas of the
+ * Wizard step: spectrum subtraction, second derivative, band fitting and band areas of the
  * selected spectrum, all on the processed absorbance of step 2.
  */
 export function BandsStep(context: StepContext<FtirData>) {
@@ -34,7 +35,13 @@ export function BandsStep(context: StepContext<FtirData>) {
     [data.spectra, data.processing],
   );
   const processed = spectrum ? all[data.spectra.indexOf(spectrum)] : undefined;
-  if (!spectrum || !processed) return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+  if (!spectrum || !processed)
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   const settings = bandsFor(data, spectrum.id);
   const set: BandContext['set'] = (patch) =>
     update({
@@ -67,8 +74,8 @@ export function BandsStep(context: StepContext<FtirData>) {
         </div>
       )}
       <p class="field-hint">
-        Every section is optional and works on the absorbance after the processing of step 2. Use
-        only what your analysis needs, then press Next.
+        Every section is optional and works on the absorbance after the processing of the Clean
+        step. Use only what your analysis needs, then press Next.
       </p>
       <SubtractSection {...band} />
       <DerivativeSection {...band} />

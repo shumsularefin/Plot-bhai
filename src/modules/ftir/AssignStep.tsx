@@ -24,6 +24,7 @@ import { shownQuantity, valueIn, type FtirQuantity } from './quantity';
 import atmosphereBands from '../../../data/ftir/atmosphere.json';
 import groups from '../../../data/ftir/groups.json';
 import { useSelectedSpectrum } from './useSelected';
+import { GoTo } from './GoTo';
 
 const table = groups as GroupTable;
 
@@ -31,7 +32,7 @@ const table = groups as GroupTable;
 const sourceName = (key: string): string => table.sources[key]?.short ?? key;
 const atmosphere = atmosphereBands as AtmosphereTable;
 
-/** Wizard step 4: suggested assignments for each peak, which the user accepts, edits or removes. */
+/** Wizard step: suggested assignments for each peak, which the user accepts, edits or removes. */
 export function AssignStep({ data, update }: StepContext<FtirData>) {
   const { spectrum, select } = useSelectedSpectrum(data.spectra);
   const processed = useMemo(
@@ -84,7 +85,13 @@ export function AssignStep({ data, update }: StepContext<FtirData>) {
     [spectrum, result],
   );
 
-  if (!spectrum || !result) return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+  if (!spectrum || !result)
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   const setAssignments = (next: Assignment[]) =>
     update({ assignments: { ...data.assignments, [spectrum.id]: next } });
@@ -183,8 +190,8 @@ export function AssignStep({ data, update }: StepContext<FtirData>) {
 
       {rows.length === 0 ? (
         <p class="message is-warning">
-          <strong>Check:</strong> there are no peaks to assign. Go back to step 3 and lower the
-          minimum prominence.
+          <strong>Check:</strong> there are no peaks to assign. Go back to the Peaks step and lower
+          the minimum prominence.
         </p>
       ) : (
         <>

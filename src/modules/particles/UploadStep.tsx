@@ -18,7 +18,7 @@ import { cacheImage, clearImageCache, useImage } from './useImage';
 const sizeText = (bytes: number) =>
   bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
 
-/** Wizard step 1: load a micrograph by drag and drop, file picker, or the example image. */
+/** Wizard step: load a micrograph by drag and drop, file picker, or the example image. */
 export function UploadStep({ data, update }: StepContext<ParticleData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -176,8 +176,9 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
                 </dl>
                 {isScaleFromFile(data) && (
                   <p class="message">
-                    <strong>Scale set:</strong> the pixel size stored in the file is used, so step 2
-                    is already filled in. If the picture has a scale bar, check that the two agree.
+                    <strong>Scale set:</strong> the pixel size stored in the file is used, so the
+                    Scale step is already filled in. If the picture has a scale bar, check that the
+                    two agree.
                   </p>
                 )}
                 {image.workScale < 1 && (

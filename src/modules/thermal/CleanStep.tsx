@@ -8,11 +8,12 @@ import { mappingProblem, useCleaned } from './analysis';
 import type { ThermalData } from './data';
 import { ThermalPlot } from './ThermalPlot';
 import { loadTable, MappingForm } from './UploadStep';
+import { GoTo } from './GoTo';
 
 const UNDO_LIMIT = 50;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Wizard step 2: cut the heating ramp, optional blank subtraction, smoothing, normalisation. */
+/** Wizard step: cut the heating ramp, optional blank subtraction, smoothing, normalisation. */
 export function CleanStep({ data, update }: StepContext<ThermalData>) {
   const { run, blank, cleaned } = useCleaned(data);
   const settings = data.clean;
@@ -26,7 +27,13 @@ export function CleanStep({ data, update }: StepContext<ThermalData>) {
     [run, data.info],
   );
 
-  if (!run) return <p>No run is loaded. Go back to Upload to add one.</p>;
+  if (!run)
+    return (
+      <div class="message">
+        <p>No run is loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   const setSettings = (next: CleanSettings) => {
     history.current = [...history.current, settings].slice(-UNDO_LIMIT);

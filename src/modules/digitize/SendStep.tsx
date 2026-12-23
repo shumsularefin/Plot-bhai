@@ -6,7 +6,7 @@ import type { ShotImage } from './prepare';
 import { ShotGate } from './ShotGate';
 import { useTarget } from './target';
 
-/** Wizard step 4: name the curve and add it to the analysis tool. */
+/** Wizard step: name the curve and add it to the analysis tool. */
 export function SendStep({ data, update }: StepContext<ShotData>) {
   const { tool } = useTarget();
   return (
@@ -42,13 +42,13 @@ function Handoff({ data, image }: { data: ShotData; image: ShotImage }) {
   if ('problem' in outcome)
     return (
       <p class="message is-warning">
-        <strong>Check:</strong> the axes are not calibrated. {outcome.problem} (step 2)
+        <strong>Check:</strong> the axes are not calibrated. {outcome.problem} (the Axes step)
       </p>
     );
   if (!result?.curve)
     return (
       <p class="message is-warning">
-        <strong>Check:</strong> no curve has been digitized yet. Pick the curve in step 3.
+        <strong>Check:</strong> no curve has been digitized yet. Pick the curve in the Curve step.
       </p>
     );
   const x = (v: number) => `${v.toFixed(axes.xDigits)}${axes.xUnit}`;

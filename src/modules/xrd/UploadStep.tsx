@@ -18,7 +18,7 @@ interface ImportProblem {
   error: string;
 }
 
-/** Wizard step 1: load patterns by drag and drop, file picker, paste, or example data. */
+/** Wizard step: load patterns by drag and drop, file picker, paste, or example data. */
 export function UploadStep({ data, update }: StepContext<XrdData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problems, setProblems] = useState<ImportProblem[]>([]);
@@ -68,7 +68,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
   };
 
   // The example is zinc oxide: its structure (COD 1577381) is read like any CIF, the patterns
-  // are calculated from its lines, and the phase is added to the candidates for steps 3 to 5.
+  // are calculated from its lines, and the phase is added to the candidates for the Material, Phases and Rietveld steps.
   const loadExample = async () => {
     setProblems([]);
     setRemoved(null);

@@ -76,7 +76,7 @@ function cellText(cell: ListedPhase['cell'], system: string): string {
   }
 }
 
-/** Wizard step 3: search for the phases the sample may contain, or load their CIF files. */
+/** Wizard step: search for the phases the sample may contain, or load their CIF files. */
 export function MaterialStep({ data, update }: StepContext<XrdData>) {
   const material = data.material;
   const [unknown, setUnknown] = useState(false);
@@ -228,8 +228,8 @@ export function MaterialStep({ data, update }: StepContext<XrdData>) {
         )}
         {candidates.length === 0 ? (
           <p class="field-hint">
-            None yet. Add phases from the search results or load CIF files; step 4 then compares
-            them with your pattern.
+            None yet. Add phases from the search results or load CIF files; the Phases step then
+            compares them with your pattern.
           </p>
         ) : (
           <ul class="phase-results" aria-label="Candidate phases">

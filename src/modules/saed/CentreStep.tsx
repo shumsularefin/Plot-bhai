@@ -41,7 +41,7 @@ export function autoCentre(image: DecodedImage, data: SaedData) {
   return { x: found.x / k, y: found.y / k, asymmetry: found.relativeAsymmetry };
 }
 
-/** Wizard step 2: find or set the centre of the pattern. */
+/** Wizard step: find or set the centre of the pattern. */
 export function CentreStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">

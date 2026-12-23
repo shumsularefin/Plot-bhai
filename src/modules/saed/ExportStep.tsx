@@ -13,8 +13,11 @@ import { labelPlacement } from './overlay';
 import { SaedPlot } from './SaedPlot';
 import { SAED_SESSION_HINT, saedSession } from './session';
 import { saedMethods, useSaveRings } from './summary';
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../ui/wizard/StepButton';
+import { saedSteps } from './steps';
 
-/** Wizard step 6: tables, figure, labelled image and methods text. */
+/** Wizard step: tables, figure, labelled image and methods text. */
 export function ExportStep(context: StepContext<SaedData>) {
   return (
     <div class="particle-step saed-step">
@@ -90,7 +93,12 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
   );
 
   if (!data.centre || !profile)
-    return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
+    return (
+      <p>
+        No radial profile yet. Set the centre in the Centre step and check the rings in the Rings
+        step.
+      </p>
+    );
 
   const downloadRings = () =>
     downloadCsv(
@@ -205,7 +213,10 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
             </div>
           </>
         ) : (
-          <p class="field-hint">Calibrate the pattern (step 4) to get a methods text.</p>
+          <div class="message">
+            <p>The methods text needs a calibrated pattern.</p>
+            <GoTo to="calibrate" />
+          </div>
         )}
       </section>
 
@@ -213,7 +224,7 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         codec={saedSession}
         data={data}
         update={update}
-        step={5}
+        step={stepIndex(saedSteps, 'export')}
         stem={name}
         hint={SAED_SESSION_HINT}
       />

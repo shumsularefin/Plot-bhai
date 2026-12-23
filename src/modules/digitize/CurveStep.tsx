@@ -52,7 +52,7 @@ const TOOL_OF: Record<Mode, Tool> = {
 
 const hex = (c: Rgb) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
-/** Wizard step 3: read the curve off the image and correct it. */
+/** Wizard step: read the curve off the image and correct it. */
 export function CurveStep({ data, update }: StepContext<ShotData>) {
   const [mode, setMode] = useState<Mode>(data.curve.seeds.length > 0 ? 'pan' : 'pick');
   const setCurve = (patch: Partial<ShotData['curve']>) =>
@@ -346,7 +346,7 @@ function TraceSummary({
       {calibrationProblem ? (
         <p class="message is-warning">
           <strong>Check:</strong> the axes are not calibrated yet, so the curve cannot be turned
-          into numbers. {calibrationProblem} (step 2)
+          into numbers. {calibrationProblem} (the Axes step)
         </p>
       ) : curve ? (
         <>

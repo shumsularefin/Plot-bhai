@@ -41,6 +41,7 @@ import {
   type BandFitSettings,
   type UvvisData,
 } from './data';
+import { GoTo } from './GoTo';
 
 type Mode = 'view' | 'add' | 'remove';
 const MODE_LABELS: Record<Mode, string> = {
@@ -64,7 +65,7 @@ const MANY_BANDS = 30;
 
 const nm = (v: number) => v.toFixed(1);
 
-/** Wizard step 3: the absorption bands of each spectrum, edited by hand, and an optional band fit. */
+/** Wizard step: the absorption bands of each spectrum, edited by hand, and an optional band fit. */
 export function BandsStep({ data, update }: StepContext<UvvisData>) {
   const spectra = data.spectra;
   const [selectedId, setSelectedId] = useState(spectra[0]?.id);
@@ -91,7 +92,12 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
   );
 
   if (!spectrum || !signal || !settings) {
-    return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   }
   const change = (patch: Partial<UvvisPeakSettings>) =>
     update({ peaks: { ...data.peaks, [spectrum.id]: { ...settings, ...patch } } });
@@ -158,7 +164,7 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
         </div>
       )}
       <p class="field-hint">
-        Bands are picked on the cleaned spectrum of step 2, as {unit.toLowerCase()}
+        Bands are picked on the cleaned spectrum of the Clean step, as {unit.toLowerCase()}
         {signal.quantity === 'absorbance' && spectrum.kind === 'transmittance'
           ? ' (transmittance converted, A = −log₁₀ T)'
           : ''}
@@ -217,7 +223,7 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
         {peaks.length > MANY_BANDS && (
           <p class="message is-warning">
             <strong>Check:</strong> {peaks.length} bands is a lot, so many may be noise. Raise the
-            minimum prominence or switch smoothing on in step 2.
+            minimum prominence or switch smoothing on in the Clean step.
           </p>
         )}
       </section>

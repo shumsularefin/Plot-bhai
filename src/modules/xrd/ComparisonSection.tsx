@@ -38,8 +38,8 @@ export function ComparisonSection({ data, phases, onSelect }: Props) {
       </h3>
       <p class="field-hint">
         One row per pattern, with the same settings for all: K = {data.results.k} and the instrument
-        correction of step 7. Scherrer is the mean ± standard deviation over the peaks used;
-        Williamson–Hall UDM and the cell are value ± standard uncertainty of the fit. Choose a
+        correction of the Instrument step. Scherrer is the mean ± standard deviation over the peaks
+        used; Williamson–Hall UDM and the cell are value ± standard uncertainty of the fit. Choose a
         pattern's name to see its full results below.
       </p>
       <TableBox

@@ -19,11 +19,11 @@ import { methodsText } from './methodsText';
 import { QuantityChoice } from './QuantityChoice';
 import { quantityHeading, shownQuantity, valueIn } from './quantity';
 import { ftirSession } from './session';
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../ui/wizard/StepButton';
+import { ftirSteps } from './steps';
 
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 5;
-
-/** Wizard step 5: peak table with assignments, figure, processed data, methods text and session. */
+/** Wizard step: peak table with assignments, figure, processed data, methods text and session. */
 export function ResultsStep({ data, update }: StepContext<FtirData>) {
   // Highest wavenumber first within each sample, as FTIR tables and the plot axis read.
   const rows = useMemo(
@@ -118,7 +118,13 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
       ...(quantity === 'transmittance' && { below: true }),
     };
   }, [compare.labels, rows, data.spectra, quantity]);
-  if (data.spectra.length === 0) return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+  if (data.spectra.length === 0)
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   const percentT = quantity === 'transmittance';
   const copy = async () => {
@@ -138,10 +144,10 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
           <HelpTip term="results table">
             <p>
               Wavenumbers are the positions of the picked peaks, in cm⁻¹. Intensities are absorbance
-              after the processing of step 2 (and, when transmittance is shown, the same point as %T
-              = 100 · 10^−A). The assignment column holds only what you accepted or typed in step 4;
-              the suggestions come from typical ranges and are estimates, not proof of the groups
-              present.
+              after the processing of the Clean step (and, when transmittance is shown, the same
+              point as %T = 100 · 10^−A). The assignment column holds only what you accepted or
+              typed in the Assign step; the suggestions come from typical ranges and are estimates,
+              not proof of the groups present.
             </p>
           </HelpTip>
         </h3>
@@ -195,13 +201,13 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
             {detached
               .map((d) => `${d.spectrum.name}: ${formatNumber(d.assignment.wavenumber, 1)} cm⁻¹`)
               .join('; ')}
-            ). Step 4 lists {detached.length === 1 ? 'it' : 'them'}.
+            ). The Assign step lists {detached.length === 1 ? 'it' : 'them'}.
           </p>
         )}
         {rows.length === 0 && (
           <p class="message is-warning">
-            <strong>Check:</strong> no peaks were picked. Go back to step 3 and lower the minimum
-            prominence.
+            <strong>Check:</strong> no peaks were picked. Go back to the Peaks step and lower the
+            minimum prominence.
           </p>
         )}
         <div class="export-actions">
@@ -239,7 +245,7 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
               });
               downloadCsv(
                 'ftir-processed-spectra',
-                `FTIR spectra after the processing of step 2. Values are unitless (${shown.csvName}); measured transmittance was converted with A = 2 - log10(%T) and diffuse reflectance R (fraction) with F(R) = (1 - R)^2 / (2R) (Kubelka-Munk) or log10(1/R), as chosen, before processing.${percentT ? ' Transmittance (%) = 100 x 10^(-A) of the processed absorbance, the quantity shown in the figure.' : ''}`,
+                `FTIR spectra after the processing of the Clean step. Values are unitless (${shown.csvName}); measured transmittance was converted with A = 2 - log10(%T) and diffuse reflectance R (fraction) with F(R) = (1 - R)^2 / (2R) (Kubelka-Munk) or log10(1/R), as chosen, before processing.${percentT ? ' Transmittance (%) = 100 x 10^(-A) of the processed absorbance, the quantity shown in the figure.' : ''}`,
                 long,
                 [
                   { header: 'Sample', value: (r) => r.s.name },
@@ -269,7 +275,7 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
               const indices = Array.from(grid, (_, k) => k);
               downloadCsv(
                 'ftir-processed-spectra-wide',
-                `FTIR spectra after the processing of step 2, one column per sample on the shared wavenumber points. ${percentT ? 'Transmittance (%) = 100 x 10^(-A) of the processed absorbance, the quantity shown in the figure.' : `Values are unitless (${shown.csvName}).`}`,
+                `FTIR spectra after the processing of the Clean step, one column per sample on the shared wavenumber points. ${percentT ? 'Transmittance (%) = 100 x 10^(-A) of the processed absorbance, the quantity shown in the figure.' : `Values are unitless (${shown.csvName}).`}`,
                 indices,
                 [
                   { header: 'Wavenumber (cm-1)', value: (k) => grid[k] as number },
@@ -440,7 +446,7 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
         </h3>
         <p class="field-hint">
           All spectra together. Choose Offset or Stack below the plot to separate them; the peak
-          wavenumbers picked in step 3 move with their spectrum.
+          wavenumbers picked in the Peaks step move with their spectrum.
         </p>
         <div class="radiation-fields">
           <label class="inline-field">
@@ -523,7 +529,7 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
         codec={ftirSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(ftirSteps, 'results')}
         stem={data.spectra[0]?.name ?? 'ftir'}
       />
     </div>

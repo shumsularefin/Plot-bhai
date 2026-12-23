@@ -229,7 +229,7 @@ export function BandFitSection({ data, update, spectrum, processed, settings, se
       )}
       {stale && (
         <p class="message is-info">
-          The processing in step 2 changed since the last fit. Press Fit bands to fit again.
+          The processing in the Clean step changed since the last fit. Press Fit bands to fit again.
         </p>
       )}
       {ready && (

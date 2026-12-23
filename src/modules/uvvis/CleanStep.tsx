@@ -18,12 +18,13 @@ import { NumberInput } from '../xrd/NumberInput';
 import { StepSection } from '../xrd/StepSection';
 import { UvvisPlot } from './UvvisPlot';
 import { shownCurves } from './view';
+import { GoTo } from './GoTo';
 
 type Mode = 'selected' | 'all';
 const UNDO_LIMIT = 50;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Wizard step 2: choose how each spectrum is shown, then optional, reversible cleaning. */
+/** Wizard step: choose how each spectrum is shown, then optional, reversible cleaning. */
 export function CleanStep({ data, update }: StepContext<UvvisData>) {
   const spectra = data.spectra;
   const [selectedId, setSelectedId] = useState(spectra[0]?.id);
@@ -97,7 +98,12 @@ export function CleanStep({ data, update }: StepContext<UvvisData>) {
   );
 
   if (!spectrum || !selectedCleaned) {
-    return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   }
   const settings = cleaningFor(data, spectrum.id);
 
@@ -177,8 +183,8 @@ export function CleanStep({ data, update }: StepContext<UvvisData>) {
       </div>
       <p class="field-hint">
         Every step is optional and can be switched off again at any time. Your original data are
-        never changed. Check the data type of each spectrum in step 1 first; the steps below depend
-        on it.
+        never changed. Check the data type of each spectrum in the Upload step first; the steps
+        below depend on it.
       </p>
 
       <section class="process-step" aria-labelledby="view-title">

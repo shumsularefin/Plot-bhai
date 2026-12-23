@@ -39,6 +39,7 @@ import { RietveldClient } from './rietveldClient';
 import { useProcessed } from './useProcessed';
 import { useCandidatePhases } from './useReferencePhases';
 import { ATOMIC_WEIGHTS } from './atomicWeights';
+import { GoTo } from './GoTo';
 
 const PHASE_COLORS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -172,7 +173,7 @@ const num = (e: Estimate, fixed = 5) => withUncertainty(e.value, e.esd, fixed);
 const sizeText = (e: Estimate | null) =>
   !e ? '–' : Number.isFinite(e.value) ? withUncertainty(e.value, e.esd, 1) : 'too large to measure';
 
-/** Wizard step 5: basic Rietveld refinement of the candidate phases (optional). */
+/** Wizard step: basic Rietveld refinement of the candidate phases (optional). */
 export function RietveldStep({ data, update }: StepContext<XrdData>) {
   const settings = data.rietveld ?? DEFAULT_RIETVELD;
   const set = (patch: Partial<RietveldState>) => update({ rietveld: { ...settings, ...patch } });
@@ -477,12 +478,18 @@ export function RietveldStep({ data, update }: StepContext<XrdData>) {
     [result],
   );
 
-  if (!pattern) return <p>No patterns are loaded. Go back to Upload to add one.</p>;
+  if (!pattern)
+    return (
+      <div class="message">
+        <p>No patterns are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   if (data.material.candidates.length === 0)
     return (
       <p class="message is-info">
         <strong>Note:</strong> no candidate phase is chosen, so there is nothing to refine. Choose
-        phases in step 3, or skip this optional step with Next.
+        phases in the Material step, or skip this optional step with Next.
       </p>
     );
   if (failed)
@@ -505,10 +512,10 @@ export function RietveldStep({ data, update }: StepContext<XrdData>) {
             Every reflection of every phase is drawn with a peak shape whose width follows FWHM² = U
             tan²θ + V tanθ + W, and its intensity comes from the reference structure. The parameters
             are refined in stages by weighted least squares (weights 1/counts). By default it uses
-            your cleaned data from step 2 (without normalisation), so the plot matches what you
-            prepared; a background and zero shift are still refined on top. Smoothing and background
-            removal change the counting statistics, so R_exp and χ² are then only indicative; for
-            strict statistics refine the uploaded data instead.
+            your cleaned data from the Clean step (without normalisation), so the plot matches what
+            you prepared; a background and zero shift are still refined on top. Smoothing and
+            background removal change the counting statistics, so R_exp and χ² are then only
+            indicative; for strict statistics refine the uploaded data instead.
           </p>
         </HelpTip>
       </p>
@@ -545,7 +552,7 @@ export function RietveldStep({ data, update }: StepContext<XrdData>) {
             checked={useCleaned}
             onChange={() => set({ useCleaned: true })}
           />
-          Cleaned data from step 2
+          Cleaned data from the Clean step
           {cleaningSteps.length > 0
             ? ` (${cleaningSteps.join(', ')})`
             : ' (no cleaning switched on)'}
@@ -1072,8 +1079,8 @@ function Results({
       {(stats.gof > 3 || stats.rwp > 0.25) && (
         <p class="message is-warning">
           <strong>Poor fit:</strong> the calculated pattern does not match the measured one, so the
-          numbers below are not reliable. Check that the phases are right (step 3) and look at the
-          difference curve under the plot.
+          numbers below are not reliable. Check that the phases are right (the Material step) and
+          look at the difference curve under the plot.
         </p>
       )}
       {result.warnings.map((w) => (

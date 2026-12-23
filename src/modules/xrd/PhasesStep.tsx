@@ -29,6 +29,7 @@ import { Advanced } from '../../ui/Advanced';
 import { fitScales, simulateProfile } from '../../core/xrd/reference/simulate';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { useMeasured } from './useMeasured';
+import { GoTo } from './GoTo';
 
 /** Palette indices for the phases; the measured pattern uses 7 (the dark colour). */
 const PHASE_COLORS = [0, 1, 2, 3, 4, 5, 6];
@@ -64,7 +65,7 @@ function medianFwhm(data: XrdData, patternId: string | undefined): number | null
   return widths.length > 0 ? (widths[widths.length >> 1] as number) : null;
 }
 
-/** Wizard step 4: draw the candidate phases under the pattern and score each one. */
+/** Wizard step: draw the candidate phases under the pattern and score each one. */
 export function PhasesStep({ data, update }: StepContext<XrdData>) {
   const material = data.material;
   const simulation = material.simulation;
@@ -231,7 +232,12 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
     setMaterial({ simulation: { ...simulation, ...patch } });
 
   if (data.patterns.length === 0)
-    return <p>No patterns are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No patterns are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   if (material.candidates.length === 0)
     return (
       <p class="message is-info">
@@ -296,7 +302,7 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
       </div>
       <p class="field-hint">
         {detected
-          ? `${detected.length} peak${detected.length === 1 ? '' : 's'} found in your cleaned pattern (circles). The number depends on the settings of step 6.`
+          ? `${detected.length} peak${detected.length === 1 ? '' : 's'} found in your cleaned pattern (circles). The number depends on the settings of the Fit peaks step.`
           : 'Finding peaks…'}{' '}
         Each phase is shifted by one zero-shift value (at most ±0.3°) that gives its best score.
       </p>
@@ -356,8 +362,8 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
             {!backgroundRemoved && (
               <p class="message is-warning">
                 <strong>Check:</strong> the background is still in the data, so the calculated
-                patterns are scaled against peaks plus background. Remove the background in step 2
-                for a fair comparison.
+                patterns are scaled against peaks plus background. Remove the background in the
+                Clean step for a fair comparison.
               </p>
             )}
             {calculated && (

@@ -14,13 +14,13 @@ import { PlotPanel } from '../../ui/plot/PlotPanel';
 import type { AxisLabels } from '../../ui/plot/types';
 import type { StepContext } from '../../ui/wizard/types';
 import {
-  fitInputKey,
   peaksFor,
   processingFor,
   type InstrumentSource,
   type InstrumentState,
   type XrdData,
 } from './data';
+import { FitPrompt } from './FitPrompt';
 import { instrumentModel, type InstrumentModel } from './instrument';
 import { CURVE_LABELS, StandardPanel } from './StandardPanel';
 
@@ -49,7 +49,7 @@ const METHODS: { id: CorrectionMethod; label: string; text: string }[] = [
   },
 ];
 
-/** Wizard step 6: remove the instrument's contribution from the fitted peak widths. */
+/** Wizard step: remove the instrument's contribution from the fitted peak widths. */
 export function InstrumentStep({ data, update }: StepContext<XrdData>) {
   const instrument = data.instrument;
   const setInstrument = (patch: Partial<InstrumentState>) =>
@@ -163,7 +163,7 @@ export function InstrumentStep({ data, update }: StepContext<XrdData>) {
       )}
 
       {model && <CurveView data={data} update={update} model={model} />}
-      {model && <CorrectionTable data={data} model={model} />}
+      {model && <CorrectionTable data={data} update={update} model={model} />}
     </div>
   );
 }
@@ -326,7 +326,11 @@ const METHOD_NAMES: Record<CorrectionMethod, string> = {
 };
 
 /** Before and after FWHM for every fitted peak of one pattern, with CSV export. */
-function CorrectionTable({ data, model }: { data: XrdData; model: InstrumentModel }) {
+function CorrectionTable({
+  data,
+  update,
+  model,
+}: StepContext<XrdData> & { model: InstrumentModel }) {
   const patterns = data.patterns;
   const [selectedId, setSelectedId] = useState(patterns[0]?.id);
   const pattern = patterns.find((p) => p.id === selectedId) ?? patterns[0];
@@ -347,10 +351,6 @@ function CorrectionTable({ data, model }: { data: XrdData; model: InstrumentMode
         { ...model, method },
       ).sort((a, b) => a.twoTheta - b.twoTheta)
     : [];
-  const stale =
-    fit !== null &&
-    fit.inputKey !==
-      fitInputKey(state.guesses, state.fitOptions, processingFor(data, pattern.id), data.radiation);
   const standard = data.instrument.standard;
   const kAlpha2Mismatch =
     data.instrument.source === 'standard' &&
@@ -416,17 +416,7 @@ function CorrectionTable({ data, model }: { data: XrdData; model: InstrumentMode
           </select>
         </label>
       )}
-      {!fit && (
-        <p class="field-hint">
-          This pattern has no fitted peaks yet. Fit them in step 6, Fit peaks.
-        </p>
-      )}
-      {stale && (
-        <p class="message is-warning">
-          <strong>Check:</strong> the peak fit for this pattern is out of date. Fit again in step 6
-          so these widths match your current settings.
-        </p>
-      )}
+      <FitPrompt key={pattern.id} data={data} update={update} pattern={pattern} />
       {kAlpha2Mismatch && (
         <p class="message is-warning">
           <strong>Check:</strong> Kα2 was stripped from{' '}

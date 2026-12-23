@@ -24,6 +24,7 @@ import { processingFor, type XrdData } from './data';
 import { xrdLabels } from './labels';
 import { useProcessed } from './useProcessed';
 import { StepSection } from './StepSection';
+import { GoTo } from './GoTo';
 
 type View = 'after' | 'before' | 'both';
 const VIEW_LABELS: Record<View, string> = {
@@ -47,7 +48,7 @@ interface Snapshot {
   radiation: RadiationSettings;
 }
 
-/** Wizard step 2: optional, reversible preprocessing of each pattern. */
+/** Wizard step: optional, reversible preprocessing of each pattern. */
 export function CleanStep({ data, update }: StepContext<XrdData>) {
   const patterns = data.patterns;
   const [selectedId, setSelectedId] = useState(patterns[0]?.id);
@@ -60,7 +61,13 @@ export function CleanStep({ data, update }: StepContext<XrdData>) {
   const history = useRef<Snapshot[]>([]);
   const [canUndo, setCanUndo] = useState(false);
 
-  if (!pattern) return <p>No patterns are loaded. Go back to Upload to add one.</p>;
+  if (!pattern)
+    return (
+      <div class="message">
+        <p>No patterns are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   // Every change is one undo step. All controls commit discrete values (no live sliders).
   const remember = () => {

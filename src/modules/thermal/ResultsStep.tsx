@@ -18,14 +18,14 @@ import type { ThermalData } from './data';
 import { methodsText } from './methodsText';
 import { thermalSession } from './session';
 import { ThermalPlot } from './ThermalPlot';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 5;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../ui/wizard/StepButton';
+import { thermalSteps } from './steps';
 
 const num = (value: number | null, digits = 1) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step 6: results table, figure, methods text and session file. */
+/** Wizard step: results table, figure, methods text and session file. */
 export function ResultsStep({ data, update }: StepContext<ThermalData>) {
   const { curve, view } = useThermalView(data);
   const steps = useMemo(() => view?.analysis.steps ?? [], [view]);
@@ -41,9 +41,10 @@ export function ResultsStep({ data, update }: StepContext<ThermalData>) {
 
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no cleaned TGA curve yet. Go back to Upload and load a run with a mass column.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>There is no cleaned TGA curve yet. It needs a run with a mass column.</p>
+        <GoTo to="upload" />
+      </div>
     );
   }
   const hasMg = curve.referenceMg !== null;
@@ -86,15 +87,16 @@ export function ResultsStep({ data, update }: StepContext<ThermalData>) {
           <HelpTip term="results table">
             <p>
               Onset and endset are extrapolated tangent intersections. The event column holds only
-              what you accepted or wrote in step 4; those are interpretations from typical
+              what you accepted or wrote in the Assign step; those are interpretations from typical
               temperature ranges, and TGA alone cannot identify the evolved species.
             </p>
           </HelpTip>
         </h3>
         {steps.length === 0 ? (
-          <p class="message is-warning">
-            No steps were found. Go back to step 3 and adjust the detection.
-          </p>
+          <div class="message is-warning">
+            <p>No mass loss steps were found with the present detection settings.</p>
+            <GoTo to="steps" />
+          </div>
         ) : (
           <div
             class="table-scroll"
@@ -228,7 +230,7 @@ export function ResultsStep({ data, update }: StepContext<ThermalData>) {
         codec={thermalSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(thermalSteps, 'results')}
         stem={data.file?.name ?? 'thermal'}
       />
     </div>

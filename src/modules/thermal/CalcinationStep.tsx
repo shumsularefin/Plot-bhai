@@ -13,11 +13,12 @@ import { NumberInput } from '../xrd/NumberInput';
 import { calcinationOf, stepBands, stepNumberLabels, useThermalView } from './analysis';
 import type { ThermalData } from './data';
 import { ThermalPlot } from './ThermalPlot';
+import { GoTo } from './GoTo';
 
 const num = (value: number | null, digits = 0) =>
   value === null || !Number.isFinite(value) ? '–' : formatNumber(value, digits);
 
-/** Wizard step 5: a calcination starting point from the last significant mass loss. */
+/** Wizard step: a calcination starting point from the last significant mass loss. */
 export function CalcinationStep({ data, update }: StepContext<ThermalData>) {
   const { curve, view } = useThermalView(data);
   const steps = useMemo(() => view?.analysis.steps ?? [], [view]);
@@ -36,9 +37,10 @@ export function CalcinationStep({ data, update }: StepContext<ThermalData>) {
 
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no cleaned TGA curve yet. Go back to Upload and load a run with a mass column.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>There is no cleaned TGA curve yet. It needs a run with a mass column.</p>
+        <GoTo to="upload" />
+      </div>
     );
   }
   const set = (patch: Partial<CalcinationOptions>) =>
@@ -99,9 +101,12 @@ export function CalcinationStep({ data, update }: StepContext<ThermalData>) {
           Suggestion (an estimate)
         </h3>
         {!suggestion || !suggestion.ok ? (
-          <p class="message is-warning" role="status">
-            {suggestion?.ok === false ? suggestion.error : 'No suggestion is possible yet.'}
-          </p>
+          <div class="message is-warning">
+            <p role="status">
+              {suggestion?.ok === false ? suggestion.error : 'No suggestion is possible yet.'}
+            </p>
+            {steps.length === 0 && <GoTo to="steps" />}
+          </div>
         ) : (
           <>
             <p role="status">

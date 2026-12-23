@@ -20,6 +20,7 @@ import { bandGapFor, type BandGapChoice, type UvvisData } from './data';
 import { CrossChecks, OpticalConstants } from './OpticalExtras';
 import { taucLabels, urbachLabels } from './labels';
 import { gapText, powerBaselineText } from './tables';
+import { GoTo } from './GoTo';
 
 const eV = (value: number, digits = 3) => Number(value.toFixed(digits));
 /** Smallest allowed width of a fit region, eV. */
@@ -58,7 +59,7 @@ function curveSource(
   };
 }
 
-/** Wizard step 4: Tauc band gap with a draggable fit region, the four transitions, Urbach energy. */
+/** Wizard step: Tauc band gap with a draggable fit region, the four transitions, Urbach energy. */
 export function BandGapStep({ data, update }: StepContext<UvvisData>) {
   const spectra = data.spectra;
   const [selectedId, setSelectedId] = useState(spectra[0]?.id);
@@ -79,7 +80,12 @@ export function BandGapStep({ data, update }: StepContext<UvvisData>) {
   const analysis = gaps.analyses?.[0] ?? gaps.previous?.[0] ?? null;
 
   if (!spectrum || !choice) {
-    return <p>No spectra are loaded. Go back to Upload to add one.</p>;
+    return (
+      <div class="message">
+        <p>No spectra are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   }
   if (!analysis) {
     return gaps.error ? (
@@ -135,8 +141,8 @@ export function BandGapStep({ data, update }: StepContext<UvvisData>) {
         </div>
       )}
       <p class="field-hint">
-        The band gap is estimated from the cleaned spectrum of step 2. Each spectrum has its own
-        settings below.
+        The band gap is estimated from the cleaned spectrum of the Clean step. Each spectrum has its
+        own settings below.
       </p>
       <p class="field-hint" role="status">
         {gaps.analyses ? '' : 'Updating the band gap for the new settings…'}

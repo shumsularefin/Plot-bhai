@@ -15,6 +15,7 @@ import type { EventAssignment } from '../data';
 import { dscRules, eventBands, guidance, useDscCurve, useDscView } from './analysis';
 import type { DscData } from './data';
 import { DscPlot } from './DscPlot';
+import { GoTo } from './GoTo';
 
 export const num = (value: number | null | undefined, digits = 1) =>
   value === null || value === undefined || !Number.isFinite(value)
@@ -30,9 +31,12 @@ export function DscEventsStep({ data, update }: StepContext<DscData>) {
 
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no DSC curve yet. Go back to the earlier steps.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>
+          There is no DSC curve yet: {cleaned && !cleaned.ok ? cleaned.error : 'no run is loaded.'}
+        </p>
+        <GoTo to={data.file ? 'clean' : 'upload'} />
+      </div>
     );
   }
   const { limits, events } = view;
@@ -143,7 +147,7 @@ export function DscEventsStep({ data, update }: StepContext<DscData>) {
         {limits.length === 0 && (
           <p class="message is-warning" role="status">
             No events were found. Lower the smallest peak size above, or check the ramp chosen in
-            step 2.
+            the Clean step.
           </p>
         )}
         {limits.map((limit) => (
@@ -227,7 +231,7 @@ export function DscEventsStep({ data, update }: StepContext<DscData>) {
       )}
       {curve.rateKPerMin === null && (
         <p class="message is-warning" role="status">
-          No scan rate is known, so there are no enthalpies. Enter the rate in step 1.
+          No scan rate is known, so there are no enthalpies. Enter the rate in the Upload step.
         </p>
       )}
       <p class="field-hint">

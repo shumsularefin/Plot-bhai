@@ -32,7 +32,7 @@ async function read(request: Request): Promise<FtirImportResult> {
   }
 }
 
-/** Wizard step 1: load spectra by drag and drop, file picker, paste, or example data. */
+/** Wizard step: load spectra by drag and drop, file picker, paste, or example data. */
 export function UploadStep({ data, update }: StepContext<FtirData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problems, setProblems] = useState<{ name: string; error: string }[]>([]);

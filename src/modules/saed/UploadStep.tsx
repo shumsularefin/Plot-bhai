@@ -16,7 +16,7 @@ import { ImageGate, useSaedImage } from './ImageGate';
 import { SAED_SESSION_HINT, saedSession } from './session';
 import { saedImages } from './store';
 
-/** Wizard step 1: load a diffraction pattern, or the synthetic example. */
+/** Wizard step: load a diffraction pattern, or the synthetic example. */
 export function UploadStep({ data, update }: StepContext<SaedData>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -181,8 +181,9 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
                 </dl>
                 {pixelSizeFromFile(data) && (
                   <p class="message">
-                    <strong>Calibrated:</strong> the pixel size stored in the file is used, so step
-                    4 is already filled in. Check it with a standard when accuracy matters.
+                    <strong>Calibrated:</strong> the pixel size stored in the file is used, so the
+                    Calibrate step is already filled in. Check it with a standard when accuracy
+                    matters.
                   </p>
                 )}
                 {info.synthetic && <p class="message">{EXAMPLE_DESCRIPTION}</p>}

@@ -90,14 +90,14 @@ export function useCombined(
       return {
         ok: false,
         message:
-          'The ramp chosen in step 2 is a cooling ramp. The combined view needs a heating ramp, because the mass curve is read on heating. Choose a heating ramp in step 2.',
+          'The ramp chosen in the Clean step is a cooling ramp. The combined view needs a heating ramp, because the mass curve is read on heating. Choose a heating ramp in the Clean step.',
       };
     }
     if (!run?.mass || !massClean) {
       return {
         ok: false,
         message:
-          'There is no mass curve. Choose the mass column of your file in step 1, or load a separate TGA run there.',
+          'There is no mass curve. Choose the mass column of your file in the Upload step, or load a separate TGA run there.',
       };
     }
     if (!massClean.ok) return { ok: false, message: massClean.error };
