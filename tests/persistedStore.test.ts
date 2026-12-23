@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPersistedStore } from '../src/ui/persist/persistedStore';
+import { readWork } from '../src/ui/workInProgress';
 
 describe('createPersistedStore', () => {
   it('starts from the initial value when nothing is saved', async () => {
@@ -93,5 +94,28 @@ describe('migration', () => {
     });
     await upgraded.ready;
     expect(upgraded.get()).toEqual({ n: 4, label: 'upgraded' });
+  });
+
+  it('notes what it holds for the start page, also for work saved before the notes existed', async () => {
+    localStorage.clear();
+    const options = {
+      key: 'xrd-session',
+      version: 1,
+      initial: { names: [] as string[] },
+      describe: ({ names }: { names: string[] }) => (names.length > 0 ? { names, step: 1 } : null),
+    };
+    const store = createPersistedStore(options);
+    await store.ready;
+    store.set({ names: ['a.xy'] });
+    await store.flush();
+    expect(readWork()).toMatchObject([{ key: 'xrd-session', names: ['a.xy'], step: 1 }]);
+
+    localStorage.clear();
+    const later = createPersistedStore(options);
+    await later.ready;
+    expect(readWork()).toHaveLength(1);
+    later.reset();
+    expect(readWork()).toEqual([]);
+    expect(later.describe()).toBeNull();
   });
 });

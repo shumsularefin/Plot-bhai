@@ -134,6 +134,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
         <>
           <DataSources imageHref="#/xrd/image">
             <FileDrop
+              target="xrd"
               formats=".xy, .xye, .dat, .txt, .csv, .xrdml (PANalytical), .ras and .rasx (Rigaku), .brml and .raw (Bruker). Files stay on your device."
               onFiles={importFiles}
               disabled={full}
@@ -227,6 +228,7 @@ export function UploadStep({ data, update }: StepContext<XrdData>) {
       {patterns.length > 0 && (
         <section class="add-more" aria-label="Add more data">
           <FileDrop
+            target="xrd"
             formats=".xy, .xye, .dat, .txt, .csv, .xrdml (PANalytical), .ras and .rasx (Rigaku), .brml and .raw (Bruker). Files stay on your device."
             onFiles={importFiles}
             disabled={full}

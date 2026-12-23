@@ -1,19 +1,18 @@
-import { render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Home } from '../src/ui/Home';
 import { recordSession } from '../src/ui/lastSession';
 import { searchItems } from '../src/ui/catalog';
+import { savedTechnique } from '../src/modules/thermal/technique';
+import { readWork, recordWork } from '../src/ui/workInProgress';
 
 afterEach(() => localStorage.clear());
 
 describe('Home', () => {
-  it('groups the tools by technique, with a real exported figure and the credit', () => {
+  it('shows every tool with what it takes and gives, with a real exported figure and the credit', () => {
     render(<Home />);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'Diffraction',
-      'Spectroscopy',
-      'Thermal analysis',
-      'Microscopy & utilities',
+      'Tools',
       'What you get',
       'How it works',
     ]);
@@ -21,13 +20,16 @@ describe('Home', () => {
     expect(names.slice(0, 8)).toEqual([
       'XRD Analysis',
       'SAED Rings',
-      'Plot Digitizer',
       'UV-Vis & Tauc',
       'FTIR & ATR',
       'Thermal TGA & DSC',
       'Particle Size SEM/TEM',
+      'Plot Digitizer',
       'Sample Report',
     ]);
+    expect(screen.getAllByText('Takes')).toHaveLength(8);
+    expect(screen.getAllByText('Gives')).toHaveLength(8);
+    expect(screen.getAllByText('Diffraction')).toHaveLength(2);
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     for (const href of ['#/xrd', '#/xrd/image', '#/ftir/image', '#/uvvis', '#/ftir', '#/thermal']) {
       expect(links).toContain(href);
@@ -48,6 +50,34 @@ describe('Home', () => {
     expect(screen.getByText('FTIR analysis')).toBeTruthy();
     expect(screen.getByText('(opened 2 hours ago)')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Quick launch' }).getAttribute('href')).toBe('#/ftir');
+  });
+});
+
+describe('Continue your work', () => {
+  it('lists what each tool holds, the last changed first, and opens the right part of a tool', () => {
+    recordSession('/ftir');
+    recordWork('dsc-session', { names: ['pet.txt'], step: 2 }, Date.now() - 3 * 3600_000);
+    recordWork('xrd-session', { names: ['a.xy', 'b.xy', 'c.xy'], step: 0 }, Date.now() - 60_000);
+    render(<Home />);
+    const list = screen.getByRole('region', { name: 'Continue your work' });
+    const rows = within(list).getAllByRole('link');
+    expect(rows.map((r) => r.getAttribute('href'))).toEqual(['#/xrd', '#/thermal']);
+    expect(rows[0]?.textContent).toContain('a.xy, b.xy and 1 more');
+    expect(rows[1]?.textContent).toContain('Step 3, changed 3 hours ago');
+    fireEvent.click(rows[1] as HTMLElement);
+    expect(savedTechnique()).toBe('dsc');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plot Bhai');
+  });
+
+  it('forgets an analysis that was cleared, and ignores a damaged list', () => {
+    recordWork('xrd-session', { names: ['a.xy'], step: 0 });
+    recordWork('xrd-session', null);
+    expect(readWork()).toEqual([]);
+    localStorage.setItem('plot-work', '{"xrd-session":{"names":3},"other":1}');
+    expect(readWork()).toEqual([]);
+    localStorage.setItem('plot-work', 'not JSON');
+    render(<Home />);
+    expect(screen.queryByText('Continue your work')).toBeNull();
   });
 });
 

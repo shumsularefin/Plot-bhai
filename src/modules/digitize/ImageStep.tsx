@@ -19,7 +19,10 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
 
   const load = async (name: string, blob: Blob, figure: ExampleFigure | null) => {
     const synthetic = figure !== null;
-    if (hasWork && !window.confirm('Replace the image? This clears the calibration and the curve.'))
+    if (
+      (hasWork || data.crop !== null || data.rotation !== 0) &&
+      !window.confirm('Replace the image? This clears the crop, the calibration and the curve.')
+    )
       return;
     setBusy('Opening the image…');
     setProblem(null);

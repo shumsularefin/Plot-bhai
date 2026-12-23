@@ -1,6 +1,12 @@
 /** JSON helpers shared by the tools' session files. */
 
 /**
+ * Marks files as belonging to this site's tools, so other JSON files are refused with a clear
+ * message. The id is kept from the site's earlier name so older session files still load.
+ */
+export const SESSION_APP = 'xrd-toolkit';
+
+/**
  * JSON cannot hold typed arrays or non-finite numbers, so these are written as small tagged
  * objects and restored on import: Float64Array as $f64, Int32Array (particle outlines as runs)
  * as $i32, and ±Infinity or NaN as $num.

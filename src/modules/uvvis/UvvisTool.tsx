@@ -1,22 +1,11 @@
 import { useState } from 'preact/hooks';
 import { LazyTool } from '../../ui/LazyTool';
+import { savedMode, saveMode, type UvvisMode } from './mode';
 import { uvvisStore } from './uvvisStore';
 import { ToolModeContext } from '../../ui/wizard/ToolMode';
 import { Wizard } from '../../ui/wizard/Wizard';
 import '../xrd/xrd.css';
 import { uvvisSteps } from './steps';
-
-type Mode = 'spectra' | 'concentration' | 'film';
-const KEY = 'uvvis-mode';
-
-function savedMode(): Mode {
-  try {
-    const saved = localStorage.getItem(KEY);
-    return saved === 'concentration' || saved === 'film' ? saved : 'spectra';
-  } catch {
-    return 'spectra';
-  }
-}
 
 const MODES = [
   { id: 'spectra', label: 'Band gap and spectra' },
@@ -30,14 +19,10 @@ const loadFilm = () => import('./film/FilmTool');
 
 /** Band gap analysis, the concentration and kinetics wizard, and the plasmon and thin-film wizard; the choice is remembered. */
 export default function UvvisTool() {
-  const [mode, setMode] = useState<Mode>(savedMode);
-  const choose = (next: Mode) => {
+  const [mode, setMode] = useState<UvvisMode>(savedMode);
+  const choose = (next: UvvisMode) => {
     setMode(next);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      // The choice just is not remembered.
-    }
+    saveMode(next);
   };
   return (
     <ToolModeContext.Provider
@@ -45,7 +30,7 @@ export default function UvvisTool() {
         label: 'Analysis',
         value: mode,
         options: MODES,
-        onChange: (id) => choose(id as Mode),
+        onChange: (id) => choose(id as UvvisMode),
       }}
     >
       {mode === 'concentration' ? (

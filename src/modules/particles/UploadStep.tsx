@@ -203,6 +203,8 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
       <FileDrop
         single
         target="particles"
+        // Whether the image is still here decides what happens to a new one.
+        disabled={imageState.status === 'loading'}
         compact={info !== null}
         title="Drag and drop an image here"
         compactTitle="Use another image"

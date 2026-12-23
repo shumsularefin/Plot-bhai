@@ -9,6 +9,7 @@ import { curveName, digitizedNotes } from '../digitized';
 import { DigitizeTool } from '../DigitizeTool';
 import { drawFigure } from '../example';
 import { SendButton } from '../SendButton';
+import { SHOT_KEYS } from '../shotStore';
 import type { DigitizeTarget, SendProps } from '../target';
 
 const example = () =>
@@ -142,7 +143,7 @@ function Send({ data, curve }: SendProps) {
 const target: DigitizeTarget = {
   tool: 'TGA or DSC',
   route: '#/thermal',
-  storeKey: 'thermal-image-session',
+  storeKey: SHOT_KEYS.thermal,
   imageKey: 'thermal-image-file',
   figure: 'a TGA or DSC curve plotted against temperature',
   axes: {

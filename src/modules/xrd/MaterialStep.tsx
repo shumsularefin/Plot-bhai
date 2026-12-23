@@ -420,6 +420,7 @@ export function CifLoader({ onLoaded }: { onLoaded: (phases: ReferencePhase[]) =
         </HelpTip>
       </h3>
       <FileDrop
+        target="cif"
         title={null}
         button="Choose CIF files"
         formats="Drop .cif files here, from the Crystallography Open Database, the Materials Project, ICSD, a refinement or a paper's supporting information."

@@ -136,10 +136,11 @@ export function importThermalText(text: string): ThermalImportResult {
   };
 }
 
-const TEMPERATURE = /temp|°\s*c|degc|\bkelvin\b|\[k\]|\(k\)|\/k\b/i;
-const MASS = /mass|weight|\bwt\b|\btg\b|\btga\b|\bmg\b|\bm\/mg\b/i;
+/** Column headings of a thermal run, by role. */
+export const TEMPERATURE = /temp|°\s*c|degc|\bkelvin\b|\[k\]|\(k\)|\/k\b/i;
+export const MASS = /mass|weight|\bwt\b|\btg\b|\btga\b|\bmg\b|\bm\/mg\b/i;
 const TIME = /\btime\b|\bmin\b|\bsec/i;
-const HEAT_FLOW = /heat\s*flow|\bdsc\b|\bmw\b|w\s*\/\s*g/i;
+export const HEAT_FLOW = /heat\s*flow|\bdsc\b|\bmw\b|w\s*\/\s*g/i;
 
 /**
  * Guesses the column roles from the names and units in the header. Only a first suggestion for

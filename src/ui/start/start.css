@@ -1,0 +1,122 @@
+/* The start page's drop area and the choice it shows when a file fits more than one tool. */
+.start-drop {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.start-drop .drop-zone {
+  min-height: 190px;
+  background: var(--color-surface);
+}
+
+.start-drop.is-over .drop-zone {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.start-drop .drop-zone .field-hint {
+  max-width: 62ch;
+}
+
+.start-status:empty {
+  display: none;
+}
+
+.start-status {
+  color: var(--color-text-muted);
+}
+
+.start-problem,
+.start-choice {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.start-problem {
+  justify-items: start;
+  border-color: var(--color-danger);
+}
+
+.start-choice-title {
+  font-size: var(--text-lg);
+}
+
+.start-groups {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.start-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.start-files {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.start-error {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  font-size: var(--text-sm);
+}
+
+.start-option {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.start-option > p {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.start-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.start-choice .start-group .start-group-head > .btn {
+  flex: none;
+  margin-top: 0;
+}
+
+.start-buttons .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.start-others summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-accent);
+  cursor: pointer;
+}

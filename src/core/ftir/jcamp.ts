@@ -1,9 +1,13 @@
 import { parseNumber } from '../xrd/parsers/numbers';
 import type { DataMessage } from '../xrd/types';
 
-/** What a JCAMP-DX file gave us, before validation. Wavenumber in cm⁻¹ in file order. */
+/** The axis a spectrum is wanted on: wavenumber (FTIR) or wavelength (UV-Vis). */
+export type JcampAxis = 'cm⁻¹' | 'nm';
+
+/** What a JCAMP-DX file gave us, before validation, in file order. */
 export interface JcampSpectrum {
   title: string;
+  /** Wavenumber in cm⁻¹. */
   wavenumber: number[];
   values: number[];
   /** Y unit as written, upper case, for example "ABSORBANCE" or "TRANSMITTANCE". */
@@ -12,6 +16,11 @@ export interface JcampSpectrum {
 }
 
 export type JcampResult = { ok: true; spectrum: JcampSpectrum } | { ok: false; error: string };
+
+/** The same on either axis: x is wavenumber in cm⁻¹ or wavelength in nm, as asked for. */
+export type JcampOnAxis =
+  | { ok: true; spectrum: Omit<JcampSpectrum, 'wavenumber'> & { x: number[] } }
+  | { ok: false; error: string };
 
 export const looksLikeJcamp = (text: string): boolean => /^\s*##\s*TITLE\s*=/im.test(text);
 
@@ -33,6 +42,62 @@ function records(text: string): { label: string; value: string }[] {
   return out;
 }
 
+/** The x unit a file states: a unit this site converts, '' when none is stated, or null for any other. */
+export type JcampXUnit = 'cm⁻¹' | 'µm' | 'nm' | '' | null;
+
+function xUnitOf(text: string): JcampXUnit {
+  const unit = text.toUpperCase().replace(/\s/g, '');
+  if (unit === '') return '';
+  if (/^(1\/CM|CM-1|CM\^-1|WAVENUMBERS?\(CM-1\))$/.test(unit)) return 'cm⁻¹';
+  if (/^(MICROMETERS|MICRONS|WAVELENGTH\((UM|MICROMETERS|MICRONS)\))$/.test(unit)) return 'µm';
+  if (/^(NANOMETERS|NM|WAVELENGTH\((NM|NANOMETERS)\))$/.test(unit)) return 'nm';
+  return null;
+}
+
+/** What a JCAMP-DX file says it holds, without reading the numbers. */
+export interface JcampHeader {
+  /** ##DATA TYPE as written, upper case, for example "INFRARED SPECTRUM". */
+  dataType: string;
+  xUnit: JcampXUnit;
+  /** ##XUNITS as written. */
+  xUnits: string;
+}
+
+export function jcampHeader(text: string): JcampHeader {
+  const value = (label: string) =>
+    (records(text).find((r) => r.label === label)?.value ?? '').split('\n')[0]?.trim() ?? '';
+  const xUnits = value('XUNITS');
+  return { dataType: value('DATATYPE').toUpperCase(), xUnit: xUnitOf(xUnits), xUnits };
+}
+
+/** Values of one unit in the other: 10⁴ µm = 10⁷ nm = 1 cm. */
+function converter(
+  from: 'cm⁻¹' | 'µm' | 'nm',
+  to: JcampAxis,
+): { convert: (x: number) => number; how: string } {
+  const inverse = (k: number) => (x: number) => (x > 0 ? k / x : Number.NaN);
+  if (from === to) return { convert: (x) => x, how: '' };
+  if (to === 'cm⁻¹')
+    return from === 'µm'
+      ? {
+          convert: inverse(1e4),
+          how: 'The X axis was in micrometres and was converted to cm⁻¹ (10⁴ / µm).',
+        }
+      : {
+          convert: inverse(1e7),
+          how: 'The X axis was in nanometres and was converted to cm⁻¹ (10⁷ / nm).',
+        };
+  return from === 'µm'
+    ? {
+        convert: (x) => x * 1000,
+        how: 'The X axis was in micrometres and was converted to nm (1000 × µm).',
+      }
+    : {
+        convert: inverse(1e7),
+        how: 'The X axis was in cm⁻¹ and was converted to nm (10⁷ / cm⁻¹).',
+      };
+}
+
 const COMPRESSED =
   'This JCAMP-DX file stores its numbers in a compressed form (letters in the data), which this site cannot read. Export the spectrum as plain JCAMP-DX or as .csv from the instrument software.';
 
@@ -41,11 +106,11 @@ const COMPRESSED =
  * on generated files only; not checked against the standard's text or an instrument file. Supported: ##XYDATA=(X++(Y..Y)) with
  * plain decimal numbers, and ##XYPOINTS=(XY..XY). X is scaled by ##XFACTOR and Y by ##YFACTOR.
  * With ##FIRSTX, ##LASTX and ##NPOINTS the spacing of the points on a line is exact; without
- * them it comes from the next line's X value. X units: 1/CM (used as is), MICROMETERS
- * (cm⁻¹ = 10⁴ / µm) or NANOMETERS (cm⁻¹ = 10⁷ / nm). The compressed forms (SQZ, DIF, DUP) and
+ * them it comes from the next line's X value. X units: 1/CM, MICROMETERS or NANOMETERS, turned
+ * into the axis asked for (cm⁻¹ = 10⁴ / µm = 10⁷ / nm). The compressed forms (SQZ, DIF, DUP) and
  * files with several spectra beyond the first are not supported; a note says so.
  */
-export function parseJcamp(text: string): JcampResult {
+export function readJcamp(text: string, axis: JcampAxis): JcampOnAxis {
   const recs = records(text);
   const get = (label: string) => recs.find((r) => r.label === label)?.value;
   const notes: DataMessage[] = [];
@@ -71,42 +136,29 @@ export function parseJcamp(text: string): JcampResult {
 
   const xFactor = parseNumber(get('XFACTOR') ?? '1') || 1;
   const yFactor = parseNumber(get('YFACTOR') ?? '1') || 1;
-  const xUnits = (get('XUNITS') ?? '').toUpperCase().replace(/\s/g, '');
   const yUnits = (get('YUNITS') ?? '').toUpperCase().trim();
 
-  let toWavenumber: (x: number) => number;
-  if (xUnits === '1/CM' || xUnits === 'CM-1' || xUnits === '') {
-    toWavenumber = (x) => x;
-    if (xUnits === '') {
-      notes.push({
-        level: 'warning',
-        text: 'The file does not state its X units; cm⁻¹ was assumed.',
-      });
-    }
-  } else if (xUnits === 'MICROMETERS' || xUnits === 'MICRONS') {
-    toWavenumber = (x) => (x > 0 ? 1e4 / x : Number.NaN);
-    notes.push({
-      level: 'info',
-      text: 'The X axis was in micrometres and was converted to cm⁻¹ (10⁴ / µm).',
-    });
-  } else if (xUnits === 'NANOMETERS') {
-    toWavenumber = (x) => (x > 0 ? 1e7 / x : Number.NaN);
-    notes.push({
-      level: 'info',
-      text: 'The X axis was in nanometres and was converted to cm⁻¹ (10⁷ / nm).',
-    });
-  } else {
+  const unit = xUnitOf(get('XUNITS') ?? '');
+  if (unit === null) {
     return {
       ok: false,
       error: `The X units of this file are "${get('XUNITS')}", which this site does not read. It needs 1/CM (wavenumber), micrometres or nanometres.`,
     };
   }
+  if (unit === '') {
+    notes.push({
+      level: 'warning',
+      text: `The file does not state its X units; ${axis} was assumed.`,
+    });
+  }
+  const { convert, how } = converter(unit === '' ? axis : unit, axis);
+  if (how) notes.push({ level: 'info', text: how });
 
   const body = data.value.split('\n').slice(1);
   const xs: number[] = [];
   const ys: number[] = [];
 
-  if (data.label === 'XYPOINTS') {
+  if (data.label === 'XYPOINTS' || /XY\s*\.\./i.test(data.value.split('\n')[0] ?? '')) {
     for (const line of body) {
       const tokens = line
         .replace(/;/g, ' ')
@@ -168,10 +220,18 @@ export function parseJcamp(text: string): JcampResult {
     ok: true,
     spectrum: {
       title: (get('TITLE') ?? '').split('\n')[0] ?? '',
-      wavenumber: xs.map(toWavenumber),
+      x: xs.map(convert),
       values: ys,
       yUnits,
       notes,
     },
   };
+}
+
+/** Reads the first spectrum of a JCAMP-DX file against wavenumber; see `readJcamp`. */
+export function parseJcamp(text: string): JcampResult {
+  const read = readJcamp(text, 'cm⁻¹');
+  if (!read.ok) return read;
+  const { x, ...rest } = read.spectrum;
+  return { ok: true, spectrum: { ...rest, wavenumber: x } };
 }

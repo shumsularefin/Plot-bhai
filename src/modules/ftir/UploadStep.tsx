@@ -156,6 +156,7 @@ export function UploadStep({ data, update }: StepContext<FtirData>) {
         <>
           <DataSources imageHref="#/ftir/image">
             <FileDrop
+              target="ftir"
               formats=".csv, .xlsx, .txt, .dpt or JCAMP-DX (.jdx, .dx) with wavenumber (cm⁻¹) in the first column and one or more spectra in the other columns, or an instrument file: Thermo OMNIC .spa, Bruker OPUS (.0, .1, …), PerkinElmer .sp or Galactic .spc. Files stay on your device."
               onFiles={importFiles}
               disabled={full}
@@ -234,6 +235,7 @@ export function UploadStep({ data, update }: StepContext<FtirData>) {
       {spectra.length > 0 && (
         <section class="add-more" aria-label="Add more data">
           <FileDrop
+            target="ftir"
             formats=".csv, .txt, .dpt or JCAMP-DX (.jdx, .dx) with wavenumber (cm⁻¹) in the first column and one or more spectra in the other columns, or an instrument file: Thermo OMNIC .spa, Bruker OPUS (.0, .1, …), PerkinElmer .sp or Galactic .spc. Files stay on your device."
             onFiles={importFiles}
             disabled={full}

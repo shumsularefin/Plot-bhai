@@ -1,7 +1,8 @@
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { rateWarnings } from '../../../core/thermal/kinetics';
 import { estimateHeatingRate } from '../../../core/thermal/process';
 import { formatNumber } from '../../../core/xrd/parsers/numbers';
+import { FileDrop } from '../../../ui/FileDrop';
 import { HelpTip } from '../../../ui/HelpTip';
 import type { StepContext } from '../../../ui/wizard/types';
 import { NumberInput } from '../../xrd/NumberInput';
@@ -14,7 +15,6 @@ import { EXAMPLE_RATES, exampleKineticRun } from './example';
 export function KineticsUploadStep({ data, update }: StepContext<KineticsData>) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const { runs } = data;
 
   const load = async (list: FileList | File[] | null) => {
@@ -63,22 +63,13 @@ export function KineticsUploadStep({ data, update }: StepContext<KineticsData>) 
         rates (five is better, for example 2, 5, 10, 20 and 40 K/min). Each file is a text or csv
         export with temperature and mass columns (TGA) or temperature and heat flow (DSC).
       </p>
+      <FileDrop
+        target="kinetics"
+        compact={runs.length > 0}
+        formats=".csv, .txt or .xy, one file for each heating rate. Files stay on your device."
+        onFiles={(files) => void load(files)}
+      />
       <div class="upload-actions">
-        <button type="button" class="btn btn-primary" onClick={() => fileInput.current?.click()}>
-          Choose files
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          multiple
-          class="visually-hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            void load(e.currentTarget.files);
-            e.currentTarget.value = '';
-          }}
-        />
         <button type="button" class="btn" onClick={loadExample}>
           Try with example data
         </button>

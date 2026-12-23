@@ -67,6 +67,14 @@ export function DscUploadStep({ data, update }: StepContext<DscData>) {
   const load = async (list: FileList | File[] | null) => {
     const picked = list?.[0];
     if (!picked) return;
+    if (
+      file &&
+      !file.synthetic &&
+      !window.confirm(
+        `Replace the run ${file.name}? Your event limits and assignments are cleared.`,
+      )
+    )
+      return;
     setBusy(true);
     const result = await loadTable(picked);
     setBusy(false);
