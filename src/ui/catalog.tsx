@@ -38,12 +38,12 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
         icon: <path d="M4 42h40M5 40V6M5 40h3l2-14 2 14h2l3-30 3 30h2l2-18 2 18h3l2-10 2 10h4" />,
       },
       {
-        name: 'SAED Rings',
-        takes: 'TEM ring patterns (.dm3, .dm4, .tif, .png)',
-        gives: 'd-spacings and the phases that match them',
-        features: 'd-Spacings, Phase Match',
+        name: 'SAED',
+        takes: 'TEM diffraction patterns (.dm3, .dm4, .tif, .png)',
+        gives: 'd-spacings, matching phases, zone axis and hkl',
+        features: 'Rings, Spots, Phase Match',
         description:
-          'Find the centre and rings of an electron diffraction pattern, turn them into d-spacings and compare them with crystal structures.',
+          'Find the centre and rings of an electron diffraction pattern, turn them into d-spacings and compare them with crystal structures. Or index the spots of a single crystal and find its zone axis.',
         href: '#/saed',
         icon: (
           <>
@@ -174,7 +174,7 @@ const KEYWORDS: Record<string, string> = {
     'tga dsc dtg mass loss heat flow enthalpy glass transition calcination kissinger ozawa friedman activation energy oit purity cp',
   '#/particles': 'sem tem image size distribution histogram watershed stereology feret',
   '#/saed':
-    'selected area electron diffraction tem rings d-spacing camera length polycrystalline nanocrystalline radial profile',
+    'selected area electron diffraction tem rings d-spacing camera length polycrystalline nanocrystalline radial profile single crystal spots zone axis indexing hkl',
   '#/report': 'summary combine pdf html methods',
 };
 

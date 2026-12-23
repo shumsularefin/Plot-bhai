@@ -371,8 +371,9 @@ try {
 
   // Validate: the finished analysis was recorded, so a banner in the page offers it (no pop-up
   // until the user asks), and the pop-up sends a validation.
-  assert.ok(feedback.analyses >= 1, 'reaching the last step records an analysis');
+  // The banner comes with the service's answer, so the request has arrived once it shows.
   await page.getByText('Your analysis is finished.').waitFor();
+  assert.ok(feedback.analyses >= 1, 'reaching the last step records an analysis');
   assert.equal(await page.getByRole('dialog').count(), 0, 'the offer does not open a pop-up');
   await page.getByRole('button', { name: 'Give feedback' }).click();
   const dialog = page.getByRole('dialog');
@@ -849,6 +850,30 @@ try {
   assert.ok(narrower.width < pattern.width - 100, 'dragging the bar makes the pane narrower');
   await splitter.dblclick();
   step('SAED: image whole beside the controls, switched with the profile, pane resized');
+
+  // SAED spots: the synthetic silicon pattern is drawn along [011].
+  await page.getByLabel('Kind of pattern').selectOption('spots');
+  // The ring example is loaded, so the spot example is still offered.
+  await page.locator('.stepper').getByRole('button', { name: /Upload/ }).click();
+  await page.getByRole('button', { name: 'Try with example data' }).click();
+  await page.getByText('example-saed-silicon-spots-synthetic.png').waitFor();
+  await page.locator('.image-viewer').first().waitFor({ timeout: 15_000 });
+  await next('Find the centre');
+  await next('Spots');
+  await next('Calibrate');
+  await next('Index the spots');
+  await page
+    .getByText(/\[011\]/)
+    .first()
+    .waitFor({ timeout: 30_000 });
+  await next('Export');
+  await page.getByText(/Indexed as .*\[011\].* spots match/).waitFor({ timeout: 30_000 });
+  const [spotCsv] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Spots (CSV)' }).click(),
+  ]);
+  assert.match(readFileSync(await spotCsv.path(), 'utf8'), /d_measured_A/);
+  step('SAED spots: silicon example indexed as [011], table of spots');
 
   // Thermal: example run, then a 10,000-point semicolon/decimal-comma file typed up here.
   await page.goto(`http://localhost:${PORT}/#/thermal`);

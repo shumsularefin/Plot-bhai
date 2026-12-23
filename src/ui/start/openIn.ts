@@ -113,7 +113,7 @@ export const OPENINGS: Record<Destination, Opening> = {
       showStep((await import('../../modules/particles/particleStore')).particleStore),
   },
   saed: {
-    label: 'Open in SAED Rings',
+    label: 'Open in SAED',
     path: '/saed',
     target: 'saed',
     prepare: async () => showStep((await import('../../modules/saed/store')).saedStore),

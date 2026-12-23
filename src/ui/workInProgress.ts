@@ -70,7 +70,7 @@ export const WORK_PLACES: Record<string, Place> = {
     choose: () => saveTechnique('kinetics'),
   },
   'particles-session': { name: 'Particle size from images', path: '/particles' },
-  'saed-session': { name: 'SAED ring patterns', path: '/saed' },
+  'saed-session': { name: 'SAED patterns', path: '/saed' },
   'xrd-screenshot-session': { name: 'XRD pattern from a graph image', path: '/xrd/image' },
   'ftir-image-session': { name: 'FTIR spectrum from a graph image', path: '/ftir/image' },
   'uvvis-image-session': { name: 'UV-Vis spectrum from a graph image', path: '/uvvis/image' },

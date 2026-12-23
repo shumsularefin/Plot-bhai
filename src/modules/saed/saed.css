@@ -113,3 +113,119 @@
 .saed-display .field-hint {
   margin-left: var(--space-3);
 }
+
+/* Parts of a shared step that only one kind of pattern uses. */
+.saed-step [hidden] {
+  display: none;
+}
+
+/* Marks over the image keep one colour in both themes: they lie on the pattern, not the page. */
+.saed-spot,
+.saed-prediction {
+  stroke-width: 1.5;
+}
+
+.saed-spot.is-found {
+  stroke: #3d8bfd;
+}
+
+.saed-spot.is-outside {
+  stroke: #ff9f1a;
+}
+
+.saed-spot.is-mirror {
+  stroke: #ffd400;
+  stroke-dasharray: 3 3;
+}
+
+.saed-prediction.is-allowed {
+  stroke: #ffd400;
+}
+
+.saed-prediction.is-double {
+  stroke: #ffd400;
+  stroke-dasharray: 3 2;
+}
+
+.saed-prediction.is-missing {
+  stroke: #ff3b3b;
+  stroke-dasharray: 3 2;
+}
+
+.saed-spot-label.is-allowed,
+.saed-spot-label.is-double,
+.saed-basis-label {
+  fill: #ffd400;
+}
+
+.saed-spot-label.is-missing {
+  fill: #ff8a8a;
+}
+
+.saed-basis {
+  stroke: #ffd400;
+  stroke-width: 2;
+}
+
+.saed-spot-scroll {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.saed-phase-list,
+.saed-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saed-phase-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.saed-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.saed-key {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-1);
+  border: 1.5px solid #3d8bfd;
+  vertical-align: -0.15em;
+}
+
+.saed-key.is-found,
+.saed-key.is-outside {
+  border-radius: 50%;
+}
+
+.saed-key.is-outside {
+  border-color: #ff9f1a;
+}
+
+.saed-key.is-allowed {
+  border-color: #c79a00;
+}
+
+.saed-key.is-double {
+  border: 1.5px dashed #c79a00;
+}
+
+.saed-key.is-missing {
+  border: 1.5px dashed #ff3b3b;
+}
+
+.saed-picker > summary {
+  min-height: var(--touch-target);
+  align-content: center;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}

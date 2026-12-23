@@ -463,7 +463,7 @@ export default function About() {
       </section>
 
       <section aria-labelledby="about-saed">
-        <h2 id="about-saed">SAED ring patterns</h2>
+        <h2 id="about-saed">Electron diffraction (SAED)</h2>
         <ul class="about-eqs">
           <Eq note="Relativistic electron wavelength at accelerating voltage V">
             λ = h / √(2 m₀ e V (1 + e V / 2 m₀ c²))
@@ -481,8 +481,18 @@ export default function About() {
         <p>
           The centre is found from the symmetry of the pattern, so check it against the rings. Ring
           intensities are kinematic; dynamical scattering and texture change them on real patterns,
-          so phases are judged mainly by ring positions. Patterns of single crystals (spots) are not
-          indexed yet.
+          so phases are judged mainly by ring positions.
+        </p>
+        <p>
+          Elliptical distortion by the projector lens is measured on the rings and corrected only
+          when you switch the correction on. It is not corrected for spots.
+        </p>
+        <p>
+          A spot pattern is indexed by comparing its lattice with every pair of reflections of the
+          phases you choose; the zone axis is h₁ × h₂. One pattern often fits several zones or
+          phases, so solutions that fit equally well are listed together. One lattice of the
+          zero-order Laue zone is indexed: spots of a twin or a second crystal are shown as not
+          explained.
         </p>
       </section>
 

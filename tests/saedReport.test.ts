@@ -205,9 +205,9 @@ describe('SAED part of the sample report', () => {
   });
 
   it('reports nothing for a kind of pattern it does not know', () => {
-    const spots = { ...analysis(), mode: 'spots' } as SaedData;
-    expect(saedResults(spots)).toBeNull();
-    expect(saedPart(spots, null)).toBeNull();
+    const other = { ...analysis(), mode: 'other' } as unknown as SaedData;
+    expect(saedResults(other)).toBeNull();
+    expect(saedPart(other, null)).toBeNull();
     const rings = { ...analysis(), mode: 'rings' } as SaedData;
     expect(saedPart(rings, saedResults(rings))?.results.length).toBeGreaterThan(0);
   });

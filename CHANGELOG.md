@@ -19,7 +19,11 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   compared with crystal structures from the COD search or CIF files, using kinematic ring
   intensities with Mott–Bethe electron scattering factors, and the cell is refined from the matched
   rings. Exports the ring table, the radial profile, a labelled pattern, the figure and a methods
-  text. Single-crystal spot patterns are not indexed yet.
+  text.
+- **SAED spot patterns of single crystals**: the spots are found and fitted with a lattice, which
+  refines the centre, and the zone axis and the hkl of every spot are worked out for the phases you
+  choose, with or without a calibration. Solutions that fit equally well are listed instead of hidden,
+  as are spots that only double diffraction can explain and the 180° ambiguity.
 - **SAED, spotty nanoparticle patterns**: a halo filter (white top-hat) brings out spotty rings
   over the glow of the direct beam, burned-in scale bars and labels are left out of the profile,
   the automatic centre ignores the beam stop, and the phase step checks the calibration: when a

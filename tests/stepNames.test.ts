@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { digitizeSteps } from '../src/modules/digitize/steps';
 import { ftirSteps } from '../src/modules/ftir/steps';
 import { particleSteps } from '../src/modules/particles/steps';
+import { spotSteps } from '../src/modules/saed/spotSteps';
 import { saedSteps } from '../src/modules/saed/steps';
 import { dscSteps } from '../src/modules/thermal/dsc/steps';
 import { dscMethodsSteps } from '../src/modules/thermal/dscMethods/steps';
@@ -35,6 +36,10 @@ const TOOLS: [string, readonly Named[]][] = [
   ['src/modules/uvvis', uvvisSteps],
   ['src/modules/ftir', ftirSteps],
   ['src/modules/particles', particleSteps],
+  // The spot analysis has steps of its own; the steps it shares have the same names in both.
+  ['src/modules/saed/Spot', spotSteps],
+  ['src/modules/saed/spot', spotSteps],
+  ['src/modules/saed/IndexStep.tsx', spotSteps],
   ['src/modules/saed', saedSteps],
   ['src/modules/thermal/dscMethods', dscMethodsSteps],
   ['src/modules/thermal/kinetics', kineticsSteps],
@@ -81,7 +86,7 @@ describe('texts that name a wizard step', () => {
         found++;
         if (!tabs.includes(name ?? '')) wrong.push(`${file}: the ${name} step`);
       }
-      for (const [, id] of textOf(file).matchAll(/<GoTo to="([^"]+)"/g)) {
+      for (const [, id] of textOf(file).matchAll(/<(?:Spot)?GoTo to="([^"]+)"/g)) {
         found++;
         if (!steps.some((s) => s.id === id)) wrong.push(`${file}: <GoTo to="${id}">`);
       }

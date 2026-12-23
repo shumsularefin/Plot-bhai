@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { formatHkl } from '../../core/xrd/reference/hkl';
 import { SessionSection } from '../../ui/SessionSection';
 import { downloadBlob, fileStem } from '../../ui/plot/export';
@@ -6,12 +6,13 @@ import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { downloadCsv } from '../xrd/csv';
 import { ringPoint } from '../../core/saed/ellipse';
-import { displaySource } from '../particles/display';
 import { ringSpacings, useRings, type Ring } from './analysis';
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { useCandidates } from './PhasesStep';
+import { MethodsSection } from './MethodsSection';
 import { labelPlacement } from './overlay';
+import { canvasPng, drawCentre, patternCanvas } from './patternImage';
 import { SaedPlot } from './SaedPlot';
 import { SAED_SESSION_HINT, saedSession } from './session';
 import { saedMethods, useSaveRings } from './summary';
@@ -41,16 +42,7 @@ async function labelledImage(
   rings: readonly Ring[],
   labels: readonly string[],
 ): Promise<Blob> {
-  const source = image.source as { width: number; height: number };
-  const { width, height } = source;
-  const k = width / image.width;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('A canvas is not available in this browser.');
-  ctx.drawImage(displaySource(image, display ?? 'normal'), 0, 0, width, height);
-  const unit = Math.max(1, Math.max(width, height) / 1000);
+  const { canvas, ctx, k, unit } = patternCanvas(image, display);
   ctx.font = `${Math.round(13 * unit)}px sans-serif`;
   ctx.textBaseline = 'bottom';
   const stretch = Math.sqrt(distortion?.ratio ?? 1);
@@ -82,21 +74,11 @@ async function labelledImage(
     ctx.strokeText(labels[i] ?? '', x, y);
     ctx.fillText(labels[i] ?? '', x, y);
   });
-  ctx.strokeStyle = '#ff3b3b';
-  ctx.lineWidth = 2 * unit;
-  ctx.beginPath();
-  ctx.moveTo(centre.x * k - 10 * unit, centre.y * k);
-  ctx.lineTo(centre.x * k + 10 * unit, centre.y * k);
-  ctx.moveTo(centre.x * k, centre.y * k - 10 * unit);
-  ctx.lineTo(centre.x * k, centre.y * k + 10 * unit);
-  ctx.stroke();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('The image is too large for this browser.');
-  return blob;
+  drawCentre(ctx, centre, k, unit);
+  return canvasPng(canvas);
 }
 
 function ExportView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
-  const [copied, setCopied] = useState<string | null>(null);
   const { profile, rings, scale, beamStop } = useRings(image, data);
   const spacings = useMemo(() => ringSpacings(rings, scale), [rings, scale]);
   const { shown } = useCandidates(data, spacings);
@@ -182,16 +164,6 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
     );
   };
 
-  const copy = async () => {
-    if (!methods) return;
-    try {
-      await navigator.clipboard.writeText(methods);
-      setCopied('Copied.');
-    } catch {
-      setCopied('Copying was blocked; select the text and copy it instead.');
-    }
-  };
-
   return (
     <>
       <SaedPlot
@@ -229,35 +201,15 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         )}
       </section>
 
-      <section class="material-section" aria-labelledby="saed-methods">
-        <h3 id="saed-methods" class="export-title">
-          Methods text
-        </h3>
-        {methods ? (
-          <>
-            <textarea
-              class="methods-text"
-              aria-labelledby="saed-methods"
-              readOnly
-              rows={8}
-              value={methods}
-            />
-            <div class="radiation-fields">
-              <button type="button" class="btn" onClick={() => void copy()}>
-                Copy the methods text
-              </button>
-              <span role="status" class="field-hint">
-                {copied}
-              </span>
-            </div>
-          </>
-        ) : (
+      <MethodsSection
+        text={methods}
+        missing={
           <div class="message">
             <p>The methods text needs a calibrated pattern.</p>
             <GoTo to="calibrate" />
           </div>
-        )}
-      </section>
+        }
+      />
 
       <SessionSection
         codec={saedSession}

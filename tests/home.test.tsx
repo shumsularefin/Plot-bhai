@@ -19,7 +19,7 @@ describe('Home', () => {
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(names.slice(0, 8)).toEqual([
       'XRD Analysis',
-      'SAED Rings',
+      'SAED',
       'UV-Vis & Tauc',
       'FTIR & ATR',
       'Thermal TGA & DSC',

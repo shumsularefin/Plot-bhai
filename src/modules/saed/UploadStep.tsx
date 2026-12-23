@@ -10,7 +10,14 @@ import { pixelSizeFromFile } from './analysis';
 import { FORMAT_NAMES, IMAGE_ACCEPT, imageInfo, sha256Hex } from '../particles/imageFile';
 import { cacheImage, clearImageCache } from '../particles/useImage';
 import { initialSaedData, type SaedData } from './data';
-import { EXAMPLE_DESCRIPTION, EXAMPLE_PER_PIXEL, makeExampleImage } from './example';
+import {
+  EXAMPLE_DESCRIPTION,
+  EXAMPLE_PER_PIXEL,
+  makeExampleImage,
+  makeSpotExample,
+  SPOT_EXAMPLE_DESCRIPTION,
+  SPOT_EXAMPLE_PER_PIXEL,
+} from './example';
 import { ImageGate, useSaedImage } from './ImageGate';
 import { PatternViewer } from './PatternViewer';
 import { SAED_SESSION_HINT, saedSession } from './session';
@@ -23,9 +30,16 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
   const [note, setNote] = useState<string | null>(null);
   const imageState = useSaedImage(data);
   const missing = data.image !== null && imageState.status === 'error';
+  const spotMode = data.mode === 'spots';
+  const marks = spotMode ? 'spots' : 'rings';
+  /** The example of the other kind is loaded, so the one of this kind is still offered. */
+  const otherExample =
+    data.image?.synthetic === true && data.image.name.includes('spots') !== spotMode;
   const hasWork = data.centre !== null || data.addedRings.length > 0 || data.phases.length > 0;
 
-  const load = async (name: string, blob: Blob, synthetic: boolean) => {
+  /** `example` holds what is filled in with a synthetic example. */
+  const load = async (name: string, blob: Blob, example?: Partial<SaedData>) => {
+    const synthetic = example !== undefined;
     setProblem(null);
     setNote(null);
     const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -35,8 +49,8 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
     if (!same && hasWork) {
       const question =
         missing && old
-          ? `This is not the image the session was made with (${old.name}). Its centre and rings would not fit. Load it anyway and clear them? The candidate phases are kept.`
-          : 'Replace the pattern? This clears the centre and the rings; the calibration and the candidate phases are kept.';
+          ? `This is not the image the session was made with (${old.name}). Its centre and ${marks} would not fit. Load it anyway and clear them? The candidate phases are kept.`
+          : `Replace the pattern? This clears the centre and the ${marks}; the calibration and the candidate phases are kept.`;
       if (!window.confirm(question)) return;
     }
     setBusy('Opening the image…');
@@ -59,7 +73,9 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
     setBusy(null);
     if (same && old) {
       update({ image: { ...old, id, notes: image.notes } });
-      setNote('This is the image the session was made with, so its centre and rings apply again.');
+      setNote(
+        `This is the image the session was made with, so its centre and ${marks} apply again.`,
+      );
       return;
     }
     const { pixelSize } = image.settings;
@@ -70,34 +86,42 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
       );
     if (pixelSize && stored && pixelAspect(pixelSize) > 0.005)
       image.notes.push(
-        'The pixels are not square according to the file. The pixel size along x is used for both directions, so rings would come out slightly elliptical.',
+        'The pixels are not square according to the file. The pixel size along x is used for both directions, so distances along y would come out slightly wrong.',
       );
     const info = imageInfo(image, { id, name, synthetic, bytes: bytes.length, sha256 });
     update({
       ...initialSaedData,
+      mode: data.mode ?? 'rings',
       image: info,
-      calibration: synthetic
-        ? { kind: 'pixel', perPixel: EXAMPLE_PER_PIXEL }
-        : stored
-          ? { kind: 'pixel', perPixel: stored }
-          : data.calibration,
+      calibration: stored ? { kind: 'pixel', perPixel: stored } : data.calibration,
       scaleBar: synthetic || stored ? null : data.scaleBar,
       phases: data.phases,
       shown: data.shown,
       tolerancePercent: data.tolerancePercent,
       plot: data.plot,
+      ...example,
     });
   };
 
   const loadFiles = (list: FileList | File[] | null) => {
     const file = list?.[0];
-    if (file) void load(file.name, file, false);
+    if (file) void load(file.name, file);
   };
 
   const loadExample = async () => {
     setBusy('Drawing the example…');
     try {
-      await load('example-saed-gold-synthetic.png', await makeExampleImage(), true);
+      if (spotMode) {
+        const { image, phase } = await makeSpotExample();
+        await load('example-saed-silicon-spots-synthetic.png', image, {
+          calibration: { kind: 'pixel', perPixel: SPOT_EXAMPLE_PER_PIXEL },
+          phases: [...data.phases.filter((p) => p.id !== phase.id), phase],
+          shown: [phase.id],
+        });
+      } else
+        await load('example-saed-gold-synthetic.png', await makeExampleImage(), {
+          calibration: { kind: 'pixel', perPixel: EXAMPLE_PER_PIXEL },
+        });
     } catch {
       setProblem('The example image could not be drawn in this browser.');
       setBusy(null);
@@ -107,22 +131,32 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
   const remove = () => {
     clearImageCache();
     void saedImages.remove();
-    update({ ...initialSaedData, phases: data.phases, shown: data.shown });
+    update({
+      ...initialSaedData,
+      mode: data.mode ?? 'rings',
+      phases: data.phases,
+      shown: data.shown,
+    });
   };
 
   const info = data.image;
   return (
     <div class="particle-step saed-step">
       <p>
-        Load a selected area electron diffraction (SAED) pattern of a polycrystalline or
-        nanocrystalline sample: one with rings.{' '}
-        <HelpTip term="SAED ring pattern">
+        {spotMode
+          ? 'Load a selected area electron diffraction (SAED) pattern of a single crystal: one with spots. For a pattern with rings, choose Rings at the top.'
+          : 'Load a selected area electron diffraction (SAED) pattern of a polycrystalline or nanocrystalline sample: one with rings. For the spots of a single crystal, choose Spots at the top.'}{' '}
+        <HelpTip term={spotMode ? 'SAED spot pattern' : 'SAED ring pattern'}>
           <p>
             In a TEM, an aperture selects an area of the sample and the lenses image its diffraction
             pattern. Many small crystals in random orientations give rings, one for each set of
             lattice planes, like a powder XRD pattern wrapped around the direct beam. The radius of
-            a ring gives the spacing d of its planes, so the rings identify the phase. Patterns of a
-            single crystal (spots) are not analysed here yet.
+            a ring gives the spacing d of its planes, so the rings identify the phase.
+          </p>
+          <p>
+            One single crystal gives spots instead: a flat cut through its reciprocal lattice. Their
+            distances and angles show which phase it is and along which direction, the zone axis, it
+            was looked at.
           </p>
         </HelpTip>
       </p>
@@ -186,7 +220,11 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
                     matters.
                   </p>
                 )}
-                {info.synthetic && <p class="message">{EXAMPLE_DESCRIPTION}</p>}
+                {info.synthetic && (
+                  <p class="message">
+                    {info.name.includes('spots') ? SPOT_EXAMPLE_DESCRIPTION : EXAMPLE_DESCRIPTION}
+                  </p>
+                )}
                 {info.notes.map((n) => (
                   <p key={n} class="message is-warning">
                     <strong>Check:</strong> {n}
@@ -218,13 +256,16 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
         onFiles={loadFiles}
       />
 
-      {!info && (
+      {(!info || otherExample) && (
         <div class="upload-actions">
           <button type="button" class="btn" onClick={() => void loadExample()}>
             Try with example data
           </button>
           <span class="field-hint">
-            Draws a synthetic gold ring pattern. It is not a real measurement.
+            {spotMode
+              ? 'Draws a synthetic spot pattern of silicon.'
+              : 'Draws a synthetic gold ring pattern.'}{' '}
+            It is not a real measurement.
           </span>
         </div>
       )}

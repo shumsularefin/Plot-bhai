@@ -1953,3 +1953,37 @@ Open:
 
 - The distortion has been measured on drawn patterns only; no real polycrystalline pattern of known
   distortion was available.
+
+## 28 · Indexing of SAED spot patterns (December 2026)
+
+Spot positions calculated by `scripts/validation/saed/spot_patterns.py` with
+[pymatgen](https://pymatgen.org) (reciprocal lattice, atoms, electron scattering) and
+[spglib](https://spglib.readthedocs.io) (symmetry), without any code of this site, for 25 phases of all
+seven crystal systems (one triclinic). Noise is then added: at level 1, 0.3 px of position, 0.2 % distortion
+and 1 % error of the scale; at level 2, 0.7 px, 0.6 %, 3 %, 10 % of the spots missing and 3 false ones;
+at level 3, 1.5 px, 1.2 %, 5 %, 30 % missing and 8 false ones. A pattern passes when one symmetry
+operation takes at least 98 % of the true indices to those found and the true answer is first or among
+the solutions the site reports as fitting equally well (or when the axis is right and the site says that the
+labels are open). `tests/saed-spots-pymatgen.test.ts` repeats the first two rows.
+
+| Check                                               | Independent reference | Patterns | True answer first and alone | Result     |
+| --------------------------------------------------- | --------------------- | -------- | --------------------------- | ---------- |
+| Phase known, calibrated, noise level 2              | pymatgen, spglib      | 105      | 91                          | Pass (all) |
+| Phase known, not calibrated, noise level 2          | pymatgen, spglib      | 35       | not counted                 | Pass (all) |
+| Phase known, calibrated, levels 1 to 3              | pymatgen, spglib      | 625      | 511 (82 %)                  | 623 pass   |
+| Phase known, not calibrated, levels 1 to 3          | pymatgen, spglib      | 625      | 379 (61 %)                  | 623 pass   |
+| All 25 phases as candidates, calibrated, levels 1–3 | pymatgen, spglib      | 625      | 320 (51 %)                  | 620 pass   |
+| Rendered images of 1024² px, a third with beam stop | pymatgen, spglib      | 45       | 40                          | Pass (all) |
+
+So the right answer is nearly always given, but one pattern alone settles it in only about half to four
+fifths of the cases: the others share their geometry with another zone or phase. The runs of 625
+patterns use the phases on which the weights of the ranking were set, with new noise, so they are not a
+fully independent test. The rendered images were drawn by a script that is not kept here; in them the centre
+refined on the lattice was within 0.17 px of the true one, and spots within 0.21 px (rms).
+
+Open:
+
+- No measured spot pattern of a known crystal has been indexed yet.
+- With half of the spots false (noise level 3, few spots) the lattice fit can find a wrong net.
+- Spots are not corrected for elliptical distortion, only the zero-order Laue zone is used, and twins
+  are not separated.

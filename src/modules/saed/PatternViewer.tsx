@@ -25,11 +25,11 @@ export function PatternViewer({ data, update, ...viewer }: PatternViewerProps) {
           Brightness on screen{' '}
           <HelpTip term="brightness on screen">
             <p>
-              The direct beam is far brighter than the rings, so a pattern often looks almost black.
+              The direct beam is far brighter than the rest, so a pattern often looks almost black.
               "Brighter" lifts the dark parts (square root of the grey level); "Logarithmic" lifts
               them more and shows the full depth of a camera file. This changes only what you see:
-              the rings, the profile and every number come from the recorded grey levels and stay
-              the same.
+              the rings, the spots and every number come from the recorded grey levels and stay the
+              same.
             </p>
           </HelpTip>
         </legend>
