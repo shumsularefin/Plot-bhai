@@ -57,7 +57,7 @@ export function spotMethodsText(input: SpotMethodsInput): string {
     `The single-crystal selected area electron diffraction (SAED) pattern was indexed with ${input.software}. The background broader than ${Math.round(input.window)} pixels was removed with a white top-hat filter, and ${count(input.spots, 'spot')} above the local noise were located by their intensity-weighted centroids${byHand.length > 0 ? ` (${byHand.join(' and ')} by hand)` : ''}.`,
     `A two-dimensional lattice with a free origin was fitted to them by least squares; it explains ${input.explained} of the ${input.spots} spots with a root-mean-square distance of ${input.rms.toFixed(2)} pixels and puts the direct beam at (${input.centre.x.toFixed(2)}, ${input.centre.y.toFixed(2)}) pixels.`,
     input.calibration
-      ? `Distances were converted to reciprocal spacings with ${calibrationText(input.calibration, input.calibrationFromFile ?? false)}; an error of the scale of up to ${input.scaleTolerancePercent} % was allowed for.`
+      ? `Distances were converted to reciprocal spacings with ${calibrationText(input.calibration, input.calibrationFromFile ?? false).replace(/^a ring of/, 'a spot of')}; an error of the scale of up to ${input.scaleTolerancePercent} % was allowed for.`
       : 'The pattern was not calibrated, so only the ratios of distances and the angles were used.',
   );
   if (input.correction)

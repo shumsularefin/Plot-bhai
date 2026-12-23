@@ -368,6 +368,9 @@ export interface SpotSearch {
   innerRadius: number;
 }
 
+/** The last filtered copy of each image: the filter does not depend on the centre. */
+const filtered = new WeakMap<GrayImage, { window: number; net: Float32Array }>();
+
 /** The whole search on one image: filter, masks, direct beam and spots. */
 export function searchSpots(
   img: GrayImage,
@@ -379,7 +382,12 @@ export function searchSpots(
   const window = Math.max(5, Math.round(settings.window ?? Math.max(15, 0.04 * short)));
   const beam = directBeamRadius(img, centre);
   const innerRadius = settings.innerRadius ?? Math.max(0.01 * short, beam > 0 ? 1.4 * beam + 3 : 0);
-  const net = spotImage(img, window);
+  let last = filtered.get(img);
+  if (last?.window !== window) {
+    last = { window, net: spotImage(img, window) };
+    filtered.set(img, last);
+  }
+  const { net } = last;
   const mask = beamStopMask(img, centre);
   if (settings.maskAnnotations) {
     const boxes = findAnnotations(data, width, height, centre, {

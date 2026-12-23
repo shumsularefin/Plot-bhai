@@ -18,6 +18,7 @@ import {
   type ZoneSolution,
 } from '../../core/saed/zoneAxis';
 import type { Point } from '../../core/particles/geometry';
+import { formatHkl } from '../../core/xrd/reference/hkl';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import type { DecodedImage } from '../particles/decode';
 import { FACTORS, grayImageOf, scaleOf, workScaleOf } from './analysis';
@@ -271,3 +272,16 @@ export function useSolutions(
   const chosen = solutions.find((s) => solutionKey(s) === solution) ?? solutions[0] ?? null;
   return { solutions, chosen, equals: rivals(solutions) };
 }
+
+/** Distance of a spot from the direct beam, original pixels: the centre of the lattice if there is one. */
+export function spotDistance(
+  { lattice }: Pick<ReturnType<typeof useSpots>, 'lattice'>,
+  data: Pick<SaedData, 'centre'>,
+  spot: Point,
+): number {
+  const centre = lattice?.centre ?? data.centre;
+  return centre ? apart(spot, centre) : 0;
+}
+
+/** Indices for a mark on the image: "111", or "1 -1 1" with a negative index. */
+export const spotLabel = (hkl: readonly [number, number, number]) => formatHkl([hkl]).slice(1, -1);

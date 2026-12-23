@@ -2,14 +2,11 @@ import { useMemo } from 'preact/hooks';
 import { ringLattice, STRONG_LINE } from '../../core/saed/phases';
 import { formatHkl } from '../../core/xrd/reference/hkl';
 import { phaseReference } from '../../core/xrd/reference/source';
-import type { ReferencePhase } from '../../core/xrd/reference/types';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
 import { ImageViewer } from '../particles/ImageViewer';
-import { CifLoader } from '../xrd/MaterialStep';
 import { NumberInput } from '../xrd/NumberInput';
-import { PhaseSearch } from '../xrd/PhaseSearch';
 import {
   candidateCalibration,
   rankCandidates,
@@ -20,6 +17,7 @@ import {
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PhasePicker, phaseEdits } from './PhasePicker';
 import { SaedPlot } from './SaedPlot';
 
 /** Wizard step 5: compare the rings with candidate phases. */
@@ -55,21 +53,7 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
   if (!profile)
     return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
 
-  const addPhases = (phases: ReferencePhase[]) => {
-    const ids = new Set(phases.map((p) => p.id));
-    update({
-      phases: [...data.phases.filter((p) => !ids.has(p.id)), ...phases],
-      shown: [...data.shown.filter((id) => !ids.has(id)), ...ids],
-    });
-  };
-  const removePhase = (id: string) =>
-    update({
-      phases: data.phases.filter((p) => p.id !== id),
-      shown: data.shown.filter((s) => s !== id),
-    });
-  const toggle = (id: string, on: boolean) =>
-    update({ shown: on ? [...data.shown, id] : data.shown.filter((s) => s !== id) });
-  const loadedCod = new Set(data.phases.flatMap((p) => (p.codId === null ? [] : [p.codId])));
+  const { removePhase, toggle } = phaseEdits(data, update);
 
   // Phase rings on the image: the lines of the shown phases inside the image.
   const maxRadius = Math.hypot(image.width, image.height);
@@ -88,8 +72,7 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
         their CIF files. Each phase's rings for electrons are calculated from its structure and
         compared with the measured d-spacings.
       </p>
-      <PhaseSearch onLoaded={addPhases} loadedIds={loadedCod} renderLibraryPhase={() => null} />
-      <CifLoader onLoaded={addPhases} />
+      <PhasePicker data={data} update={update} />
 
       <section class="material-section" aria-labelledby="saed-candidates">
         <h3 id="saed-candidates" class="export-title">

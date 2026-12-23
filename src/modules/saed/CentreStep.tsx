@@ -10,6 +10,7 @@ import { grayImageOf, useRings, workScaleOf } from './analysis';
 import { innerRadiusOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { CentreSpotMarks, SpotCentreHelp } from './spotMarks';
 
 type Mode = 'pan' | 'centre' | 'points';
 
@@ -55,7 +56,9 @@ export function CentreStep(context: StepContext<SaedData>) {
 function CentreView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
   const [mode, setMode] = useState<Mode>('pan');
   const [busy, setBusy] = useState(false);
-  const { rings } = useRings(image, data);
+  const spotMode = data.mode === 'spots';
+  // Spot patterns have no rings: without a centre, no profile is computed.
+  const { rings } = useRings(image, spotMode ? { ...data, centre: null } : data);
   const fit = fitCircle(data.ringPoints);
 
   const runAuto = () => {
@@ -89,13 +92,16 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
     if (mode === 'points') update({ ringPoints: [...data.ringPoints, p] });
   };
   const tool: Tool = mode === 'pan' ? 'pan' : 'select';
-  const hint = MODES.find((m) => m.mode === mode)?.hint;
+  const hint =
+    spotMode && mode === 'centre'
+      ? 'Click the direct beam. Fine-tune it with the arrows below.'
+      : MODES.find((m) => m.mode === mode)?.hint;
   const centre = data.centre;
 
   return (
     <>
       <div class="tool-buttons" role="group" aria-label="Tool">
-        {MODES.map((m) => (
+        {MODES.filter((m) => !spotMode || m.mode !== 'points').map((m) => (
           <button
             key={m.mode}
             type="button"
@@ -114,24 +120,29 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
         image={image}
         tool={tool}
         onPick={pick}
-        label="Diffraction pattern with its centre and rings"
-        overlay={(s, zoom) => (
-          <RingOverlay
-            s={s}
-            zoom={zoom}
-            centre={centre}
-            points={data.ringPoints}
-            rings={rings.map((r) => ({ radius: r.radius, kind: 'measured' as const }))}
-            circle={fit}
-          />
-        )}
+        label={`Diffraction pattern with its centre and ${spotMode ? 'spots' : 'rings'}`}
+        overlay={(s, zoom) =>
+          spotMode ? (
+            <CentreSpotMarks image={image} data={data} s={s} zoom={zoom} />
+          ) : (
+            <RingOverlay
+              s={s}
+              zoom={zoom}
+              centre={centre}
+              points={data.ringPoints}
+              rings={rings.map((r) => ({ radius: r.radius, kind: 'measured' as const }))}
+              circle={fit}
+            />
+          )
+        }
       />
 
       <section class="process-step is-on" aria-labelledby="centre-title">
         <h3 id="centre-title" class="process-step-title">
           Centre of the pattern{' '}
           <HelpTip term="pattern centre">
-            <p>
+            {spotMode && <SpotCentreHelp />}
+            <p hidden={spotMode}>
               Every ring is a circle around the direct beam, so the radius of a ring, and from it
               the spacing d, is only right when the centre is. The automatic search uses the
               symmetry of the pattern: rotated by 180° about the true centre, the pattern lies on
@@ -223,29 +234,34 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
                 </select>
               </label>
               <span class="field-hint">
-                Zoom in on a ring and move the centre until the blue circles follow the rings on
-                every side.
+                {spotMode
+                  ? 'Zoom in and move the centre until the dashed yellow circles lie on spots.'
+                  : 'Zoom in on a ring and move the centre until the blue circles follow the rings on every side.'}
               </span>
             </div>
             <p class="field-hint">
               {centre.method === 'auto'
                 ? `Found automatically. ${
                     centre.asymmetry !== undefined && centre.asymmetry > 0.25
-                      ? 'The pattern is not very symmetric about this point, so check the rings by eye.'
-                      : 'Check that the blue circles follow the rings.'
+                      ? `The pattern is not very symmetric about this point, so check the ${spotMode ? 'spots' : 'rings'} by eye.`
+                      : spotMode
+                        ? 'Check that the dashed yellow circles lie on spots.'
+                        : 'Check that the blue circles follow the rings.'
                   }`
                 : centre.method === 'circle'
                   ? 'From the circle fitted to the points you clicked.'
                   : 'Set by hand.'}{' '}
-              {rings.length > 0
-                ? `${rings.length} ring${rings.length === 1 ? '' : 's'} found around it.`
-                : 'No rings found around it yet; see the next step.'}
+              {spotMode
+                ? 'It need not be exact: the next step refines it from the spots.'
+                : rings.length > 0
+                  ? `${rings.length} ring${rings.length === 1 ? '' : 's'} found around it.`
+                  : 'No rings found around it yet; see the next step.'}
             </p>
           </>
         )}
       </section>
 
-      <section class="process-step is-on" aria-labelledby="points-title">
+      <section class="process-step is-on" hidden={spotMode} aria-labelledby="points-title">
         <h3 id="points-title" class="process-step-title">
           Circle through points on a ring
         </h3>

@@ -118,6 +118,8 @@ export interface SaedData {
 }
 
 export const initialSaedData: SaedData = {
+  mode: 'rings',
+  spots: DEFAULT_SPOT_DATA,
   image: null,
   centre: null,
   ringPoints: [],

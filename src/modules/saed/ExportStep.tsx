@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { saedMethodsText } from '../../core/saed/methods';
 import { ringLattice } from '../../core/saed/phases';
 import { formatHkl } from '../../core/xrd/reference/hkl';
@@ -19,7 +19,9 @@ import {
 import { haloWindowOf, type SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { useCandidates } from './PhasesStep';
+import { MethodsSection } from './MethodsSection';
 import { labelPlacement } from './overlay';
+import { canvasPng, drawCentre, patternCanvas } from './patternImage';
 import { SaedPlot } from './SaedPlot';
 import { SAED_SESSION_HINT, saedSession } from './session';
 
@@ -41,16 +43,7 @@ async function labelledImage(
   rings: readonly Ring[],
   labels: readonly string[],
 ): Promise<Blob> {
-  const source = image.source as { width: number; height: number };
-  const { width, height } = source;
-  const k = width / image.width;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('A canvas is not available in this browser.');
-  ctx.drawImage(image.source, 0, 0, width, height);
-  const unit = Math.max(1, Math.max(width, height) / 1000);
+  const { canvas, ctx, k, unit } = patternCanvas(image);
   ctx.font = `${Math.round(13 * unit)}px sans-serif`;
   ctx.textBaseline = 'bottom';
   rings.forEach((ring, i) => {
@@ -72,21 +65,11 @@ async function labelledImage(
     ctx.strokeText(labels[i] ?? '', x, y);
     ctx.fillText(labels[i] ?? '', x, y);
   });
-  ctx.strokeStyle = '#ff3b3b';
-  ctx.lineWidth = 2 * unit;
-  ctx.beginPath();
-  ctx.moveTo(centre.x * k - 10 * unit, centre.y * k);
-  ctx.lineTo(centre.x * k + 10 * unit, centre.y * k);
-  ctx.moveTo(centre.x * k, centre.y * k - 10 * unit);
-  ctx.lineTo(centre.x * k, centre.y * k + 10 * unit);
-  ctx.stroke();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('The image is too large for this browser.');
-  return blob;
+  drawCentre(ctx, centre, k, unit);
+  return canvasPng(canvas);
 }
 
 function ExportView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
-  const [copied, setCopied] = useState<string | null>(null);
   const { profile, rings, scale } = useRings(image, data);
   const spacings = useMemo(() => ringSpacings(rings, scale), [rings, scale]);
   const { shown } = useCandidates(data, spacings);
@@ -190,16 +173,6 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
     downloadBlob(await labelledImage(image, centre, rings, labels), `${fileStem(name)}-rings.png`);
   };
 
-  const copy = async () => {
-    if (!methods) return;
-    try {
-      await navigator.clipboard.writeText(methods);
-      setCopied('Copied.');
-    } catch {
-      setCopied('Copying was blocked; select the text and copy it instead.');
-    }
-  };
-
   return (
     <>
       <SaedPlot
@@ -230,26 +203,10 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         </div>
       </section>
 
-      <section class="material-section" aria-labelledby="saed-methods">
-        <h3 id="saed-methods" class="export-title">
-          Methods text
-        </h3>
-        {methods ? (
-          <>
-            <textarea class="methods-text" readOnly rows={8} value={methods} />
-            <div class="radiation-fields">
-              <button type="button" class="btn" onClick={() => void copy()}>
-                Copy the methods text
-              </button>
-              <span role="status" class="field-hint">
-                {copied}
-              </span>
-            </div>
-          </>
-        ) : (
-          <p class="field-hint">Calibrate the pattern (step 4) to get a methods text.</p>
-        )}
-      </section>
+      <MethodsSection
+        text={methods}
+        missing="Calibrate the pattern (step 4) to get a methods text."
+      />
 
       <SessionSection
         codec={saedSession}
