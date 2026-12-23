@@ -13,6 +13,7 @@ import { PARTICLE_SESSION_HINT, particleSession } from './session';
 import { pixelAspect, pixelNm, pixelPerNm } from '../../core/microscopy/pixelSize';
 import { FORMAT_NAMES, IMAGE_ACCEPT, imageInfo, sha256Hex } from './imageFile';
 import { isScaleFromFile, scaleFromFile } from './fileScale';
+import { isWithoutDataBar, withoutDataBar } from './dataBarCrop';
 import { cacheImage, clearImageCache, useImage } from './useImage';
 
 const sizeText = (bytes: number) =>
@@ -27,7 +28,8 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
   const hasWork =
     data.measurements.length > 0 ||
     (data.scale !== null && !isScaleFromFile(data)) ||
-    data.crop !== null ||
+    (data.crop !== null &&
+      !(imageState.status === 'ready' && isWithoutDataBar(imageState.image, data.crop))) ||
     data.detect.particles.length > 0;
   // A session opened from a file, or an image the browser dropped: the numbers are here, the
   // pixels are not.
@@ -82,7 +84,13 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
         'The pixels are not square according to the file, but sizes are calculated as if they were.',
       );
     const info = imageInfo(image, { id, name, synthetic, bytes: bytes.length, sha256 });
-    update({ ...initialParticleData, pool: data.pool, image: info, scale: scaleFromFile(info) });
+    update({
+      ...initialParticleData,
+      pool: data.pool,
+      image: info,
+      scale: scaleFromFile(info),
+      crop: withoutDataBar(image),
+    });
     setBusy(null);
   };
 
@@ -188,6 +196,13 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
                   </p>
                 )}
                 {info.synthetic && <p class="message">{EXAMPLE_DESCRIPTION}</p>}
+                {isWithoutDataBar(image, data.crop) && (
+                  <p class="message">
+                    <strong>Data bar left out:</strong> the strip at the bottom with the scale bar
+                    and settings is not searched for particles. You can change the area in the next
+                    step.
+                  </p>
+                )}
                 {info.notes.map((note) => (
                   <p key={note} class="message is-warning">
                     <strong>Check:</strong> {note}

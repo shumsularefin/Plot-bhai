@@ -686,6 +686,8 @@ try {
   await heading().waitFor();
   await page.getByRole('button', { name: 'Try with example data' }).click();
   await page.getByText('Shown at').waitFor({ timeout: 15_000 });
+  // The data bar at the bottom is recognised and left out without being asked.
+  await page.getByText('Data bar left out:').waitFor();
   await next('Crop and scale');
   // The automatic finder must put the ends on the tick centres: 200 px, as drawn.
   await page.getByRole('button', { name: 'Find the scale bar automatically' }).click();
