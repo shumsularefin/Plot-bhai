@@ -184,8 +184,9 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
                 </dl>
                 {isScaleFromFile(data) && (
                   <p class="message">
-                    <strong>Scale set:</strong> the pixel size stored in the file is used, so step 2
-                    is already filled in. If the picture has a scale bar, check that the two agree.
+                    <strong>Scale set:</strong> the pixel size stored in the file is used, so the
+                    Scale step is already filled in. If the picture has a scale bar, check that the
+                    two agree.
                   </p>
                 )}
                 {image.workScale < 1 && (

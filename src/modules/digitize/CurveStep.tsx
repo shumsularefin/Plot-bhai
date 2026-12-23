@@ -346,7 +346,7 @@ function TraceSummary({
       {calibrationProblem ? (
         <p class="message is-warning">
           <strong>Check:</strong> the axes are not calibrated yet, so the curve cannot be turned
-          into numbers. {calibrationProblem} (step 2)
+          into numbers. {calibrationProblem} (the Axes step)
         </p>
       ) : curve ? (
         <>

@@ -252,6 +252,8 @@ export interface LambdaMax {
   /** The absorbance-like value at the maximum: A, or F(R) for reflectance. */
   value: number;
   quantity: 'absorbance' | 'kubelka-munk';
+  /** The highest point is the first or last one searched, so the curve may rise further beyond it. */
+  atEnd: boolean;
 }
 
 /**
@@ -270,11 +272,19 @@ export function lambdaMax(
   const y = toQuantity(values, meaning, quantity);
   if (!y) return null;
   let best: LambdaMax | null = null;
+  let first = -1;
+  let last = -1;
+  let at = -1;
   for (let i = 0; i < y.length; i++) {
     const w = wavelengthNm[i] as number;
     const v = y[i] as number;
     if (w < fromNm || w > toNm || !Number.isFinite(v)) continue;
-    if (best === null || v > best.value) best = { wavelengthNm: w, value: v, quantity };
+    if (first < 0) first = i;
+    last = i;
+    if (best === null || v > best.value) {
+      best = { wavelengthNm: w, value: v, quantity, atEnd: false };
+      at = i;
+    }
   }
-  return best;
+  return best && { ...best, atEnd: at === first || at === last };
 }

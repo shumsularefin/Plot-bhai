@@ -2,7 +2,7 @@ import { useMemo } from 'preact/hooks';
 import type { RadiusScale } from '../../core/saed/calibration';
 import { formatHkl } from '../../core/xrd/reference/hkl';
 import { PlotPanel } from '../../ui/plot/PlotPanel';
-import type { PeakLabel } from '../../ui/plot/peakLabels';
+import type { PeakLabelSet } from '../../ui/plot/peakLabels';
 import type { ReferenceLane } from '../../ui/plot/ReferenceLanes';
 import type { SeriesSource } from '../../ui/plot/series';
 import type { Candidate, Profile, Ring } from './analysis';
@@ -15,6 +15,76 @@ export function plotX(radius: number, scale: RadiusScale | null): number {
 
 export function radiusOfX(x: number, scale: RadiusScale | null): number {
   return scale ? scale.toRadius(x / 10) : x;
+}
+
+export const axisLabels = (scale: RadiusScale | null) => ({
+  x: scale ? 'g = 1/d (1/nm)' : 'Radius (pixels)',
+  y: 'Intensity (grey level)',
+});
+
+/** A label above each ring's peak in the profile: its number, or its d-spacing. */
+export function ringLabels(
+  profile: Profile,
+  rings: readonly Ring[],
+  scale: RadiusScale | null,
+  labelBy: 'number' | 'd' = 'number',
+  withBackground = false,
+): PeakLabelSet {
+  const at = withBackground ? profile.value : profile.net;
+  const step =
+    profile.r.length > 1
+      ? ((profile.r[profile.r.length - 1] as number) - (profile.r[0] as number)) /
+        (profile.r.length - 1)
+      : 1;
+  const byD = labelBy === 'd' && scale !== null;
+  return {
+    labels: rings.map((ring) => {
+      const i = Math.max(
+        0,
+        Math.min(at.length - 1, Math.round((ring.radius - (profile.r[0] as number)) / step)),
+      );
+      return {
+        x: plotX(ring.radius, scale),
+        y: at[i] as number,
+        text: byD ? `${(1 / scale.toG(ring.radius)).toFixed(3)}` : String(ring.n),
+      };
+    }),
+    key: [byD ? 'Rings labelled with d (Å)' : 'Rings numbered from the centre'],
+  };
+}
+
+/** The lines of each candidate inside the measured range, as a stick lane (needs a calibration). */
+export function phaseLanes(
+  profile: Profile,
+  scale: RadiusScale | null,
+  candidates: readonly Candidate[],
+): ReferenceLane[] {
+  if (!scale) return [];
+  const [x0, x1] = [
+    plotX(profile.r[0] as number, scale),
+    plotX(profile.r[profile.r.length - 1] as number, scale),
+  ];
+  return candidates.map((c, i) => {
+    const found = new Set(c.match.rings.flatMap((r) => r.lines.map((l) => l.line)));
+    return {
+      id: c.phase.id,
+      name: `${c.phase.name} (${c.phase.formula})`,
+      note: `explains ${Math.round(c.match.explained * 100)} % of rings`,
+      colorIndex: i + 1,
+      lines: c.lines
+        .filter((l) => {
+          const x = 10 / l.d;
+          return x >= x0 && x <= x1;
+        })
+        .map((l) => ({
+          x: 10 / l.d,
+          height: l.intensity === null ? 0.5 : Math.sqrt(l.intensity / 100),
+          tag: formatHkl(l.hkl.slice(0, 1)),
+          label: `${c.phase.name} ${formatHkl(l.hkl)}, d ${l.d.toFixed(3)} Å${l.intensity === null ? '' : `, I ${l.intensity.toFixed(0)} %`}`,
+          found: found.has(l),
+        })),
+    };
+  });
 }
 
 interface SaedPlotProps {
@@ -60,75 +130,19 @@ export function SaedPlot(props: SaedPlotProps) {
     ];
   }, [profile, scale, props.withBackground]);
 
-  const labels = useMemo(() => {
-    const at = props.withBackground ? profile.value : profile.net;
-    const step =
-      profile.r.length > 1
-        ? ((profile.r[profile.r.length - 1] as number) - (profile.r[0] as number)) /
-          (profile.r.length - 1)
-        : 1;
-    const list: PeakLabel[] = rings.map((ring) => {
-      const i = Math.max(
-        0,
-        Math.min(at.length - 1, Math.round((ring.radius - (profile.r[0] as number)) / step)),
-      );
-      return {
-        x: plotX(ring.radius, scale),
-        y: at[i] as number,
-        text:
-          props.labelBy === 'd' && scale
-            ? `${(1 / scale.toG(ring.radius)).toFixed(3)}`
-            : String(ring.n),
-      };
-    });
-    return {
-      labels: list,
-      key: [
-        props.labelBy === 'd' && scale
-          ? 'Rings labelled with d (Å)'
-          : 'Rings numbered from the centre',
-      ],
-    };
-  }, [rings, profile, scale, props.labelBy, props.withBackground]);
+  const labels = useMemo(
+    () => ringLabels(profile, rings, scale, props.labelBy, props.withBackground),
+    [rings, profile, scale, props.labelBy, props.withBackground],
+  );
 
-  const lanes = useMemo<ReferenceLane[]>(() => {
-    if (!scale) return [];
-    const [x0, x1] = [
-      plotX(profile.r[0] as number, scale),
-      plotX(profile.r[profile.r.length - 1] as number, scale),
-    ];
-    return candidates.map((c, i) => {
-      const found = new Set(c.match.rings.flatMap((r) => r.lines.map((l) => l.line)));
-      return {
-        id: c.phase.id,
-        name: `${c.phase.name} (${c.phase.formula})`,
-        note: `explains ${Math.round(c.match.explained * 100)} % of rings`,
-        colorIndex: i + 1,
-        lines: c.lines
-          .filter((l) => {
-            const x = 10 / l.d;
-            return x >= x0 && x <= x1;
-          })
-          .map((l) => ({
-            x: 10 / l.d,
-            height: l.intensity === null ? 0.5 : Math.sqrt(l.intensity / 100),
-            tag: formatHkl(l.hkl.slice(0, 1)),
-            label: `${c.phase.name} ${formatHkl(l.hkl)}, d ${l.d.toFixed(3)} Å${l.intensity === null ? '' : `, I ${l.intensity.toFixed(0)} %`}`,
-            found: found.has(l),
-          })),
-      };
-    });
-  }, [candidates, scale, profile]);
+  const lanes = useMemo(() => phaseLanes(profile, scale, candidates), [candidates, scale, profile]);
 
   return (
     <PlotPanel
       sources={sources}
       settings={data.plot}
       onSettingsChange={(patch) => update({ plot: { ...data.plot, ...patch } })}
-      labels={() => ({
-        x: calibrated ? 'g = 1/d (1/nm)' : 'Radius (pixels)',
-        y: 'Intensity (grey level)',
-      })}
+      labels={() => axisLabels(scale)}
       xName={calibrated ? 'g' : 'Radius'}
       xUnit={calibrated ? '1/nm' : 'px'}
       exportName={props.exportName}

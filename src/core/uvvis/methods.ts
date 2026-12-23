@@ -26,6 +26,8 @@ export interface UvvisMethodsInput {
     transition: TransitionId;
     /** Whether a band gap fit was obtained for this spectrum. */
     fitted: boolean;
+    /** The spectrum has no absorption edge, or stands for the blank of another (see edge.ts). */
+    noEdge: boolean;
     /** How Eg was read from the Tauc line, and the sub-gap baseline region (eV) when one was used. */
     gapMethod: GapMethod;
     baselineEv: [number, number] | null;
@@ -120,14 +122,46 @@ export function uvvisMethodsParagraph(input: UvvisMethodsInput): string {
   );
 
   const fitted = spectra.filter((s) => s.fitted);
-  if (fitted.length === 0) {
-    sentences.push('No band gap fit was obtained.');
-    return sentences.join(' ');
+  const noEdge = spectra.filter((s) => s.noEdge && !s.fitted);
+  if (fitted.length > 0) sentences.push(...gapSentences(fitted, spectra.length));
+  else if (noEdge.length === 0) sentences.push('No band gap fit was obtained.');
+  if (noEdge.length > 0)
+    sentences.push(
+      `No band gap is given for ${list(noEdge.map((s) => s.name))}, which ${noEdge.length === 1 ? 'shows' : 'show'} no absorption edge.`,
+    );
+
+  const banded = spectra.filter((s) => s.bands.count > 0);
+  if (banded.length > 0) {
+    const thresholds = unique(banded.map((s) => `${number(s.bands.prominencePercent)} %`));
+    const hand = banded.reduce((n, s) => n + s.bands.hand, 0);
+    const shoulders = banded.reduce((n, s) => n + s.bands.shoulders, 0);
+    sentences.push(
+      `Absorption band maxima were located as local maxima of the absorbance (F(R) for diffuse reflectance) with a prominence of at least ${list(thresholds)} of the value range, the position taken from a parabola through the highest point and its two neighbours${hand > 0 ? `; ${hand} band${hand === 1 ? ' was' : 's were'} added by hand` : ''}${shoulders > 0 ? `; ${shoulders} shoulder${shoulders === 1 ? ' was' : 's were'} taken from minima of the Savitzky–Golay second derivative` : ''}.`,
+    );
   }
+  const fits = spectra.filter((s) => s.bandFit);
+  if (fits.length > 0)
+    sentences.push(
+      `Overlapping bands were fitted on the photon energy axis with ${list(
+        fits.map((s) => {
+          const f = s.bandFit as NonNullable<(typeof s)['bandFit']>;
+          return `${f.count} ${f.profile} band${f.count === 1 ? '' : 's'} plus a straight background over ${number(f.fromNm)}–${number(f.toNm)} nm (${s.name})`;
+        }),
+      )}, by least squares.`,
+    );
+  sentences.push(`Analysis used ${input.software}.`);
+  return sentences.join(' ');
+}
+
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** How the band gaps of the fitted spectra were found; `total` counts every spectrum. */
+function gapSentences(fitted: UvvisMethodsInput['spectra'], total: number): string[] {
+  const sentences: string[] = [];
   const byTransition = unique(fitted.map((s) => s.transition)).map((id) => {
     const names = fitted.filter((s) => s.transition === id).map((s) => s.name);
     const { nText, label } = TRANSITIONS[id];
-    return `n = ${nText} (${label.toLowerCase()} transition) for ${fitted.length === names.length ? 'all spectra' : list(names)}`;
+    return `n = ${nText} (${label.toLowerCase()} transition) for ${total === names.length ? 'all spectra' : list(names)}`;
   });
   const methods = unique(fitted.map((s) => s.gapMethod));
   const whom = (method: GapMethod) => {
@@ -298,28 +332,5 @@ export function uvvisMethodsParagraph(input: UvvisMethodsInput): string {
     sentences.push(
       `The optical conductivity was estimated as σ = ε₀cnα (S/m; from M. Fox, Optical Properties of Solids, Oxford University Press, eqs. 7.15 and 7.18, with κ = ε₂/2n), with ε₀ = 8.8541878188 × 10⁻¹² F/m (CODATA 2022) and a refractive index assumed constant over the spectrum, n = ${list(unique(conductivity.map((s) => number(s.conductivityIndex as number))))}.`,
     );
-
-  const banded = spectra.filter((s) => s.bands.count > 0);
-  if (banded.length > 0) {
-    const thresholds = unique(banded.map((s) => `${number(s.bands.prominencePercent)} %`));
-    const hand = banded.reduce((n, s) => n + s.bands.hand, 0);
-    const shoulders = banded.reduce((n, s) => n + s.bands.shoulders, 0);
-    sentences.push(
-      `Absorption band maxima were located as local maxima of the absorbance (F(R) for diffuse reflectance) with a prominence of at least ${list(thresholds)} of the value range, the position taken from a parabola through the highest point and its two neighbours${hand > 0 ? `; ${hand} band${hand === 1 ? ' was' : 's were'} added by hand` : ''}${shoulders > 0 ? `; ${shoulders} shoulder${shoulders === 1 ? ' was' : 's were'} taken from minima of the Savitzky–Golay second derivative` : ''}.`,
-    );
-  }
-  const fits = spectra.filter((s) => s.bandFit);
-  if (fits.length > 0)
-    sentences.push(
-      `Overlapping bands were fitted on the photon energy axis with ${list(
-        fits.map((s) => {
-          const f = s.bandFit as NonNullable<(typeof s)['bandFit']>;
-          return `${f.count} ${f.profile} band${f.count === 1 ? '' : 's'} plus a straight background over ${number(f.fromNm)}–${number(f.toNm)} nm (${s.name})`;
-        }),
-      )}, by least squares.`,
-    );
-  sentences.push(`Analysis used ${input.software}.`);
-  return sentences.join(' ');
+  return sentences;
 }
-
-const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

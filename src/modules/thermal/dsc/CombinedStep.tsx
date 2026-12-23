@@ -16,6 +16,7 @@ import { COMBINED_UNVERIFIED_NOTE, useCombined } from './combinedAnalysis';
 import type { DscData } from './data';
 import { heatFlowLabel } from './DscPlot';
 import { num } from './EventsStep';
+import { GoTo } from './GoTo';
 
 interface Option {
   id: string;
@@ -128,9 +129,12 @@ export function DscCombinedStep({ data, update }: StepContext<DscData>) {
 
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no DSC curve yet. Go back to the earlier steps.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>
+          There is no DSC curve yet: {cleaned && !cleaned.ok ? cleaned.error : 'no run is loaded.'}
+        </p>
+        <GoTo to={data.file ? 'clean' : 'upload'} />
+      </div>
     );
   }
   if (!combined.ok) {
@@ -229,7 +233,10 @@ export function DscCombinedStep({ data, update }: StepContext<DscData>) {
           DSC events read against the mass (guidance)
         </h3>
         {view.events.length === 0 && (
-          <p class="field-hint">No DSC events were found. Go back to step 3.</p>
+          <div class="message">
+            <p>No DSC events were found, so there is nothing to read against the mass.</p>
+            <GoTo to="events" />
+          </div>
         )}
         {view.events.map((event, i) => {
           const correlation = c.correlations[i];

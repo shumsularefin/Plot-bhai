@@ -135,8 +135,8 @@ export function BandGapStep({ data, update }: StepContext<UvvisData>) {
         </div>
       )}
       <p class="field-hint">
-        The band gap is estimated from the cleaned spectrum of step 2. Each spectrum has its own
-        settings below.
+        The band gap is estimated from the cleaned spectrum of the Clean step. Each spectrum has its
+        own settings below.
       </p>
       <p class="field-hint" role="status">
         {gaps.analyses ? '' : 'Updating the band gap for the new settings…'}

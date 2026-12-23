@@ -35,4 +35,4 @@ export const particleSession = createSessionCodec<ParticleData>({
 
 /** What the particle session file holds and leaves out, shown beside its buttons. */
 export const PARTICLE_SESSION_HINT =
-  'The session file holds every setting, the scale, the particles you detected or drew, your hand measurements and the pooled images, but not the image itself, which stays on your device. Opened later (or on another computer), the distribution, tables and pooled images work at once; to see the particles on the image, load the same image file in step 1, which is checked against the fingerprint of the file. Opening a file replaces the analysis you have now.';
+  'The session file holds every setting, the scale, the particles you detected or drew, your hand measurements and the pooled images, but not the image itself, which stays on your device. Opened later (or on another computer), the distribution, tables and pooled images work at once; to see the particles on the image, load the same image file in the Upload step, which is checked against the fingerprint of the file. Opening a file replaces the analysis you have now.';

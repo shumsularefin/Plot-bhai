@@ -196,8 +196,8 @@ export function ImageStep({ data, update }: StepContext<ShotData>) {
                 <HelpTip term="straightening">
                   <p>
                     A photographed or skewed figure should be turned until its {target.axes.x} axis
-                    is level: the curve is read one pixel column at a time. The calibration in step
-                    2 says how far off the axis still is.
+                    is level: the curve is read one pixel column at a time. The calibration in the
+                    Axes step says how far off the axis still is.
                   </p>
                 </HelpTip>
               </span>

@@ -11,9 +11,9 @@ import { METHOD_LABELS, type DscMethodsData } from './data';
 import { SAPPHIRE } from './example';
 import { dscMethodsText } from './methodsText';
 import { dscMethodsSession } from './session';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 2;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../../ui/wizard/StepButton';
+import { dscMethodsSteps } from './steps';
 
 interface View {
   headline: string;
@@ -217,9 +217,10 @@ export function DscMethodsResultsStep({ data, update }: StepContext<DscMethodsDa
 
   if (typeof view === 'string') {
     return (
-      <p class="message is-error" role="alert">
-        {view}
-      </p>
+      <div class="message is-error" role="alert">
+        <p>{view}</p>
+        <GoTo to="setup" />
+      </div>
     );
   }
   const copy = async () => {
@@ -282,7 +283,7 @@ export function DscMethodsResultsStep({ data, update }: StepContext<DscMethodsDa
         codec={dscMethodsSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(dscMethodsSteps, 'results')}
         stem={`dsc-${data.method}`}
       />
     </div>

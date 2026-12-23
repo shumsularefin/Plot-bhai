@@ -32,7 +32,7 @@ export interface XrdData {
   instrument: InstrumentState;
   /** Size and strain settings, shared by all patterns, plus each pattern's peak choices. */
   results: ResultsSettings;
-  /** Reference phases chosen in steps 3 and 4. */
+  /** Reference phases chosen in the Material and Phases steps. */
   material: MaterialState;
   /** Texture coefficient and crystallinity settings (results step). */
   analysis: AnalysisSettings;

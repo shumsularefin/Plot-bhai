@@ -12,7 +12,8 @@ export function ShotGate({
   children: (image: ShotImage) => ComponentChildren;
 }) {
   const state = useShotImage(useTarget().imageKey, data.image, data.rotation);
-  if (state.status === 'none') return <p>No image is loaded. Go back to step 1 to add one.</p>;
+  if (state.status === 'none')
+    return <p>No image is loaded. Go back to the Image step to add one.</p>;
   if (state.status === 'loading') return <p class="loading">Opening the image…</p>;
   if (state.status === 'error')
     return (
