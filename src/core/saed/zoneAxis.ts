@@ -30,8 +30,11 @@
  * Ranking. Each solution has a cost, −2 ln of its relative likelihood; the lowest wins:
  *   (e/σ_e)²                      σ_e = 0.7 % (lens distortion) and the error of the fitted basis;
  *   ((s − 1)/σ_s)²                with a calibration, σ_s = 40 % of the scale error allowed;
- *   20 × share of strong spots    predicted, kinematic |F|² at least 10 % of the strongest, inside
- *     that are missing            the measured range, not hidden, but not observed;
+ *   25 m / (S + 6)                of S strong spots, m are missing: predicted, with a kinematic |F|²
+ *                                 at least 10 % of the strongest, inside the measured range and
+ *                                 not hidden, but not observed (+ 6: few spots say little);
+ *   6 ln K                        when the zone has K times as many lattice points as the basis
+ *                                 found, so that all the others must be too weak to see;
  *   3 per forbidden spot observed that double diffraction cannot explain;
  *   2 ln N                        N the number of different zones of the phase with an axis no
  *                                 longer than this one: a large cell and a high-index axis offer
@@ -347,7 +350,9 @@ export interface ZoneSolution {
 
 const SIGMA_DISTORTION = 0.007;
 const STRONG = 0.1;
-const MISSING_COST = 20;
+const MISSING_COST = 25;
+const MISSING_SOFTENING = 6;
+const SUBLATTICE_COST = 6;
 const FORBIDDEN_COST = 3;
 /** Solutions whose cost is within this of the best fit about equally well. */
 export const RIVAL_COST = 6;
@@ -469,11 +474,17 @@ function findPairs(zone: ZonePhase, observed: ObservedPattern, options: IndexOpt
       if (distortion > maxDistortion) continue;
       if (observed.calibrated && Math.abs(scale - 1) > tol) continue;
       const axis = crossHkl(first.h, second.h);
-      const zones = zonesUpTo(zone, axisLength(zone, axis, cross(p1, p2)));
+      const area = cross(p1, p2);
+      const length = axisLength(zone, axis, area);
+      // How many times finer the whole zone is than the net of the two reflections.
+      const finer = (area * zone.volume) / (zone.centring.length * length);
+      if (finer > MAX_SUBLATTICE + 0.5) continue;
+      const zones = zonesUpTo(zone, length);
       const cost =
         (distortion / sigmaE) ** 2 +
         (observed.calibrated ? ((scale - 1) / sigmaS) ** 2 : 0) +
-        2 * Math.log(Math.max(1, zones));
+        2 * Math.log(Math.max(1, zones)) +
+        SUBLATTICE_COST * Math.log(Math.max(1, finer));
       const key = labelKey(zone, first.h, second.h);
       const old = found.get(key);
       if (!old || cost < old.cost)
@@ -539,19 +550,15 @@ function zoneNet(zone: ZonePhase, h1: Hkl, h2: Hkl, p1: Vec2, p2: Vec2) {
   return { axis, extra, at };
 }
 
-/**
- * Works out one solution in full: every spot, every predicted spot, and the rest of the cost. Null
- * when the zone has far more reflections than the pattern shows.
- */
+/** Works out one solution in full: every spot, every predicted spot, and the rest of the cost. */
 function complete(
   zone: ZonePhase,
   pair: Pair,
   observed: ObservedPattern,
   options: IndexOptions,
-): ZoneSolution | null {
+): ZoneSolution {
   const { h1, h2, p1, p2 } = pair;
   const net = zoneNet(zone, h1, h2, p1, p2);
-  if (net.extra.length > MAX_SUBLATTICE) return null;
   // Best rotation and scale of the calculated net onto the measured spots, by least squares.
   let re = 0;
   let im = 0;
@@ -683,7 +690,10 @@ function complete(
     missing,
     otherLabels: 0,
     chance: 12 * pair.distortion ** 2 * zones,
-    cost: pair.cost + (MISSING_COST * missing) / Math.max(1, strong) + FORBIDDEN_COST * outright,
+    cost:
+      pair.cost +
+      (MISSING_COST * missing) / (strong + MISSING_SOFTENING) +
+      FORBIDDEN_COST * outright,
     fromStructure: zone.fromStructure,
   };
 }
@@ -741,7 +751,6 @@ export function indexPattern(
     for (const pair of findPairs(zone, observed, options).slice(0, MAX_PAIRS)) {
       if (pair.cost > lowest + CUTOFF_COST) break;
       const solution = complete(zone, pair, observed, options);
-      if (!solution) continue;
       lowest = Math.min(lowest, solution.cost);
       const key = solution.family.join();
       families.set(key, [...(families.get(key) ?? []), solution]);

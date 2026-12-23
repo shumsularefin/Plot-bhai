@@ -97,12 +97,20 @@ export function findAnnotations(
   width: number,
   height: number,
   centre: { x: number; y: number },
-  options: { minSize: number; keepRadius: number; margin?: number; white?: number },
+  options: {
+    minSize: number;
+    keepRadius: number;
+    margin?: number;
+    white?: number;
+    /** Do not start an annotation from a solid round group: in a spot pattern, a saturated spot. */
+    keepDiscs?: boolean;
+  },
 ): AnnotationBox[] {
   const white = options.white ?? 250;
   const bright = new Uint8Array(width * height);
   for (let i = 0; i < bright.length; i++) bright[i] = (data[i] as number) >= white ? 1 : 0;
   const { labels, count } = connectedComponents(bright, width, height);
+  const area = new Int32Array(count + 1);
   const box = Array.from({ length: count + 1 }, () => ({
     x0: Infinity,
     y0: Infinity,
@@ -112,6 +120,7 @@ export function findAnnotations(
   for (let i = 0; i < labels.length; i++) {
     const l = labels[i] as number;
     if (!l) continue;
+    area[l] = (area[l] as number) + 1;
     const x = i % width;
     const y = (i - x) / width;
     const b = box[l] as AnnotationBox;
@@ -128,8 +137,17 @@ export function findAnnotations(
     return Math.hypot(nx - centre.x, ny - centre.y) >= options.keepRadius;
   };
   const size = (b: AnnotationBox) => Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1;
+  // A disc fills π/4 of its box; letters and bars are open or long.
+  const isDisc = (b: AnnotationBox, pixels: number) => {
+    const w = b.x1 - b.x0 + 1;
+    const h = b.y1 - b.y0 + 1;
+    return Math.max(w, h) < 1.5 * Math.min(w, h) && pixels > 0.65 * w * h;
+  };
+  const discs = new Set(
+    options.keepDiscs ? box.filter((b, l) => b.x1 >= b.x0 && isDisc(b, area[l] as number)) : [],
+  );
   const all = box.slice(1).filter((b) => b.x1 >= b.x0 && valid(b));
-  const taken = all.map((b) => size(b) >= options.minSize);
+  const taken = all.map((b) => size(b) >= options.minSize && !discs.has(b));
   // Small pieces of the same label (dots, superscripts, the gap in a letter) lie within one
   // annotation size of a large piece: they are taken too, until no more join.
   const gap = options.minSize;

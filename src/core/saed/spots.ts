@@ -23,8 +23,8 @@
  * (i + ½, j + ½).
  */
 
-import type { CentrePoint, GrayImage } from './centre';
-import { whiteTopHat } from './filters';
+import { beamStopMask, type CentrePoint, type GrayImage } from './centre';
+import { findAnnotations, maskOutside, whiteTopHat } from './filters';
 
 export interface Spot {
   /** Centroid, continuous image coordinates. */
@@ -102,18 +102,18 @@ export function directBeamRadius(img: GrayImage, centre: CentrePoint): number {
         level = data[y * width + x] as number;
         top = y * width + x;
       }
-  // The level the beam stands on: the median on a circle well outside it.
+  // The level the beam stands on: the median on a circle just outside it, in the glow around it.
   const around: number[] = [];
   for (let k = 0; k < 180; k++) {
-    const x = Math.floor(centre.x + 0.35 * short * Math.cos((k * Math.PI) / 90));
-    const y = Math.floor(centre.y + 0.35 * short * Math.sin((k * Math.PI) / 90));
+    const x = Math.floor(centre.x + 0.1 * short * Math.cos((k * Math.PI) / 90));
+    const y = Math.floor(centre.y + 0.1 * short * Math.sin((k * Math.PI) / 90));
     if (x >= 0 && y >= 0 && x < width && y < height) around.push(data[y * width + x] as number);
   }
   around.sort((p, q) => p - q);
   const base = around[around.length >> 1] ?? 0;
   if (top < 0 || level < base + 0.2 * ((img.white ?? 255) - base)) return 0;
   const half = base + (level - base) / 2;
-  const limit = 0.15 * short;
+  const limit = 0.08 * short;
   const seen = new Set<number>([top]);
   const stack = [top];
   let radius = 0;
@@ -337,4 +337,70 @@ export function spotAt(
   const spot = top < 0 ? null : measure(net, width, height, top, 0, options.window);
   if (spot && Math.hypot(spot.x - at.x, spot.y - at.y) <= reach) return spot;
   return { x: at.x, y: at.y, height: 0, intensity: 0, fwhm: 0 };
+}
+
+export interface SpotSettings {
+  /** Largest spot expected, pixels; null = 4 % of the short side of the image. */
+  window: number | null;
+  minSnr: number;
+  minHeightPercent: number;
+  /** Nothing is searched nearer the centre than this, pixels; null = just outside the direct beam. */
+  innerRadius: number | null;
+  /** Leave out burned-in scale bars and labels. */
+  maskAnnotations: boolean;
+}
+
+export const DEFAULT_SPOT_SETTINGS: SpotSettings = {
+  window: null,
+  ...DEFAULT_SPOT_SEARCH,
+  innerRadius: null,
+  maskAnnotations: true,
+};
+
+export interface SpotSearch {
+  spots: Spot[];
+  /** The filtered image, for measuring a spot the user clicks. */
+  net: Float32Array;
+  /** 0 on annotations and the beam stop. */
+  mask: Uint8Array;
+  /** The window and the inner radius used, pixels. */
+  window: number;
+  innerRadius: number;
+}
+
+/** The whole search on one image: filter, masks, direct beam and spots. */
+export function searchSpots(
+  img: GrayImage,
+  centre: CentrePoint,
+  settings: SpotSettings = DEFAULT_SPOT_SETTINGS,
+): SpotSearch {
+  const { width, height, data } = img;
+  const short = Math.min(width, height);
+  const window = Math.max(5, Math.round(settings.window ?? Math.max(15, 0.04 * short)));
+  const beam = directBeamRadius(img, centre);
+  const innerRadius = settings.innerRadius ?? Math.max(0.01 * short, beam > 0 ? 1.4 * beam + 3 : 0);
+  const net = spotImage(img, window);
+  const mask = beamStopMask(img, centre);
+  if (settings.maskAnnotations) {
+    const boxes = findAnnotations(data, width, height, centre, {
+      minSize: Math.max(12, 0.015 * short),
+      keepRadius: innerRadius,
+      keepDiscs: true,
+      ...(img.white !== undefined && { white: img.white }),
+    });
+    maskOutside(boxes, width, height).forEach((v, i) => {
+      if (!v) mask[i] = 0;
+    });
+  }
+  const spots = findSpots(net, width, height, centre, {
+    window,
+    minSnr: settings.minSnr,
+    minHeightPercent: settings.minHeightPercent,
+    innerRadius,
+    minSeparation: Math.max(4, 0.008 * short),
+    // Whole grey levels hide noise below about one; deeper images have finer steps.
+    noiseFloor: img.white === undefined ? 1 : 1e-5 * img.white,
+    mask,
+  });
+  return { spots, net, mask, window, innerRadius };
 }

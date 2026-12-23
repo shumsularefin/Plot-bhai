@@ -18,6 +18,12 @@
  * spots out. Spots that do not belong simply add nothing. σ grows with the distance R from the
  * centre, σ² = σ₀² + (0.003 R)², since lens distortions do.
  *
+ * Weak spots halfway. A crystal can have a few weak spots at halves or thirds of a strong lattice
+ * (an ordered superstructure, or F nearly 0 for most of them), too few to win the comparison above.
+ * So of the spots the best lattice leaves out, those at the nodes of one two or three times as fine
+ * are counted; when at least two are there, and so many would be there by accident with a
+ * probability below 10⁻³ (binomial), the finer lattice is taken.
+ *
  * Refinement. g₁, g₂ and c are fitted to the explained spots by linear least squares, weighted by
  * 1/σ², from the centre outwards, so a small error of the first basis cannot give far spots the
  * wrong indices. The basis is then reduced (Lagrange–Gauss) to its two shortest vectors.
@@ -234,6 +240,47 @@ function scoreOf(
   return sum - Math.min(MAX_SHIFT_COST, dot(t.o, t.o) / (2 * centreSigma * centreSigma));
 }
 
+/** Probability of at least k successes in n trials of probability p. */
+function binomialTail(n: number, k: number, p: number): number {
+  let term = (1 - p) ** n;
+  let below = 0;
+  for (let i = 0; i < k; i++) {
+    below += term;
+    term *= ((n - i) / (i + 1)) * (p / (1 - p));
+  }
+  return Math.max(0, 1 - below);
+}
+
+/** The finer lattice that the left-out spots call for, if any (see the header). */
+function finerLattice(
+  points: readonly Vec2[],
+  sigmas: readonly number[],
+  t: Trial,
+  refine: (start: Trial) => Trial,
+): Trial | null {
+  const isOn = (p: Vec2, i: number, lattice: Trial) =>
+    nearestNode(p, lattice).residual <= 2.5 * (sigmas[i] as number);
+  const left = points.map((_, i) => i).filter((i) => !isOn(points[i] as Vec2, i, t));
+  const area = Math.abs(cross(t.a, t.b));
+  let found: { start: Trial; probability: number } | null = null;
+  for (const n of [2, 3])
+    // The lattices n times as fine: a/n with b, and a with (b + k a)/n.
+    for (let k = -1; k < n; k++) {
+      const start: Trial =
+        k < 0
+          ? { ...t, a: [t.a[0] / n, t.a[1] / n] }
+          : { ...t, b: [(t.b[0] + k * t.a[0]) / n, (t.b[1] + k * t.a[1]) / n] };
+      const hits = left.filter((i) => isOn(points[i] as Vec2, i, start));
+      if (hits.length < 2) continue;
+      const spread = hits.reduce((s, i) => s + (sigmas[i] as number) ** 2, 0) / hits.length;
+      const chance = Math.min(0.9, ((n - 1) * Math.PI * 6.25 * spread) / area);
+      const probability = binomialTail(left.length, hits.length, chance);
+      if (probability < 1e-3 && (!found || probability < found.probability))
+        found = { start, probability };
+    }
+  return found && refine(found.start);
+}
+
 /**
  * The lattice of a set of spots (image coordinates), or null when there are fewer than two spots
  * besides the centre or they all lie on one line. `centre` is where the direct beam is thought to
@@ -317,6 +364,7 @@ export function fitSpotLattice(
     if (!best || t.score > best.score) best = t;
   }
   if (!best || !(best.score > 0)) return null;
+  best = finerLattice(points, sigmas, best, refine) ?? best;
   const [a, b] = reduceBasis(best.a, best.b);
   // The node nearest to the centre given is the direct beam.
   const zero = nearestNode([0, 0], { a, b, o: best.o });
