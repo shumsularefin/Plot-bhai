@@ -52,8 +52,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .visually-hidden {
@@ -368,7 +368,7 @@ select:focus-visible,
   outline: 0;
   box-shadow:
     0 0 0 1px var(--color-focus),
-    0 0 0 4px color-mix(in srgb, var(--color-focus) 35%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, transparent);
 }
 
 input[type='checkbox'],

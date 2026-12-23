@@ -419,9 +419,10 @@
   color: var(--color-on-accent);
 }
 
-.segmented label:focus-within {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+/* Only for the keyboard: a click must not leave a frame around the choice. */
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .segmented input {
@@ -1386,7 +1387,7 @@
 }
 
 .periodic-cell:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 

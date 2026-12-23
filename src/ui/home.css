@@ -152,7 +152,7 @@
     var(--shadow-card);
 }
 
-.tool-card:focus-within {
+.tool-card:has(:focus-visible) {
   border-color: var(--color-accent);
 }
 
