@@ -208,6 +208,7 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
         button="Choose an image"
         formats="Gatan .dm3 or .dm4 (best: full camera depth, and the calibration is read from the file), TIFF, PNG or JPEG. The image stays on your device. Use an image without contrast stretching if you can."
         accept={IMAGE_ACCEPT}
+        disabled={imageState.status === 'loading'}
         onFiles={loadFiles}
       />
 

@@ -546,7 +546,7 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
         <p class="message">
           <strong>Review the outlines.</strong> Automatic detection works best on well separated
           particles with good contrast; for clumps, choose "In clumps or overlapping" in part 3.
-          Check every outline against the image and correct it with the tools under the image. The
+          Check every outline against the image and correct it with the tools beside the image. The
           result is an estimate.
         </p>
       )}

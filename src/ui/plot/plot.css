@@ -598,3 +598,7 @@ td > .check {
     order: 0;
   }
 }
+
+.segmented .plot-swatch {
+  margin-right: var(--space-2);
+}

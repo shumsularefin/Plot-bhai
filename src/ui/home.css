@@ -243,8 +243,8 @@
 .tool-chip {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
-  padding: 0 var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
   background: var(--gradient-control);
