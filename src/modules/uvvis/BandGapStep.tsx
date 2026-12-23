@@ -906,19 +906,21 @@ function ComparisonTable({
                   )}
                 </td>
                 <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`Report ${TRANSITIONS[id].label} in Results`}
-                    checked={id === selected || reported.includes(id)}
-                    disabled={id === selected}
-                    onChange={(e) =>
-                      onReport(
-                        e.currentTarget.checked
-                          ? [...reported.filter((t) => t !== id), id]
-                          : reported.filter((t) => t !== id),
-                      )
-                    }
-                  />
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Report ${TRANSITIONS[id].label} in Results`}
+                      checked={id === selected || reported.includes(id)}
+                      disabled={id === selected}
+                      onChange={(e) =>
+                        onReport(
+                          e.currentTarget.checked
+                            ? [...reported.filter((t) => t !== id), id]
+                            : reported.filter((t) => t !== id),
+                        )
+                      }
+                    />
+                  </label>
                 </td>
               </tr>
             ))}

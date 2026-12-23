@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Dock } from '../../ui/Dock';
 import {
   AUTO_THRESHOLD_NAMES,
   autoThreshold,
@@ -1048,22 +1047,20 @@ function Detector({ data, update, image }: StepContext<ParticleData> & { image: 
           ))}
       </div>
       <p class="field-hint">{current?.hint}</p>
-      <Dock label="Image with the detected particles">
-        <ImageViewer
-          image={image}
-          tool={tool}
-          crop={data.crop}
-          focusCrop
-          particles={overlays}
-          workScale={work.scale}
-          mask={mask}
-          measurements={data.measurements}
-          onPick={pick}
-          onDraw={draw}
-          onTrace={trace}
-          label="Image with the detected particles"
-        />
-      </Dock>
+      <ImageViewer
+        image={image}
+        tool={tool}
+        crop={data.crop}
+        focusCrop
+        particles={overlays}
+        workScale={work.scale}
+        mask={mask}
+        measurements={data.measurements}
+        onPick={pick}
+        onDraw={draw}
+        onTrace={trace}
+        label="Image with the detected particles"
+      />
       <div class="clean-actions">
         <button type="button" class="btn" onClick={deleteSelected} disabled={selected.size === 0}>
           Delete selected ({selected.size})

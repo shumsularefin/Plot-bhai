@@ -29,6 +29,11 @@ function useProof(tool: string): boolean {
 /** Asks the Validate button of a section to open its pop-up (sent by the offer banner). */
 const OPEN_EVENT = 'plot-bhai-validate';
 
+/** Opens the Validate pop-up of a section, from the offer banner or a menu. */
+export function openValidate(tool: string) {
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: tool }));
+}
+
 /**
  * A banner in the page, shown once for each newly finished analysis (the wizard is on its last
  * step): it offers to validate the result without covering it. "Give feedback" opens the
@@ -57,7 +62,7 @@ export function ValidateOffer({ tool, show }: { tool: string; show: boolean }) {
           class="btn btn-primary"
           onClick={() => {
             setOffered(false);
-            window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: tool }));
+            openValidate(tool);
           }}
         >
           Give feedback

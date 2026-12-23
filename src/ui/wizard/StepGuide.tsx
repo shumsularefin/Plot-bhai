@@ -1,55 +1,60 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useId, useState } from 'preact/hooks';
 
-/** Browser-only record of the steps whose tips have already been shown in full once. */
-const SEEN_KEY = 'step-guides-seen';
+/** Whether this browser's user keeps the tips open ('1') or closed ('0'); missing before a choice. */
+const OPEN_KEY = 'step-guides-open';
 
-function readSeen(): string[] {
+function readChoice(): boolean | null {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
-    return Array.isArray(stored) ? stored.filter((s) => typeof s === 'string') : [];
+    const stored = localStorage.getItem(OPEN_KEY);
+    return stored === null ? null : stored === '1';
   } catch {
-    return [];
+    return null;
   }
 }
 
-function markSeen(id: string) {
+function writeChoice(open: boolean) {
   try {
-    const seen = readSeen();
-    if (!seen.includes(id)) localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id]));
+    localStorage.setItem(OPEN_KEY, open ? '1' : '0');
   } catch {
-    // Storage blocked: the tips open in full again next time.
+    // Storage blocked: the choice lasts until the next step is opened.
   }
 }
 
 /**
- * Short numbered instructions at the top of a wizard step. They are shown in full the first
- * time a step is opened in this browser; after that only the first tip stays on screen, with a
- * button for the rest, so a returning user is not asked to read the same text again.
+ * How to do a wizard step: one line with the first tip, which opens to the numbered list. The line
+ * is highlighted until it has been opened once, so a first-time user finds it. The choice to keep
+ * the tips open or closed holds for every step and is remembered in this browser.
  */
-export function StepGuide({ id, items }: { id: string; items: readonly string[] }) {
-  const [open, setOpen] = useState(() => !readSeen().includes(id));
-  useEffect(() => markSeen(id), [id]);
+export function StepGuide({ items }: { items: readonly string[] }) {
+  const [choice, setChoice] = useState(readChoice);
+  const open = choice === true;
+  const listId = useId();
+  const toggle = () => {
+    writeChoice(!open);
+    setChoice(!open);
+  };
 
-  if (!open)
-    return (
-      <p class="step-guide-brief">
-        <span>{items[0]}</span>
-        {items.length > 1 && (
-          <button type="button" class="btn btn-quiet" onClick={() => setOpen(true)}>
-            More tips
-          </button>
-        )}
-      </p>
-    );
   return (
-    <aside class="step-guide" aria-label="How to do this step">
-      <div class="step-guide-header">
-        <p class="step-guide-title">How to do this step</p>
-        <button type="button" class="btn btn-quiet" onClick={() => setOpen(false)}>
-          Hide tips
-        </button>
-      </div>
-      <ol>
+    <aside class={`step-guide${choice === null ? ' is-new' : ''}`} aria-label="How to do this step">
+      <button
+        type="button"
+        class="step-guide-toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={toggle}
+      >
+        <span class="step-guide-title">How to do this step</span>
+        {/* A glimpse for the eye; screen readers get the tips from the list. */}
+        {!open && (
+          <span class="step-guide-first" aria-hidden="true">
+            {items[0]}
+          </span>
+        )}
+        <span class="step-guide-more">
+          {open ? 'Hide' : items.length > 1 ? `Show all ${items.length}` : 'Show'}
+        </span>
+      </button>
+      <ol id={listId} hidden={!open}>
         {items.map((item, i) => (
           <li key={i}>{item}</li>
         ))}

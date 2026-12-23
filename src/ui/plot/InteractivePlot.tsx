@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { DockCompact } from '../Dock';
+import { DockCompact, DockRoom } from '../Dock';
 import { nearestIndex } from './decimate';
 import {
   styledLabels,
@@ -16,6 +16,8 @@ import { clampDomain, panDomain, zoomDomain } from './view';
 
 const FONT_SIZE = 12;
 const LINE_WIDTH = 1.25;
+/** The least height (px) a plot is given to fit its pane; with less room the pane scrolls. */
+const MIN_FITTED_HEIGHT = 280;
 /** Plot height (px) in the bottom panel of a narrow screen. */
 const COMPACT_HEIGHT = 190;
 
@@ -48,6 +50,8 @@ export interface InteractivePlotProps {
   onMarkerDragEnd?: () => void;
   /** Plot height in px for a given width; defaults to 60 % of the width, 260 to 520 px. */
   heightFor?: (width: number) => number;
+  /** The main plot of a figure: beside the step it is no taller than the pane has room for. */
+  fitsPane?: boolean;
   /** Hide the readout line (for a secondary panel that shares the main plot's readout). */
   hideReadout?: boolean;
   /** Figure styling, applied on screen exactly as in exports. */
@@ -122,8 +126,13 @@ export function InteractivePlot(props: InteractivePlotProps) {
   const [width, setWidth] = useState(0);
   const [hoverX, setHoverX] = useState<number | null>(null);
   const compact = useContext(DockCompact);
+  const paneRoom = useContext(DockRoom);
 
-  const fullHeight = props.heightFor?.(width) ?? Math.min(520, Math.max(260, width * 0.6));
+  const wantedHeight = props.heightFor?.(width) ?? Math.min(520, Math.max(260, width * 0.6));
+  const fullHeight =
+    props.fitsPane && paneRoom !== null
+      ? Math.min(wantedHeight, Math.max(MIN_FITTED_HEIGHT, paneRoom))
+      : wantedHeight;
   // In the bottom panel of a phone the plot is a short strip, so the step stays in view.
   const height = Math.round(compact ? Math.min(fullHeight, COMPACT_HEIGHT) : fullHeight);
   const m = plotMargins(FONT_SIZE, labels.yValues);

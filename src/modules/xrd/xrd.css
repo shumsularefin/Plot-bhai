@@ -44,6 +44,12 @@
   color: var(--color-text-muted);
 }
 
+/* Nothing to say: no gap, but the element stays for screen readers to announce later messages. */
+.upload-status:empty {
+  min-height: 0;
+  margin-top: calc(-1 * var(--space-4));
+}
+
 .import-problems {
   display: grid;
   gap: var(--space-2);
@@ -219,7 +225,8 @@
   color: var(--color-text-muted);
 }
 
-.clean-step {
+.clean-step,
+.calcination-step {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -365,7 +372,7 @@
 .segmented label {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: max(32px, var(--touch-target));
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   color: var(--color-text);
@@ -450,6 +457,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* One line where there is room: the setting and its value, then the slider. */
+.slider-field:not(.inline-field) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
 }
 
 .slider-field input[type='range'] {
@@ -946,6 +961,12 @@
   gap: var(--space-2) var(--space-3);
 }
 
+.phase-card-header > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
 .phase-card-title {
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
@@ -1064,7 +1085,7 @@
   overflow-wrap: anywhere;
 }
 
-.export-step > section + section {
+.export-step > * + section {
   margin-top: 2rem;
 }
 
@@ -1074,6 +1095,14 @@
  */
 :where(.export-step > section) > * + * {
   margin-top: var(--space-2);
+}
+
+.export-step > section > .check {
+  display: flex;
+}
+
+.export-step > section + .message {
+  margin-top: var(--space-4);
 }
 
 .assign-list {

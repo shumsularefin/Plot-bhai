@@ -97,6 +97,14 @@ const next = async (expected) => {
   );
 };
 const step = (n) => console.log(`ok  ${n}`);
+/** Chooses another analysis of the tool in the header. */
+const chooseAnalysis = (name) => page.locator('.tool-mode select').selectOption({ label: name });
+/** "Start over" in the Settings menu, with its question answered yes. */
+const startOver = async () => {
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Start over' }).click();
+};
 
 /** Example data through steps 1 to 8 and on to Export. */
 async function walkToExport(log) {
@@ -108,7 +116,7 @@ async function walkToExport(log) {
   await next('Clean data');
 
   // 2 Clean data
-  await page.locator('.plot-panel svg').first().waitFor({ timeout: 15_000 });
+  await page.locator('.interactive-plot svg').first().waitFor({ timeout: 15_000 });
   note('2 Clean data: pattern drawn');
   await next('Choose material');
 
@@ -177,7 +185,9 @@ async function walkToExport(log) {
 
   // 5 Rietveld refinement of the candidate (optional; run once to check it works in a worker).
   // The refinement choices sit under Advanced, which is hidden until "Advanced options" is on.
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Advanced options').check();
+  await page.keyboard.press('Escape');
   const asymmetry = page.getByLabel('Peak asymmetry');
   if (!(await asymmetry.isVisible()))
     await page.locator('summary', { hasText: 'What to refine' }).click();
@@ -527,7 +537,7 @@ try {
   step('UV-Vis: bands step, Cody cross-check, combined Tauc figure, results CSV and methods text');
 
   // UV-Vis concentration and kinetics: made-up dye with k = 0.02 1/min and 0.18 L/(mg cm).
-  await page.getByText('Concentration and kinetics').first().click();
+  await chooseAnalysis('Concentration and kinetics');
   await page.getByRole('button', { name: 'Try with example data' }).click();
   await next('Wavelength');
   await next('Results and export');
@@ -539,11 +549,11 @@ try {
     page.getByRole('button', { name: 'Download kinetics (CSV)' }).click(),
   ]);
   assert.match(readFileSync(await kinCsvUv.path(), 'utf8'), /C\/C0/);
-  await page.getByText('Band gap and spectra').first().click();
+  await chooseAnalysis('Band gap and spectra');
   step('UV-Vis concentration: example, k near 0.02 1/min, kinetics CSV');
 
   // UV-Vis plasmon fit (runs in the peaks worker) and Swanepoel thin film, synthetic examples.
-  await page.getByText('Plasmon and thin film').first().click();
+  await chooseAnalysis('Plasmon and thin film');
   await page.getByRole('button', { name: 'Try with example data' }).click();
   await next('Range and settings');
   await next('Results and export');
@@ -569,7 +579,7 @@ try {
     Math.abs(thickness - 1000) < 10,
     `film thickness ${thickness} nm near the made-up 1000`,
   );
-  await page.getByText('Band gap and spectra').first().click();
+  await chooseAnalysis('Band gap and spectra');
   step('UV-Vis film: plasmon centre near 2.38 eV (worker), Swanepoel thickness near 1000 nm');
 
   // FTIR: example data, baseline, peaks, accepted assignments, results, methods text, session.
@@ -754,6 +764,7 @@ try {
   // Distribution: the true diameters are 30 … 60 nm (mean 43.96 nm, median 43.75 nm by hand).
   await next('Distribution and export');
   await page.getByText(/Only 12 particles/).waitFor();
+  await page.locator('.wb-right .dock-content svg').first().waitFor();
   const numbers = await page.locator('.dist-step .peak-table tbody tr').first().allInnerTexts();
   const [count, mean, , median] = numbers[0].split('\t').map(parseFloat);
   assert.equal(count, 12);
@@ -808,6 +819,30 @@ try {
   assert.equal(savedParticles.state.data.detect.particles.length, 12);
   step('Particles: further statistics, shape distributions, session file');
 
+  // SAED: the image stays in the pane beside the controls, whole, and the pane can be resized.
+  await page.goto(`http://localhost:${PORT}/#/saed`);
+  await heading().waitFor();
+  await page.getByRole('button', { name: 'Try with example data' }).click();
+  await page.locator('.wb-right .image-viewer').waitFor({ timeout: 15_000 });
+  await next('Find the centre');
+  await next('Rings');
+  const pattern = await page.locator('.wb-right .image-viewer').boundingBox();
+  assert.ok(pattern.height > 500, `the image is ${pattern.height} px high in a 900 px window`);
+  assert.ok(pattern.y + pattern.height < 900, 'the image ends above the fold');
+  await page.getByRole('button', { name: 'Radial profile', exact: true }).click();
+  await page.locator('.wb-right .interactive-plot svg').first().waitFor();
+  await page.getByRole('button', { name: 'Image', exact: true }).click();
+  const splitter = page.getByRole('separator');
+  const grip = await splitter.boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, 400);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 150, 400, { steps: 5 });
+  await page.mouse.up();
+  const narrower = await page.locator('.wb-right .image-viewer').boundingBox();
+  assert.ok(narrower.width < pattern.width - 100, 'dragging the bar makes the pane narrower');
+  await splitter.dblclick();
+  step('SAED: image whole beside the controls, switched with the profile, pane resized');
+
   // Thermal: example run, then a 10,000-point semicolon/decimal-comma file typed up here.
   await page.goto(`http://localhost:${PORT}/#/thermal`);
   await heading().waitFor();
@@ -823,7 +858,7 @@ try {
   const before = await firstLoss();
   assert.ok(before > 8.5 && before < 9.1, `first step loses ${before} %`);
   // A real drag of the first limit marker changes the number live.
-  const marker = page.locator('svg circle').first();
+  const marker = page.locator('.interactive-plot svg circle').first();
   const box = await marker.boundingBox();
   assert.ok(box, 'a draggable limit marker is drawn');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -862,10 +897,6 @@ try {
   assert.equal(Object.keys(saved.state.data.assignments).length, 1);
   step('Thermal: results table, methods text and session file');
 
-  await page
-    .getByRole('button', { name: 'Start over' })
-    .click()
-    .catch(() => {});
   const rows = [];
   for (let i = 0; i < 10000; i++) {
     const t = 30 + (i * 770) / 9999;
@@ -875,8 +906,7 @@ try {
     );
   }
   const bigText = `Sample;big\nTemp./°C;Time/min;Mass/mg\n${rows.join('\n')}\n`;
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Start over' }).click();
+  await startOver();
   await heading().waitFor();
   await page.locator('input[type=file]').setInputFiles({
     name: 'big.txt',
@@ -895,7 +925,7 @@ try {
   step(`Thermal: 10,000-point semicolon file with decimal commas, steps table after ${elapsed} ms`);
 
   // DSC: switch technique, example run, events, glass transition, results with the convention.
-  await page.getByText('DSC (heat flow)').click();
+  await chooseAnalysis('DSC (heat flow)');
   await heading().waitFor();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByText(/Load a run to continue/).waitFor();
@@ -938,8 +968,7 @@ try {
   );
 
   // Combined TGA-DSC: simultaneous example, correlation, re-ranked suggestion, calcination mark.
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Start over' }).click();
+  await startOver();
   await page.getByRole('button', { name: 'Try with combined TGA-DSC example' }).click();
   await page.getByRole('heading', { name: 'Describe the run', exact: true }).waitFor();
   await next('Clean data');
@@ -987,7 +1016,7 @@ try {
   );
 
   // Kinetics: five synthetic runs of a made-up reaction with Ea = 150 kJ/mol, all three methods.
-  await page.getByText('Kinetics (several heating rates)').click();
+  await chooseAnalysis('Kinetics (several heating rates)');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByText(/at least three runs/i).waitFor();
   await page.getByRole('button', { name: 'Try with example data' }).click();
@@ -1012,7 +1041,7 @@ try {
   step('Kinetics: example, Kissinger Ea near 150 kJ/mol, CSV, methods text');
 
   // DSC methods: sapphire Cp, van 't Hoff purity and OIT on synthetic runs with known answers.
-  await page.getByText('DSC: Cp, purity, OIT').click();
+  await chooseAnalysis('DSC: Cp, purity, OIT');
   await page.getByRole('button', { name: 'Try with example data' }).click();
   await next('Range and settings');
   await next('Results and export');

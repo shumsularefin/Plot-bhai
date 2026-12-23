@@ -31,6 +31,8 @@ interface SaedPlotProps {
   labelBy?: 'number' | 'd';
   onPlotClick?: (radius: number) => void;
   hint?: string;
+  /** 'auto' where the plot is the step's only figure; the pattern comes first elsewhere. */
+  dock?: 'auto' | 'manual';
   exportName: string;
 }
 
@@ -143,7 +145,8 @@ export function SaedPlot(props: SaedPlotProps) {
           ...(props.hint !== undefined && { hint: props.hint }),
         },
       })}
-      dock="manual"
+      dock={props.dock ?? 'manual'}
+      dockTab="Radial profile"
     />
   );
 }
