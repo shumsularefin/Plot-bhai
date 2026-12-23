@@ -23,7 +23,7 @@
   grid-template-columns: 1fr minmax(0, 560px) 1fr;
   align-items: center;
   gap: var(--space-3);
-  min-height: 56px;
+  min-height: var(--app-header-height);
   padding: var(--space-2) var(--gutter);
   border-bottom: 1px solid var(--color-head-border);
   background: var(--gradient-head);
@@ -88,7 +88,7 @@
 
 .quick-search input {
   width: 100%;
-  min-height: 38px;
+  min-height: max(38px, var(--touch-target));
   padding: 0 40px 0 38px;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -188,8 +188,8 @@ kbd {
 
 .theme-switch-button {
   display: grid;
-  width: 32px;
-  height: 28px;
+  width: max(32px, var(--touch-target));
+  height: var(--touch-target);
   place-items: center;
   padding: 0;
   border: 0;
@@ -236,7 +236,7 @@ kbd {
   justify-content: space-between;
   gap: var(--space-1) var(--space-4);
   min-height: 34px;
-  padding: 4px var(--gutter);
+  padding: 2px var(--gutter);
   border-top: 1px solid var(--color-head-border);
   background: var(--color-bar);
   color: var(--color-text-muted);
@@ -252,6 +252,12 @@ kbd {
 }
 
 .status-bar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   color: var(--color-text-muted);
   text-decoration: none;
 }
@@ -359,6 +365,25 @@ kbd {
   background: var(--color-surface);
   box-shadow: 0 12px 36px rgb(10 20 40 / 0.22);
   text-align: left;
+}
+
+/* The quick search in a panel: the panel is the frame, so the results need none of their own. */
+.popover-panel .quick-search {
+  flex-wrap: wrap;
+}
+
+.popover-panel .quick-search-icon,
+.popover-panel .quick-search-key {
+  top: calc((max(38px, var(--touch-target)) - 17px) / 2);
+}
+
+.popover-panel .quick-search-results {
+  position: static;
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .popover-panel.is-end {

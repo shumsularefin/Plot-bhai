@@ -210,6 +210,7 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         scale={scale}
         candidates={shown}
         labelBy={scale ? 'd' : 'number'}
+        dock="auto"
         exportName={`${name}-saed`}
       />
 
@@ -236,7 +237,13 @@ function ExportView({ data, update, image }: StepContext<SaedData> & { image: De
         </h3>
         {methods ? (
           <>
-            <textarea class="methods-text" readOnly rows={8} value={methods} />
+            <textarea
+              class="methods-text"
+              aria-labelledby="saed-methods"
+              readOnly
+              rows={8}
+              value={methods}
+            />
             <div class="radiation-fields">
               <button type="button" class="btn" onClick={() => void copy()}>
                 Copy the methods text
