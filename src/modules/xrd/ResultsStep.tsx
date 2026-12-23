@@ -120,6 +120,8 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
         session file for your paper.
       </p>
 
+      <FitPrompt key={pattern.id} data={data} update={update} pattern={pattern} />
+
       {patterns.length > 1 && (
         <ComparisonSection data={data} phases={phases} onSelect={setSelectedId} />
       )}
@@ -136,8 +138,6 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
           </select>
         </label>
       )}
-
-      <FitPrompt key={pattern.id} data={data} update={update} pattern={pattern} />
 
       <section class="process-step is-on" aria-labelledby="glance-title">
         <h3 id="glance-title" class="process-step-title">

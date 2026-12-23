@@ -2,6 +2,7 @@ import { energyFromWavelength } from '../../core/uvvis/conversions';
 import { cleanSpectrum, DEFAULT_CLEANING, lambdaMax, type Cleaned } from '../../core/uvvis/process';
 import { GAP_METHODS, SUB_GAP_SHIFT_EV, type TaucGap } from '../../core/uvvis/tauc';
 import type { Spectrum } from '../../core/uvvis/types';
+import { formatNumber } from '../../core/xrd/parsers/numbers';
 import {
   runBandGapJob,
   type BandGapAnalysis,
@@ -347,3 +348,7 @@ export function fitMessages(analysis: BandGapAnalysis): FitMessage[] {
   }
   return messages;
 }
+
+/** λmax for a table: at the end of the range searched it is only the highest point, not a band. */
+export const lambdaMaxText = (max: ReturnType<typeof lambdaMax>) =>
+  max ? `${formatNumber(max.wavelengthNm, 2)}${max.atEnd ? ' (end of range)' : ''}` : '–';

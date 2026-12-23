@@ -415,11 +415,13 @@ export function DistributionStep({ data, update }: StepContext<ParticleData>) {
       </section>
 
       {!summary ? (
-        <DetectPrompt
-          data={data}
-          update={update}
-          image={imageState.status === 'ready' ? imageState.image : null}
-        />
+        <section aria-label="No distribution yet">
+          <DetectPrompt
+            data={data}
+            update={update}
+            image={imageState.status === 'ready' ? imageState.image : null}
+          />
+        </section>
       ) : (
         <>
           {warning && (

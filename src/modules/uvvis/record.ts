@@ -157,7 +157,11 @@ function gapResult(row: ResultRow): AnalysisRecord['results'][number] {
           ]
         : []),
       ...(row.primary && row.lambdaMax
-        ? [`Absorption maximum at ${n(row.lambdaMax.wavelengthNm, 5)} nm`]
+        ? [
+            row.lambdaMax.atEnd
+              ? `Absorption highest at ${n(row.lambdaMax.wavelengthNm, 5)} nm, the end of the range searched, so not a band maximum`
+              : `Absorption maximum at ${n(row.lambdaMax.wavelengthNm, 5)} nm`,
+          ]
         : []),
     ],
   };

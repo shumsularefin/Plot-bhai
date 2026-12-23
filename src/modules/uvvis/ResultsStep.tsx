@@ -6,7 +6,7 @@ import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
 import { SessionSection } from '../../ui/SessionSection';
 import type { StepContext } from '../../ui/wizard/types';
-import { NO_EDGE_TEXT, resultJobs, rowsFrom } from './analysis';
+import { lambdaMaxText, NO_EDGE_TEXT, resultJobs, rowsFrom } from './analysis';
 import type { BandGapAnalysis } from './bandGap';
 import { useBandGaps } from './bandGapClient';
 import { BAND_COLUMNS, BAND_NOTE, bandRows } from './bands';
@@ -74,7 +74,8 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
               eV, and the absorption edge is the wavelength with that photon energy. The ± is the
               uncertainty of the line fit only; it does not include the effect of choosing the fit
               region or the transition type. λmax is the highest point of the absorbance (or F(R)
-              for reflectance).
+              for reflectance). At the end of the range it is only the highest point there, not the
+              maximum of a band.
             </p>
           </HelpTip>
         </h3>
@@ -119,7 +120,7 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
                       {r.spectrum.name}
                       {r.primary ? '' : ' (also reported)'}
                     </th>
-                    <td>{r.lambdaMax ? eV(r.lambdaMax.wavelengthNm, 2) : '–'}</td>
+                    <td>{lambdaMaxText(r.lambdaMax)}</td>
                     <td>{r.edgeNm !== null ? eV(r.edgeNm, 1) : '–'}</td>
                     <td>{fit ? gapText(fit) : r.analysis.noEdge ? 'no edge' : 'no fit'}</td>
                     <td>

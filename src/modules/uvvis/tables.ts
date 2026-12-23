@@ -18,6 +18,10 @@ export const RESULT_COLUMNS: readonly CsvColumn<ResultRow>[] = [
     header: 'lambda_max quantity',
     value: (r) => (r.lambdaMax ? DISPLAY_LABELS[r.lambdaMax.quantity] : ''),
   },
+  {
+    header: 'lambda_max at the end of the range searched',
+    value: (r) => (r.lambdaMax ? (r.lambdaMax.atEnd ? 'yes, not a band maximum' : 'no') : ''),
+  },
   { header: 'Absorption edge (nm)', value: (r) => num(r.edgeNm) },
   { header: 'Eg (eV)', value: (r) => num(r.analysis.fit?.egEv) },
   { header: 'Eg uncertainty (eV)', value: (r) => num(r.analysis.fit?.egSigma) },
