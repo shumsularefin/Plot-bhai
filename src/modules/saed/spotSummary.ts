@@ -9,7 +9,7 @@ import { SOFTWARE } from '../../ui/software';
 import type { DecodedImage } from '../particles/decode';
 import { effectiveCalibration, pixelSizeFromFile } from './analysis';
 import { spotDataOf, type SaedData, type SpotSummary } from './data';
-import { solutionName, type useSolutions, type useSpots } from './spotAnalysis';
+import { signed, solutionName, type useSolutions, type useSpots } from './spotAnalysis';
 import { saedStore } from './store';
 
 type Analysis = ReturnType<typeof useSpots>;
@@ -84,7 +84,9 @@ function axisSection(
   const lines = [
     `${s.matched} of ${s.total} spots match, with a mean misfit of ${s.meanMisfit.toFixed(2)} % of their distance from the direct beam. The largest deviations of a spot are ${largest((m) => m.dDeviation).toFixed(1)} % in d and ${largest((m) => m.angleDeviation).toFixed(1)}° in direction.`,
     s.fromStructure
-      ? `${s.missing} of ${s.strong} strong calculated spots have no measured spot.`
+      ? s.missing === 0
+        ? 'Every strong calculated spot was found.'
+        : `${s.missing} of ${s.strong} strong calculated spots were not found.`
       : 'The phase has no atom positions, so missing strong spots cannot be judged.',
     s.impliedPerPixel === null
       ? `Distances were converted with ${calibrationText(effectiveCalibration(data), pixelSizeFromFile(data))}. The measured reciprocal spacings are ${s.scale.toFixed(3)} times those calculated.`
@@ -162,8 +164,8 @@ export function summariseSpots(
         formatHkl([m.hkl]),
         m.dObs.toFixed(3),
         m.dCalc.toFixed(3),
-        m.dDeviation.toFixed(2),
-        m.angleDeviation.toFixed(2),
+        signed(m.dDeviation, 2),
+        signed(m.angleDeviation, 2),
       ]),
     },
   });

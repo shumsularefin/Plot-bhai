@@ -16,6 +16,7 @@ import { spotDataOf, type SaedData, type SpotData } from './data';
 import { ImageGate } from './ImageGate';
 import { PhasePicker, phaseEdits } from './PhasePicker';
 import {
+  signed,
   solutionKey,
   solutionName,
   spotLabel,
@@ -38,11 +39,6 @@ export function IndexStep(context: StepContext<SaedData>) {
     </div>
   );
 }
-
-const signed = (v: number, digits: number) => {
-  const size = Math.abs(v).toFixed(digits);
-  return Number(size) === 0 ? size : `${v < 0 ? '−' : '+'}${size}`;
-};
 
 /** Screen pixels between neighbouring spots below which only g1 and g2 are labelled. */
 const LABEL_ROOM = 44;

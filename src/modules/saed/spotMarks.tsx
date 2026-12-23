@@ -5,6 +5,9 @@ import type { SaedData } from './data';
 import { spotDistance, useSpots } from './spotAnalysis';
 import { SpotOverlay, type OverlaySpot } from './SpotOverlay';
 
+/** Screen pixels between neighbouring spots that a d-spacing needs. */
+const LABEL_ROOM = 60;
+
 /** What the steps shared with the ring analysis show for a spot pattern. */
 interface MarksProps {
   image: DecodedImage;
@@ -43,6 +46,8 @@ export function SpotCentreHelp() {
 export function CalibrateSpotMarks({ image, data, s, zoom }: MarksProps) {
   const { spots, lattice, scale } = useSpots(image, data);
   const centre = lattice?.centre ?? data.centre;
+  // Close together, only the innermost spots are labelled; zooming in brings the others.
+  const room = !lattice || lattice.lengthA * zoom >= LABEL_ROOM;
   return (
     <SpotOverlay
       s={s}
@@ -54,7 +59,11 @@ export function CalibrateSpotMarks({ image, data, s, zoom }: MarksProps) {
         radius: p.fwhm,
         kind: 'found' as const,
         label:
-          scale && centre ? `${(1 / scale.toG(distance(p, centre))).toFixed(2)} Å` : String(p.n),
+          !room && p.n > 4
+            ? ''
+            : scale && centre
+              ? `${(1 / scale.toG(distance(p, centre))).toFixed(2)} Å`
+              : String(p.n),
       }))}
     />
   );

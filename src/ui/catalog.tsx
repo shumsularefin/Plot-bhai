@@ -43,7 +43,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
         gives: 'd-spacings and the phases that match them',
         features: 'd-Spacings, Phase Match',
         description:
-          'Find the centre and rings of an electron diffraction pattern, turn them into d-spacings and compare them with crystal structures.',
+          'Find the centre and rings of an electron diffraction pattern, turn them into d-spacings and compare them with crystal structures. Or index the spots of a single crystal and find its zone axis.',
         href: '#/saed',
         icon: (
           <>
@@ -174,7 +174,7 @@ const KEYWORDS: Record<string, string> = {
     'tga dsc dtg mass loss heat flow enthalpy glass transition calcination kissinger ozawa friedman activation energy oit purity cp',
   '#/particles': 'sem tem image size distribution histogram watershed stereology feret',
   '#/saed':
-    'selected area electron diffraction tem rings d-spacing camera length polycrystalline nanocrystalline radial profile',
+    'selected area electron diffraction tem rings d-spacing camera length polycrystalline nanocrystalline radial profile single crystal spots zone axis indexing hkl',
   '#/report': 'summary combine pdf html methods',
 };
 

@@ -284,3 +284,9 @@ export function spotDistance(
 
 /** Indices for a mark on the image: "1 -1 1". */
 export const spotLabel = (hkl: readonly number[]) => hkl.join(' ');
+
+/** A deviation with its sign; none when it rounds to zero. */
+export const signed = (v: number, digits: number) => {
+  const size = Math.abs(v).toFixed(digits);
+  return Number(size) === 0 ? size : `${v < 0 ? '−' : '+'}${size}`;
+};
