@@ -858,7 +858,14 @@ try {
     .locator('.stepper')
     .getByRole('button', { name: /Upload/ })
     .click();
-  await page.getByRole('button', { name: 'Try with example data' }).click();
+  const tryExample = page.getByRole('button', { name: 'Try with example data' });
+  // Replacing the rings asks first: "no" keeps them and leaves no message behind.
+  page.once('dialog', (d) => d.dismiss());
+  await tryExample.click();
+  await page.getByText('Drawing the example…').waitFor({ state: 'detached' });
+  await page.getByText('example-saed-gold-synthetic.png').waitFor();
+  page.once('dialog', (d) => d.accept());
+  await tryExample.click();
   await page.getByText('example-saed-silicon-spots-synthetic.png').waitFor();
   await page.locator('.image-viewer').first().waitFor({ timeout: 15_000 });
   await next('Find the centre');

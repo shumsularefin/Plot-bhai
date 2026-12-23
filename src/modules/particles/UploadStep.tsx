@@ -47,7 +47,10 @@ export function UploadStep({ data, update }: StepContext<ParticleData>) {
         missing && old
           ? `This is not the image the session was made with (${old.name}): ${old.sha256 && sha256 ? 'the file contents differ' : 'it cannot be checked, the session has no fingerprint of the file'}. The scale, crop and particles of the session would not fit it. Load it anyway and clear them? Saved images in the pool are kept.`
           : 'Replace the image? This clears the scale, the crop and your measurements.';
-      if (!window.confirm(question)) return;
+      if (!window.confirm(question)) {
+        setBusy(null);
+        return;
+      }
     }
     setBusy('Opening the image…');
     const result = await decodeImage(bytes, blob);

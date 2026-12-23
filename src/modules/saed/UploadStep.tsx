@@ -51,7 +51,10 @@ export function UploadStep({ data, update }: StepContext<SaedData>) {
         missing && old
           ? `This is not the image the session was made with (${old.name}). Its centre and ${marks} would not fit. Load it anyway and clear them? The candidate phases are kept.`
           : `Replace the pattern? This clears the centre and the ${marks}; the calibration and the candidate phases are kept.`;
-      if (!window.confirm(question)) return;
+      if (!window.confirm(question)) {
+        setBusy(null);
+        return;
+      }
     }
     setBusy('Opening the image…');
     const result = await decodeImage(bytes, blob);
