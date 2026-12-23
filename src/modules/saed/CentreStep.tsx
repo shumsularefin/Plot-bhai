@@ -242,10 +242,10 @@ function CentreView({ data, update, image }: StepContext<SaedData> & { image: De
             <p class="field-hint">
               {centre.method === 'auto'
                 ? `Found automatically. ${
-                    centre.asymmetry !== undefined && centre.asymmetry > 0.25
-                      ? `The pattern is not very symmetric about this point, so check the ${spotMode ? 'spots' : 'rings'} by eye.`
-                      : spotMode
-                        ? 'Check that the dashed yellow circles lie on spots.'
+                    spotMode
+                      ? 'Check that most dashed yellow circles lie on spots.'
+                      : centre.asymmetry !== undefined && centre.asymmetry > 0.25
+                        ? 'The pattern is not very symmetric about this point, so check the rings by eye.'
                         : 'Check that the blue circles follow the rings.'
                   }`
                 : centre.method === 'circle'

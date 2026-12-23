@@ -18,7 +18,6 @@ import {
   type ZoneSolution,
 } from '../../core/saed/zoneAxis';
 import type { Point } from '../../core/particles/geometry';
-import { formatHkl } from '../../core/xrd/reference/hkl';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import type { DecodedImage } from '../particles/decode';
 import { FACTORS, grayImageOf, scaleOf, workScaleOf } from './analysis';
@@ -283,5 +282,5 @@ export function spotDistance(
   return centre ? apart(spot, centre) : 0;
 }
 
-/** Indices for a mark on the image: "111", or "1 -1 1" with a negative index. */
-export const spotLabel = (hkl: readonly [number, number, number]) => formatHkl([hkl]).slice(1, -1);
+/** Indices for a mark on the image: "1 -1 1". */
+export const spotLabel = (hkl: readonly number[]) => hkl.join(' ');

@@ -185,11 +185,11 @@
 
 .saed-key {
   display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
+  width: 1em;
+  height: 1em;
   margin-right: var(--space-1);
-  border: 2px solid #3d8bfd;
-  vertical-align: -0.1em;
+  border: 1.5px solid #3d8bfd;
+  vertical-align: -0.15em;
 }
 
 .saed-key.is-found,
@@ -206,9 +206,16 @@
 }
 
 .saed-key.is-double {
-  border: 2px dashed #c79a00;
+  border: 1.5px dashed #c79a00;
 }
 
 .saed-key.is-missing {
-  border: 2px dashed #ff3b3b;
+  border: 1.5px dashed #ff3b3b;
+}
+
+.saed-picker > summary {
+  min-height: var(--touch-target);
+  align-content: center;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
 }

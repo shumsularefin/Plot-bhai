@@ -37,10 +37,13 @@ export function IndexStep(context: StepContext<SaedData>) {
   );
 }
 
-const signed = (v: number, digits: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(digits)}`;
+const signed = (v: number, digits: number) => {
+  const size = Math.abs(v).toFixed(digits);
+  return Number(size) === 0 ? size : `${v < 0 ? '−' : '+'}${size}`;
+};
 
 /** Screen pixels between neighbouring spots below which only g1 and g2 are labelled. */
-const LABEL_ROOM = 36;
+const LABEL_ROOM = 44;
 /** A scale off by more than this is pointed out (fraction). */
 const SCALE_NOTE = 0.01;
 
@@ -54,6 +57,8 @@ const LEGEND = [
 
 function IndexView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
   const [labelAll, setLabelAll] = useState(true);
+  // Closed when phases are there already, so the result is in view; adding one does not close it.
+  const [pickerOpen] = useState(data.phases.length === 0);
   const analysis = useSpots(image, data);
   const { spots, lattice, scale } = analysis;
   const { solutions, chosen, equals } = useSolutions(image, data, analysis);
@@ -78,7 +83,10 @@ function IndexView({ data, update, image }: StepContext<SaedData> & { image: Dec
         Add the phases your crystal might be, from the Crystallography Open Database or from CIF
         files. The lattice of the spots is compared with every zone axis of each phase.
       </p>
-      <PhasePicker data={data} update={update} />
+      <details class="saed-picker" open={pickerOpen}>
+        <summary>Add phases</summary>
+        <PhasePicker data={data} update={update} />
+      </details>
 
       <section class="material-section" aria-labelledby="saed-phases">
         <h3 id="saed-phases" class="export-title">
@@ -255,7 +263,9 @@ function Result({
         {s.byDoubleDiffraction > 0 &&
           ` ${s.byDoubleDiffraction} of them ${s.byDoubleDiffraction === 1 ? 'has' : 'have'} no calculated intensity but can appear by double diffraction.`}
         {s.fromStructure
-          ? ` ${s.missing} of ${s.strong} strong calculated spots ${s.missing === 1 ? 'was' : 'were'} not found.`
+          ? s.missing === 0
+            ? ' Every strong calculated spot was found.'
+            : ` ${s.missing} of ${s.strong} strong calculated spots ${s.missing === 1 ? 'was' : 'were'} not found.`
           : ' The phase has no atom positions, so spot intensities could not be compared.'}
         {fourAxis && ` With four indices the axis is ${formatAxis(fourAxis)}.`}
       </p>
