@@ -136,6 +136,9 @@ export function PdfReduceStep(context: StepContext<PdfData>) {
       {reduction?.ok && gr && (
         <>
           <h3 class="export-title">F(Q)</h3>
+          <p class="field-hint">
+            F(Q) should swing around zero. Set Qmax where the swings are lost in noise.
+          </p>
           <FqPlot {...context} reduced={reduction.result} />
           <h3 class="export-title">G(r)</h3>
           <GrPlot {...context} gr={gr} />

@@ -10,7 +10,7 @@ import './xrd.css';
 const MODES = [
   { id: 'powder', label: 'Powder pattern' },
   { id: 'stress', label: 'Residual stress' },
-  { id: 'film', label: 'Thin film (XRR, rocking curve)' },
+  { id: 'film', label: 'Thin film and XRR' },
   { id: 'pdf', label: 'Pair distribution (PDF)' },
 ] as const;
 

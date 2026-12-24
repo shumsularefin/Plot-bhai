@@ -53,7 +53,7 @@ export function pdfMethodsText(data: PdfData, gr: GofR, fit: PdfFit | null): str
           })
           .join(
             ', ',
-          )}. The uncertainties are estimates from the misfit, because neighbouring points of G(r) are not independent.`
+          )}. The uncertainties are estimates from the misfit, because neighbouring points of G(r) are not independent. Pairs were weighted with the scattering factors at Q = 0, which makes U of light atoms beside heavy ones too large.`
       : '';
   return `${made}${fitted}${gr.synthetic ? ' The data are synthetic example data, not a measurement.' : ''}`;
 }

@@ -3,12 +3,12 @@ import type { PdfModel } from '../../../core/xrd/pdf/fit';
 import { distancePeaks, type DistancePeak } from '../../../core/xrd/pdf/peaks';
 import { MAX_Q, qFromTwoTheta, reducePattern, type Reduced } from '../../../core/xrd/pdf/reduce';
 import { effectiveWavelengthA } from '../../../core/xrd/radiation';
-import type { FormFactors } from '../../../core/xrd/reference/powder';
+import { xrayScattering, type FormFactors } from '../../../core/xrd/reference/powder';
 import { cellKind } from '../../../core/xrd/rietveld/cell';
 import { crystalFromStored } from '../../../core/xrd/structure/geometry';
 import type { Pattern } from '../../../core/xrd/types';
 import { parseFormula } from '../../../core/thermal/formula';
-import type { PdfData } from './data';
+import type { PdfData, PdfStructure } from './data';
 
 export const factors = (scattering as unknown as { factors: FormFactors }).factors;
 
@@ -148,6 +148,23 @@ export function pdfModel(
       rmax: fit.rmax,
     },
   };
+}
+
+/**
+ * Elements whose U the fit makes too large. The calculation weights each pair with scattering
+ * factors at Q = 0, as PDFgui does, but the factor of a light atom falls faster with Q than that of
+ * a heavy one, which looks like more motion. In the example U(O) comes out at 0.031 instead of
+ * 0.009 Å² beside cerium, while the cell and the diameter are right.
+ */
+export function lightElements(crystal: PdfStructure): string[] {
+  const electrons = new Map(
+    crystal.structure.atoms.map(({ element }) => {
+      const factor = factors[element];
+      return [element, factor ? xrayScattering(factor, 0) : 0] as const;
+    }),
+  );
+  const most = Math.max(...electrons.values());
+  return [...electrons].filter(([, z]) => z < most / 2).map(([element]) => element);
 }
 
 /** Key of the data and settings a fit was made with, to tell when it is out of date. */

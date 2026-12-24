@@ -11,6 +11,7 @@ import {
   peaksOf,
   rangeNote,
   reductionOf,
+  lightElements,
   uploadProblem,
 } from '../src/modules/xrd/pdf/analysis';
 import { initialPdfData, type PdfData } from '../src/modules/xrd/pdf/data';
@@ -54,6 +55,13 @@ describe('pair distribution wizard', () => {
     expect(Math.abs(value('a') - EXAMPLE_PDF.a)).toBeLessThan(0.01);
     expect(Math.abs(value('diameter') / EXAMPLE_PDF.diameter - 1)).toBeLessThan(0.1);
     expect(fit?.rw).toBeLessThan(0.2);
+  });
+
+  it('names the light atoms whose U comes out too large', () => {
+    if (!done.structure) throw new Error('no structure');
+    expect(lightElements(done.structure)).toEqual(['O']);
+    const u = currentFit(done)?.parameters.find((p) => p.name === 'U O')?.value ?? 0;
+    expect(u).toBeGreaterThan(2 * EXAMPLE_PDF.uO);
   });
 
   it('drops the fit when a setting changes', () => {

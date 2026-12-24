@@ -6,7 +6,7 @@ import { downloadCsv } from '../csv';
 import { TableBox } from '../MethodDetails';
 import { Messages } from '../shared/Messages';
 import { MethodsBox } from '../shared/MethodsBox';
-import { currentFit, peaksOf, rangeNote } from './analysis';
+import { currentFit, lightElements, peaksOf, rangeNote } from './analysis';
 import type { PdfData } from './data';
 import { GoTo } from './GoTo';
 import { parameterLabel, parameterText, pdfMethodsText } from './methodsText';
@@ -56,6 +56,12 @@ export function PdfResultsStep(context: StepContext<PdfData>) {
         text: 'Some values depend on each other or ended on a limit, so they are not results. Hold one of them fixed.',
       });
   }
+  const light = fit && data.fit.refine.u && data.structure ? lightElements(data.structure) : [];
+  if (light.length > 0)
+    messages.push({
+      level: 'warning',
+      text: `The displacement U of ${light.join(', ')} is not reliable. X-ray scattering of light atoms fades faster with angle than that of the heavy atoms here, and the fit takes this for motion, so U comes out too large, often by a factor of two or three. The cell and the particle diameter are not affected.`,
+    });
   return (
     <div class="results-step">
       {first && (
