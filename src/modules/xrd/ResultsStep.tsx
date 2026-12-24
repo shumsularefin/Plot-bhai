@@ -50,7 +50,7 @@ const TAB_LABELS: Record<Tab, string> = {
   size: 'Size and strain',
   phases: 'Phases, (hkl) and lattice',
   more: 'Texture and crystallinity',
-  compare: 'Compare patterns',
+  compare: 'Compare',
 };
 
 const CORRECTION_LABELS: Record<CorrectionMethod, string> = {

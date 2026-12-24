@@ -526,7 +526,8 @@ export function WarrenBlock(props: BlockProps) {
   const list = typeof results === 'string' ? [] : results;
   const good = list.flatMap((r) => (r.outcome.ok ? [{ ...r, result: r.outcome.result }] : []));
   // All peaks of the phase together when they agree on an answer, else the first direction.
-  const main = good.find((r) => r.label === 'all peaks') ?? good[0];
+  const known = good.filter((r) => Number.isFinite(r.result.areaSize.sigma));
+  const main = known.find((r) => r.label === 'all peaks') ?? known[0] ?? good[0];
   const many = assignment.phases.length > 1;
   const nameOf = (r: { phase: { name: string }; label: string }) =>
     many ? `${r.phase.name}, ${r.label}` : r.label;
@@ -656,7 +657,11 @@ export function FaultBlock(props: BlockProps) {
   const { data, assignment, pattern } = props;
   const results = faultResults(data, assignment);
   if (results.length === 0) return null;
-  const headline = results.flatMap((f) => (f.ok ? [`α = ${text(f.result.alpha)}`] : [])).join('; ');
+  const headline = results
+    .flatMap((f) =>
+      f.ok ? [`${f.result.significant ? '' : 'none detected, '}α = ${text(f.result.alpha)}`] : [],
+    )
+    .join('; ');
   return (
     <MethodSection
       id="powder-faults"

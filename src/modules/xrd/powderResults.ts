@@ -201,7 +201,8 @@ export function fractionResult(
       lambda,
       scattering.factors as unknown as FormFactors,
       dispersion,
-      (theta) => polarisation(p, theta) / 2,
+      // R holds the factor of an unpolarised beam (P = 0.5); this is the change by the optics.
+      (theta) => polarisation(p, theta) / polarisation(0.5, theta),
     );
     if (!r) return { ok: false, lines: [], reason: `R could not be calculated for ${phase.name}.` };
     if (r.assumedB) assumedB.push(phase.name);
@@ -247,7 +248,7 @@ export function fractionResult(
 
 export interface WarrenResult {
   phase: ReferencePhase;
-  /** "[111]" or "all peaks". */
+  /** "(111), (222)" or "all peaks". */
   label: string;
   outcome: WarrenAverbachOutcome;
 }
@@ -302,7 +303,7 @@ export function warrenResults(
     for (const family of families.filter((f) => f.length > 1))
       out.push({
         phase,
-        label: `[${(family[0] as OrderPeak).hkl.join(' ')}] (${family.map((f) => formatHkl([[...f.hkl]])).join(', ')})`,
+        label: family.map((f) => formatHkl([[...f.hkl]])).join(', '),
         outcome: warrenAverbach(family, lambda),
       });
     if (peaks.length > 2)
@@ -335,7 +336,7 @@ export function faultResults(data: XrdData, assignment: AssignmentResult): Fault
       const size = (n: number) => {
         const orders = peaks.filter((q) => sameDirection(q.hkl, n === 3 ? [1, 1, 1] : [1, 0, 0]));
         const wa = warrenAverbach(orders, lambda);
-        return wa.ok ? wa.result.areaSize : null;
+        return wa.ok && Number.isFinite(wa.result.areaSize.sigma) ? wa.result.areaSize : null;
       };
       const [along111, along100] = [size(3), size(4)];
       const a = result.fit.edges[0]?.a.value;

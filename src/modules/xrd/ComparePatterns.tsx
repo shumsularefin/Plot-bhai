@@ -310,6 +310,7 @@ export function ComparePatterns({ data, update, phases }: Props) {
               {...plotProps}
               exportName="xrd-difference"
               showOverlayOptions={false}
+              lowerAxis={{ y: 'Difference', description: 'Difference of the two patterns' }}
               residual={{
                 id: 'difference',
                 name: 'Difference',

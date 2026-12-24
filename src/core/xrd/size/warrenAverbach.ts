@@ -288,6 +288,12 @@ export function warrenAverbach(
     notes.push(
       'A peak was fitted as a pure Gaussian or Lorentzian. The method needs the real shape: fit with a pseudo-Voigt whose η is free.',
     );
+  if (sd(variance.area) >= best.area || sd(variance.volume) >= best.volume)
+    return {
+      ok: false,
+      reason:
+        'The widths and shapes of these peaks are too uncertain: the uncertainty of the size is larger than the size itself. Use more counts, or more orders.',
+    };
   const strain = Math.sqrt(best.strain2);
   return {
     ok: true,
