@@ -79,6 +79,7 @@ import {
 import { fillJacobian } from './derivatives';
 import type { StructureGeometry } from '../structure/bonds';
 import { CAPILLARY_MAX_MU_R } from './sample';
+import { mergeProfiles, partitionQuality, type ReflectionProfile } from './partition';
 import { refinementReflections, type Hkl } from './reflections';
 import {
   MAX_TEXTURE_ORDER,
@@ -358,6 +359,10 @@ export interface ReflectionRow {
   iCalc: number;
   /** Preferred-orientation factor of the reflection (1 for a random powder). */
   orientation: number;
+  /** Standard uncertainty of iObs, overlap included (partition.ts); missing in old sessions. */
+  iObsSu?: number;
+  /** Share of the net pattern under the reflection that is its own, 0 to 1 (partition.ts). */
+  isolation?: number;
 }
 
 export interface RietveldStats {
@@ -1348,6 +1353,21 @@ export function refineRietveld(
   const xLo = x[0] as number;
   const xHi = x[n - 1] as number;
   const negativeStrain: string[] = [];
+  // Uncertainty and overlap of the partitioned intensities, over the reflections of all phases.
+  const firstReflection: number[] = [];
+  const profileParts: ReflectionProfile[][] = [];
+  phases.forEach((phase, k) => {
+    const offset = profileParts.length;
+    firstReflection.push(offset);
+    phase.reflections.forEach(() => profileParts.push([]));
+    for (const peak of placePeaks(phases, layout, k, params, wavelengths))
+      if (peak.twoTheta >= xLo && peak.twoTheta <= xHi)
+        profileParts[offset + peak.reflection]?.push(profileWindow(x, peak));
+  });
+  const quality = partitionQuality(
+    profileParts.map(mergeProfiles),
+    sw.map((v) => 1 / (v * v)),
+  );
   const phaseResults: RietveldPhaseResult[] = phases.map((phase, k) => {
     const pl = layout.phases[k] as (typeof layout.phases)[number];
     const names = cellParameterNames(phase.kind);
@@ -1415,6 +1435,8 @@ export function refineRietveld(
           iObs: iObs[peak.reflection] as number,
           iCalc: iCalc[peak.reflection] as number,
           orientation: peak.orientation,
+          iObsSu: quality.su[(firstReflection[k] as number) + peak.reflection] as number,
+          isolation: quality.isolation[(firstReflection[k] as number) + peak.reflection] as number,
         };
       });
     // Size from 1/D: σ(D) = σ(1/D) / (1/D)²; no size broadening found when 1/D is at 0.

@@ -151,6 +151,20 @@ export interface RietveldState {
   series?: SeriesSettings;
   /** Bond table and bond-valence sums of the refined structures; missing means the defaults. */
   bonds?: BondSettings;
+  /** Electron density section shown; missing until the user asks for the maps. */
+  density?: DensitySettings;
+}
+
+/** What the electron density maps show (Rietveld step, Advanced). */
+export interface DensitySettings {
+  /** Phase drawn; one that is not in the result means the first with a structure. */
+  phaseId: string;
+  map: 'difference' | 'observed' | 'calculated';
+  /** Cell axis the section is cut across (0 a, 1 b, 2 c) and its fractional height. */
+  axis: 0 | 1 | 2;
+  height: number;
+  /** Contour step per kind of map, e/Å³; missing means the suggested one. */
+  step?: Partial<Record<'difference' | 'observed' | 'calculated', number>>;
 }
 
 /** Choices of the bond-length and bond-valence tables (Rietveld step, Advanced). */
