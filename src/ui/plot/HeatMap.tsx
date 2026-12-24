@@ -78,22 +78,26 @@ export function heatFraction(
   return (shape(Math.max(value, low), scale) - a) / (b - a);
 }
 
-/** The map as a PNG with one pixel per value; missing values stay clear. */
+/**
+ * The map as a PNG with one pixel column per value; missing values stay clear. Every pattern is
+ * several pixels high, so that smoothing keeps narrow peaks without mixing the patterns.
+ */
 function rasterUrl(rows: readonly Float64Array[], scale: IntensityScale): string {
   const width = rows[0]?.length ?? 0;
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, width);
-  canvas.height = Math.max(1, rows.length);
+  const tall = Math.max(1, Math.ceil(480 / Math.max(1, rows.length)));
+  canvas.height = Math.max(1, rows.length * tall);
   const context = canvas.getContext('2d');
   if (!context || width === 0) return '';
-  const image = context.createImageData(width, rows.length);
+  const image = context.createImageData(width, rows.length * tall);
   const range = heatRange(rows, scale);
   rows.forEach((row, r) => {
-    const line = rows.length - 1 - r;
+    const line = (rows.length - 1 - r) * tall;
     row.forEach((v, c) => {
       if (!Number.isFinite(v)) return;
-      const at = 4 * (line * width + c);
-      image.data.set([...heatColour(heatFraction(v, range, scale)), 255], at);
+      const colour = [...heatColour(heatFraction(v, range, scale)), 255];
+      for (let k = 0; k < tall; k++) image.data.set(colour, 4 * ((line + k) * width + c));
     });
   });
   context.putImageData(image, 0, 0);
@@ -144,7 +148,7 @@ function HeatSvg(props: HeatSvgProps) {
   // Names that would run into each other are thinned out evenly.
   const every = Math.max(1, Math.ceil((fontSize * 1.15) / slot));
   const range = heatRange(data.rows, scale);
-  const ticks = niceTicks(data.from, data.to, Math.max(2, Math.round(innerW / (fontSize * 7))));
+  const ticks = niceTicks(data.from, data.to, Math.max(2, Math.round(innerW / (fontSize * 5))));
   const barX = innerW + fontSize;
   const barY = (v: number) => innerH * (1 - heatFraction(v, range, scale));
   const ink = print ? '#000000' : undefined;
@@ -159,13 +163,7 @@ function HeatSvg(props: HeatSvgProps) {
     >
       {print && <rect width={width} height={height} fill="#ffffff" />}
       <g transform={`translate(${m.left} ${m.top})`}>
-        <image
-          href={url}
-          width={innerW}
-          height={innerH}
-          preserveAspectRatio="none"
-          style="image-rendering: pixelated"
-        />
+        <image href={url} width={innerW} height={innerH} preserveAspectRatio="none" />
         {Array.from({ length: 48 }, (_, i) => (
           <rect
             key={i}

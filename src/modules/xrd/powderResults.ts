@@ -29,6 +29,7 @@ import type { FormFactors } from '../../core/xrd/reference/powder';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import { dispersionFor, type DispersionFile } from '../../core/xrd/rietveld/dispersion';
 import { polarisation } from '../../core/xrd/rietveld/sample';
+import { labelUnit, valueFromName } from '../../core/xrd/rietveld/sequential';
 import type { Estimate } from '../../core/xrd/size/methods';
 import {
   sameDirection,
@@ -413,6 +414,10 @@ export function expansionSeries(
     .sort((p, q) => p.t - q.t);
   const order = settings.order ?? 1;
   const reference = settings.reference ?? points[0]?.t ?? 0;
+  // Patterns without a number in their name are only counted, which is no temperature.
+  const counted =
+    settings.source !== 'rietveld' &&
+    points.some((p) => series.values[p.id] === undefined && valueFromName(p.name) === null);
   const quadratic = thermalExpansion(points, 2, reference);
   const c2 = quadratic.ok ? quadratic.fit.coefficients[2] : undefined;
   return {
@@ -422,8 +427,14 @@ export function expansionSeries(
     points,
     order,
     reference,
-    outcome: thermalExpansion(points, order, reference),
-    curved: order === 1 && !!c2 && c2.sigma > 0 && Math.abs(c2.value) > 3 * c2.sigma,
+    outcome: counted
+      ? {
+          ok: false,
+          reason:
+            'type the temperature of every pattern. Some file names hold no number, so those patterns are only counted 1, 2, 3.',
+        }
+      : thermalExpansion(points, order, reference),
+    curved: !counted && order === 1 && !!c2 && c2.sigma > 0 && Math.abs(c2.value) > 3 * c2.sigma,
   };
 }
 
@@ -653,8 +664,9 @@ export function powderMethodsFor(data: XrdData, library: readonly ReferencePhase
   const expansion = isReported(data, 'expansion') ? expansionSeries(data, library) : null;
   if (expansion?.outcome.ok) {
     const { fit } = expansion.outcome;
+    const unit = labelUnit((data.rietveld.series ?? DEFAULT_SERIES).label);
     out.push(
-      `The thermal expansion coefficient of ${expansion.phase} was obtained from a weighted ${{ 1: 'linear', 2: 'quadratic', 3: 'cubic' }[fit.order]} fit of ${expansion.parameter.label} against ${(data.rietveld.series ?? DEFAULT_SERIES).label}, ${perDegree(fit.alpha)} per degree at ${fit.reference}.`,
+      `The thermal expansion coefficient of ${expansion.phase} was obtained from a weighted ${{ 1: 'linear', 2: 'quadratic', 3: 'cubic' }[fit.order]} fit of ${expansion.parameter.label} against ${(data.rietveld.series ?? DEFAULT_SERIES).label}, ${perDegree(fit.alpha)} per degree at ${fit.reference}${unit && ` ${unit}`}.`,
     );
   }
   return out.join(' ');

@@ -191,6 +191,8 @@ describe('extra powder results of a session', () => {
 
   it('follows the cell with temperature', () => {
     const series = expansionSeries(data, phases);
+    const unnamed = { ...data, patterns: data.patterns.map((p) => ({ ...p, name: 'steel' })) };
+    expect(expansionSeries(unnamed, phases)?.outcome.ok).toBe(false);
     expect(series?.points.map((p) => p.t)).toEqual([25, 225, 425]);
     expect(series?.outcome.ok && series.outcome.fit.alpha.value * 1e6).toBeCloseTo(12, 1);
   });
