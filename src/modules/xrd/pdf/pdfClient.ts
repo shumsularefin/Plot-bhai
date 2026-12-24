@@ -9,7 +9,8 @@ export function fitPdfInWorker(
   onProgress: (fraction: number) => void,
 ): Job<PdfResponse> {
   return runJob<PdfRequest, PdfResponse>(
-    () => new Worker(new URL('../../../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
+    () =>
+      new Worker(new URL('../../../workers/pdf.worker.ts', import.meta.url), { type: 'module' }),
     { observed, model },
     onProgress,
   );

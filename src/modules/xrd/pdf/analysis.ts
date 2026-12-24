@@ -153,11 +153,13 @@ export function pdfModel(
 /** Key of the data and settings a fit was made with, to tell when it is out of date. */
 export const fitKey = (data: PdfData): string => {
   const { scan, container, gr, structure, fit } = data;
-  return JSON.stringify([
-    { ...data, scan: scan?.id, container: container?.id, gr: gr?.name, plot: 0, structure: 0 },
-    { ...fit, result: null },
-    structure,
-  ].map((v) => (v && 'fit' in v ? { ...v, fit: 0 } : v)));
+  return JSON.stringify(
+    [
+      { ...data, scan: scan?.id, container: container?.id, gr: gr?.name, plot: 0, structure: 0 },
+      { ...fit, result: null },
+      structure,
+    ].map((v) => (v && 'fit' in v ? { ...v, fit: 0 } : v)),
+  );
 };
 
 /** The stored fit when it still belongs to the settings. */

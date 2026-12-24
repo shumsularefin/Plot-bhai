@@ -212,6 +212,13 @@ const SESSIONS: Record<string, SessionOpener> = {
     ]);
     return { store: filmStore, parse: filmSession.parse };
   }),
+  'xrd-pdf-session': opener('xrd-pdf-session', async () => {
+    const [{ pdfStore }, { pdfSession }] = await Promise.all([
+      import('../../modules/xrd/pdf/pdfStore'),
+      import('../../modules/xrd/pdf/session'),
+    ]);
+    return { store: pdfStore, parse: pdfSession.parse };
+  }),
   'ftir-session': opener('ftir-session', async () => {
     const [{ ftirStore }, { ftirSession }] = await Promise.all([
       import('../../modules/ftir/ftirStore'),
