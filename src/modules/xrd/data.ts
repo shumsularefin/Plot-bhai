@@ -13,6 +13,7 @@ import {
   type RietveldResult,
   type InstrumentProfile,
 } from '../../core/xrd/rietveld/refine';
+import type { ExtrapolationKind } from '../../core/xrd/reference/extrapolate';
 import type { SeriesPoint } from '../../core/xrd/rietveld/sequential';
 import type { Substitution } from '../../core/xrd/rietveld/structure';
 import { DEFAULT_EXPORT_SETTINGS } from '../../ui/plot/export';
@@ -40,6 +41,39 @@ export interface XrdData {
   rietveld: RietveldState;
   /** Values reported in a paper, per pattern id, to compare with (results step). */
   paper?: Record<string, PaperCheckState>;
+  /** Extra results from the fitted peaks: precise cell, composition, faults … (results step). */
+  powder?: PowderSettings;
+}
+
+/** The extra results that can be added to the tables and the methods text. */
+export type PowderResult =
+  'lattice' | 'vegard' | 'fractions' | 'warren-averbach' | 'faults' | 'expansion';
+
+/** Everything is optional: missing means the default of powderResults.ts. */
+export interface PowderSettings {
+  /** Results the user reports: they go to the exported tables and the methods text. */
+  report?: PowderResult[];
+  /** Systematic error corrected in the precise lattice parameter. */
+  extrapolation?: ExtrapolationKind;
+  /** Vegard: phase, parameter and the two end members with their value (Å or Å³). */
+  vegard?: {
+    phaseId?: string;
+    parameter?: string;
+    nameA?: string;
+    nameB?: string;
+    a?: number | null;
+    b?: number | null;
+    bowing?: number | null;
+  };
+  /** Direct comparison: phases it does not see (percent by volume) and peaks left out. */
+  fractions?: { undetected?: number | null; excluded?: string[] };
+  /** Thermal expansion: cell parameter, order of the polynomial, reference temperature. */
+  expansion?: {
+    source?: 'peaks' | 'rietveld';
+    parameter?: string;
+    order?: 1 | 2 | 3;
+    reference?: number | null;
+  };
 }
 
 /** What a paper reports for a pattern digitized from its figure, and how it calculated it. */

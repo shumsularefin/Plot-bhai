@@ -5,6 +5,7 @@ import { ANODES } from '../../core/xrd/radiation';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import { stepStats } from '../../core/xrd/summary';
 import { peaksFor, processingFor, type XrdData } from './data';
+import { powderMethodsFor } from './powderResults';
 import { bondsMethodsFor } from './bondsReport';
 import { seriesMethodsFor } from './seriesReport';
 import { METHOD_NAMES, sizeResults, type MethodId } from './sizeResults';
@@ -96,7 +97,8 @@ export function methodsFor(data: XrdData, library: readonly ReferencePhase[]): s
   const rietveld = data.rietveld?.result?.methods;
   const series = seriesMethodsFor(data.rietveld?.series);
   const bonds = bondsMethodsFor(data.rietveld);
-  const text = [methodsParagraph(methodsInput(data, library)), rietveld, bonds, series]
+  const powder = powderMethodsFor(data, library);
+  const text = [methodsParagraph(methodsInput(data, library)), powder, rietveld, bonds, series]
     .filter(Boolean)
     .join(' ');
   const [first, ...others] = data.patterns;

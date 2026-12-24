@@ -14,10 +14,18 @@ import { AssignmentSection } from './AssignmentSection';
 import { ComparisonSection } from './ComparisonSection';
 import { IndexingPanel } from './IndexingPanel';
 import { downloadTable } from './csv';
+import { ComparePatterns } from './ComparePatterns';
 import { FitPrompt } from './FitPrompt';
 import { ExtraAnalysisSection } from './ExtraAnalysisSection';
 import { peaksFor, type PatternChoices, type ResultsSettings, type XrdData } from './data';
 import { NumberInput } from './NumberInput';
+import {
+  FaultBlock,
+  FractionBlock,
+  PreciseLattice,
+  VegardBlock,
+  WarrenBlock,
+} from './PowderBlocks';
 import { CheckLog, LineDetails, ScherrerDetails, TableBox } from './MethodDetails';
 import { sizePeaksTable, sizeSummaryTable } from './tables';
 import { useCandidatePhases } from './useReferencePhases';
@@ -36,12 +44,13 @@ import { GoTo } from './GoTo';
 /** Methods that give a size only, left out of the strain chart. */
 const SIZE_ONLY: readonly MethodId[] = ['scherrer', 'monshi', 'linear-scherrer', 'sahadat'];
 
-type Tab = 'size' | 'phases' | 'more';
+type Tab = 'size' | 'phases' | 'more' | 'compare';
 
 const TAB_LABELS: Record<Tab, string> = {
   size: 'Size and strain',
   phases: 'Phases, (hkl) and lattice',
   more: 'Texture and crystallinity',
+  compare: 'Compare patterns',
 };
 
 const CORRECTION_LABELS: Record<CorrectionMethod, string> = {
@@ -68,6 +77,10 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
   const fittedPositions = useMemo(
     () => (fit ? peakTable(fit.regions, lambda).map((r) => r.twoTheta) : undefined),
     [fit, lambda],
+  );
+
+  const tabs = (Object.keys(TAB_LABELS) as Tab[]).filter(
+    (t) => t !== 'compare' || patterns.length > 1,
   );
 
   if (!pattern)
@@ -184,7 +197,7 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
 
       <fieldset class="segmented results-tabs">
         <legend>Show</legend>
-        {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
+        {tabs.map((t) => (
           <label key={t} class={tab === t ? 'is-selected' : undefined}>
             <input type="radio" name="results-tab" checked={tab === t} onChange={() => setTab(t)} />
             {TAB_LABELS[t]}
@@ -333,6 +346,12 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
                   update={update}
                 />
               ))}
+              {assignment && (
+                <>
+                  <WarrenBlock {...{ data, update, assignment, pattern }} />
+                  <FaultBlock {...{ data, update, assignment, pattern }} />
+                </>
+              )}
             </>
           )}
         </>
@@ -348,6 +367,13 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
           onRefineZeroShift={setRefineZeroShift}
         />
       )}
+      {tab === 'phases' && assignment && (
+        <>
+          <PreciseLattice {...{ data, update, assignment, pattern }} />
+          <VegardBlock {...{ data, update, assignment, pattern }} />
+          <FractionBlock {...{ data, update, assignment, pattern }} />
+        </>
+      )}
       {tab === 'phases' && (
         <IndexingPanel data={data} patternId={pattern.id} fitted={fittedPositions} />
       )}
@@ -359,6 +385,10 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
           patternId={pattern.id}
           assignment={assignment}
         />
+      )}
+
+      {tab === 'compare' && patterns.length > 1 && (
+        <ComparePatterns data={data} update={update} phases={phases} />
       )}
     </div>
   );

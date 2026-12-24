@@ -24,7 +24,8 @@ import { useCandidatePhases } from './useReferencePhases';
 import { GoTo } from './GoTo';
 
 /** Cleans one pattern in a worker and reports the result upward (hooks cannot run in a loop). */
-function ProcessedFeed({
+/** Cleans one pattern in the worker and hands the result to a parent that needs several. */
+export function ProcessedFeed({
   pattern,
   data,
   onResult,

@@ -40,6 +40,7 @@ const edgesOf = (p: ReferencePhase, system: LatticeSystem) =>
     tetragonal: [p.cell.a, p.cell.c],
     hexagonal: [p.cell.a, p.cell.c],
     orthorhombic: [p.cell.a, p.cell.b, p.cell.c],
+    monoclinic: [p.cell.a, p.cell.b, p.cell.c],
   })[system];
 
 describe('lattice formulas', () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rFactors, volumeFractions, type RFactor } from '../src/core/xrd/analysis/directComparison';
+import { onAxis, patternDifference, patternMap } from '../src/core/xrd/analysis/comparePatterns';
 import { faultFactors, stackingFaults, twinFaults } from '../src/core/xrd/analysis/stackingFaults';
 import { thermalExpansion } from '../src/core/xrd/analysis/thermalExpansion';
 import { vegardComposition } from '../src/core/xrd/analysis/vegard';
@@ -18,6 +19,7 @@ import {
   warrenAverbach,
   type OrderPeak,
 } from '../src/core/xrd/size/warrenAverbach';
+import { heatColour, heatFraction, heatRange } from '../src/ui/plot/HeatMap';
 import dispersionTable from '../data/reference/anomalous-dispersion.json';
 import scattering from '../data/reference/scattering-factors.json';
 
@@ -357,5 +359,55 @@ describe('thermal expansion', () => {
   it('refuses a curve through too few temperatures', () => {
     expect(thermalExpansion(points.slice(0, 2), 1, 25).ok).toBe(false);
     expect(thermalExpansion(points.slice(0, 3), 2, 25).ok).toBe(false);
+  });
+});
+
+describe('comparing patterns', () => {
+  const curve = (f: (x: number) => number, from = 10, to = 90, n = 801) => {
+    const x = Float64Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
+    return { x, y: x.map(f) };
+  };
+  const peak = (x: number) => 100 * Math.exp(-(((x - 44) / 0.3) ** 2)) + 5;
+
+  it('turns 2θ into d and Q (pymatgen: Cu 111, a = 3.6149 Å, 43.318° for Cu Kα1)', () => {
+    const at = { x: Float64Array.of(43.317960025821314), y: Float64Array.of(1) };
+    expect(onAxis(at, 'd', CU).x[0]).toBeCloseTo(3.6149 / Math.sqrt(3), 10);
+    expect(onAxis(at, 'q', CU).x[0]).toBeCloseTo((2 * Math.PI * Math.sqrt(3)) / 3.6149, 10);
+    const d = onAxis(curve(peak), 'd', CU);
+    expect([...d.x].every((v, i) => i === 0 || v > (d.x[i - 1] as number))).toBe(true);
+  });
+
+  it('keeps the area of a peak in the map and leaves gaps empty', () => {
+    const map = patternMap([curve(peak), curve(peak, 40, 50, 101)], 20, 80, 120);
+    const area = (row: Float64Array | undefined) =>
+      [...(row ?? [])].reduce((s, v) => s + (Number.isNaN(v) ? 0 : v - 5), 0) * 0.5;
+    const truth = 100 * 0.3 * Math.sqrt(Math.PI);
+    expect(area(map.rows[0]) / truth).toBeCloseTo(1, 2);
+    expect(area(map.rows[1]) / truth).toBeCloseTo(1, 1);
+    expect(map.rows[1]?.[0]).toBeNaN();
+    expect(patternMap([curve((x) => x)], 20, 30, 1000).rows[0]?.[505]).toBeCloseTo(25.055, 9);
+  });
+
+  it('finds the scale and leaves only what differs', () => {
+    const a = curve((x) => 3 * peak(x));
+    const b = curve(peak, 30, 60, 1201);
+    const same = patternDifference(a, b, 'fit');
+    expect(same?.scale).toBeCloseTo(3, 3);
+    expect(same?.relative).toBeLessThan(1e-3);
+    expect(same?.x[0]).toBeCloseTo(30, 9);
+    expect(patternDifference(a, b, 'none')?.scale).toBe(1);
+    expect(patternDifference(a, curve(peak, 95, 99, 11), 'fit')).toBeNull();
+  });
+
+  it('colours run from the lowest to the highest value on every scale', () => {
+    const rows = [Float64Array.of(1, 10, NaN, 1000)];
+    for (const scale of ['linear', 'sqrt', 'log'] as const) {
+      const range = heatRange(rows, scale);
+      expect(heatFraction(1, range, scale)).toBeCloseTo(0, 12);
+      expect(heatFraction(1000, range, scale)).toBeCloseTo(1, 12);
+    }
+    expect(heatFraction(10, heatRange(rows, 'log'), 'log')).toBeCloseTo(1 / 3, 12);
+    expect(heatColour(0)).toEqual([68, 1, 84]);
+    expect(heatColour(1)).toEqual([253, 231, 37]);
   });
 });

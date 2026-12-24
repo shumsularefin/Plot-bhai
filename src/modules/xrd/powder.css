@@ -1,0 +1,12 @@
+/* Extra powder results and the comparison of patterns (Results step). */
+.powder-result {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.heat-map {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+}
