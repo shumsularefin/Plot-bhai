@@ -86,18 +86,20 @@ export function PeakStep({ data, update }: StepContext<StressData>) {
             use the whole of each scan.
           </p>
           <div class="radiation-fields narrow-fields">
-            <label class="inline-field">
+            <div class="inline-field">
               <span>
-                How the sample was tilted <HelpTip term="tilt method">{PEAK_HELP.mode}</HelpTip>
+                <label htmlFor="stress-tilt-mode">How the sample was tilted</label>{' '}
+                <HelpTip term="tilt method">{PEAK_HELP.mode}</HelpTip>
               </span>
               <select
+                id="stress-tilt-mode"
                 value={mode}
                 onChange={(e) => update({ mode: e.currentTarget.value as StressData['mode'] })}
               >
                 <option value="chi">Sideways (χ or ψ axis)</option>
                 <option value="omega">Around the θ axis (ω offset)</option>
               </select>
-            </label>
+            </div>
             <label class="check">
               <input
                 type="checkbox"

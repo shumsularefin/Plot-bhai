@@ -22,7 +22,7 @@ function loadPlaywright() {
 }
 const { chromium } = loadPlaywright();
 
-const PORT = 4180;
+const PORT = Number(process.env.AUDIT_PORT ?? 4180);
 // Vite itself, not through npx: stopping npx would leave the server running.
 const server = spawn(
   process.execPath,
@@ -42,6 +42,8 @@ for (let i = 0; i < 100; i++) {
 const TOOLS = ['/', '/xrd', '/uvvis', '/ftir', '/particles', '/saed', '/thermal', '/about'];
 // The thermal page has three wizards; the saved choice picks one, so the other two are audited too.
 const THERMAL_MODES = ['dsc', 'kinetics'];
+/** The other analyses of the XRD tool, chosen in its header. */
+const XRD_MODES = ['stress', 'film', 'pdf'];
 const WIDTHS = process.env.AUDIT_WIDTHS
   ? process.env.AUDIT_WIDTHS.split(',').map(Number)
   : [360, 768, 1280, 1920];
@@ -137,16 +139,30 @@ for (const width of WIDTHS) {
   const visits = [
     ...TOOLS.map((tool) => ({ tool })),
     ...THERMAL_MODES.map((mode) => ({ tool: '/thermal', mode })),
+    ...XRD_MODES.map((mode) => ({ tool: '/xrd', mode })),
   ];
   for (const { tool, mode } of visits) {
     await page.goto(`http://localhost:${PORT}/#${tool}`);
     await page.evaluate((m) => localStorage.setItem('thermal-technique', m ?? 'tga'), mode);
     await page.reload();
     await page.waitForTimeout(400);
+    if (tool === '/xrd') {
+      await page.locator('.tool-mode select').selectOption(mode ?? 'powder');
+      await page.waitForTimeout(400);
+    }
     const example = page.getByRole('button', { name: /^Try with/ }).first();
     if (await example.count()) await example.click().catch(() => {});
     for (let step = 0; step < 12; step++) {
       await page.waitForTimeout(350);
+      // Searches and fits, so that their results are audited too.
+      const run = page.getByRole('button', { name: /^(Identify phases$|Fit the )/ }).first();
+      if (tool === '/xrd' && (await run.count()) && (await run.isEnabled())) {
+        await run.click();
+        await page
+          .getByRole('button', { name: 'Stop', exact: true })
+          .waitFor({ state: 'detached', timeout: 60_000 });
+        await page.waitForTimeout(350);
+      }
       add(
         `${width}px ${tool}${mode ? ` (${mode})` : ''} step ${step}:`,
         await page.evaluate(inspect, touch ? 44 : 28),

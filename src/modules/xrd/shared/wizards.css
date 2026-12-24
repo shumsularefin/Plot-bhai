@@ -5,7 +5,7 @@
 
 .cell-input input {
   width: 100%;
-  min-height: 32px;
+  min-height: max(32px, var(--touch-target));
 }
 
 .edit-table th,
@@ -16,7 +16,7 @@
 .edit-table input[type='text'],
 .edit-table input[type='number'] {
   box-sizing: border-box;
-  min-height: 32px;
+  min-height: max(32px, var(--touch-target));
 }
 
 .paste-rows {
@@ -82,4 +82,8 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+.edit-table .check {
+  min-width: var(--touch-target);
 }
