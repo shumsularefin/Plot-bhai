@@ -48,3 +48,38 @@
 .key-values .peak-table th[scope='row'] {
   white-space: normal;
 }
+
+.fit-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.fit-cell .cell-input {
+  width: 4.5rem;
+}
+
+.fit-cell .cell-input input {
+  min-width: 0;
+}
+
+.edit-table input.formula-input {
+  width: 6rem;
+  min-width: 0;
+}
+
+.plain-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}

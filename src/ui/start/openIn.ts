@@ -205,6 +205,13 @@ const SESSIONS: Record<string, SessionOpener> = {
     ]);
     return { store: stressStore, parse: stressSession.parse };
   }),
+  'xrd-film-session': opener('xrd-film-session', async () => {
+    const [{ filmStore }, { filmSession }] = await Promise.all([
+      import('../../modules/xrd/film/filmStore'),
+      import('../../modules/xrd/film/session'),
+    ]);
+    return { store: filmStore, parse: filmSession.parse };
+  }),
   'ftir-session': opener('ftir-session', async () => {
     const [{ ftirStore }, { ftirSession }] = await Promise.all([
       import('../../modules/ftir/ftirStore'),
