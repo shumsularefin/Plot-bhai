@@ -307,7 +307,7 @@ describe('volume fractions by direct comparison', () => {
 
   it('gives the R values of ASTM E975 table 1 (Cr Kα)', () => {
     const [alpha, gamma] = [of(true, 2.8664), of(false, 3.6)];
-    // Table 1: α 110, 200, 211 and γ 200, 220. Its older f and f′ differ slightly from ours.
+    // Table 1: α 110, 200, 211 and γ 200, 220, partly from quotations of the standard, not its text.
     const table: [RFactor[], number, number][] = [
       [alpha, 2, 101.5],
       [alpha, 4, 20.73],

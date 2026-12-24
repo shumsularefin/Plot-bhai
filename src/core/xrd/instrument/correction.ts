@@ -11,7 +11,8 @@ import { areaEta, splitVoigt, tchFwhm } from './voigt';
  *   Lorentzian ⊗ Lorentzian: B  = β + b     ⇒  β = B − b
  * with B the observed FWHM, b the instrument FWHM and β the sample FWHM (all degrees 2θ).
  *
- * Approximate Voigt: each pseudo-Voigt (FWHM, η, the Lorentzian share of the height) is split into Gaussian and Lorentzian
+ * Approximate Voigt: each pseudo-Voigt (FWHM and η, the Lorentzian share of the height, turned into
+ * its share of the area) is split into Gaussian and Lorentzian
  * widths with the Thompson–Cox–Hastings relations (voigt.ts). The Gaussian parts are corrected
  * in quadrature, the Lorentzian parts linearly, and the two sample parts are joined again:
  *   β_G = √(B_G² − b_G²),  β_L = B_L − b_L,  β = TCH(β_G, β_L).
