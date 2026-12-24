@@ -114,58 +114,66 @@ export function StressResultsStep({ data, update }: StepContext<StressData>) {
           })),
         )}
       />
-      <TableBox
-        label="Result"
-        onExport={() =>
-          downloadCsv(
-            'residual-stress',
-            `Residual stress, sin2psi method, S1 = ${constants.s1.toFixed(4)}, 1/2 S2 = ${constants.halfS2.toFixed(4)} in 1e-6/MPa. Uncertainties are standard errors of the fit and leave out the elastic constants.`,
-            [r],
-            [
-              { header: 'Normal stress (MPa)', value: (v) => v.normal },
-              { header: 'Normal stress SE (MPa)', value: (v) => v.normalSigma },
-              { header: 'Shear stress (MPa)', value: (v) => v.shear ?? NaN },
-              { header: 'Shear stress SE (MPa)', value: (v) => v.shearSigma ?? NaN },
-              { header: 'd at psi 0 (A)', value: (v) => v.a },
-              { header: 'd at psi 0 SE (A)', value: (v) => v.aSigma },
-              { header: 'Slope (A)', value: (v) => v.b },
-              { header: 'Slope SE (A)', value: (v) => v.bSigma },
-              { header: 'Reduced chi2', value: (v) => v.reducedChi2 ?? NaN },
-            ],
-          )
-        }
-      >
-        <tbody>
-          <tr>
-            <th scope="row">Normal stress σφ (MPa)</th>
-            <td>{formatWithSigma(r.normal, r.normalSigma)}</td>
-          </tr>
-          <tr>
-            <th scope="row">Shear stress τφ (MPa)</th>
-            <td>
-              {r.shear === null ? 'not measured' : formatWithSigma(r.shear, r.shearSigma as number)}
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">d at ψ = 0 (Å)</th>
-            <td>{formatWithSigma(r.a, r.aSigma, 6)}</td>
-          </tr>
-          <tr>
-            <th scope="row">Strain-free d if the stress is equal in all in-plane directions (Å)</th>
-            <td>{r.d0Biaxial.toFixed(5)}</td>
-          </tr>
-          <tr>
-            <th scope="row">S₁, ½S₂ used (10⁻⁶ MPa⁻¹)</th>
-            <td>
-              {constants.s1.toFixed(3)}, {constants.halfS2.toFixed(3)}
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Scatter against the points’ own uncertainty, χ²ν</th>
-            <td>{r.reducedChi2 === null ? 'no uncertainties given' : r.reducedChi2.toFixed(2)}</td>
-          </tr>
-        </tbody>
-      </TableBox>
+      <div class="key-values">
+        <TableBox
+          label="Result"
+          onExport={() =>
+            downloadCsv(
+              'residual-stress',
+              `Residual stress, sin2psi method, S1 = ${constants.s1.toFixed(4)}, 1/2 S2 = ${constants.halfS2.toFixed(4)} in 1e-6/MPa. Uncertainties are standard errors of the fit and leave out the elastic constants.`,
+              [r],
+              [
+                { header: 'Normal stress (MPa)', value: (v) => v.normal },
+                { header: 'Normal stress SE (MPa)', value: (v) => v.normalSigma },
+                { header: 'Shear stress (MPa)', value: (v) => v.shear ?? NaN },
+                { header: 'Shear stress SE (MPa)', value: (v) => v.shearSigma ?? NaN },
+                { header: 'd at psi 0 (A)', value: (v) => v.a },
+                { header: 'd at psi 0 SE (A)', value: (v) => v.aSigma },
+                { header: 'Slope (A)', value: (v) => v.b },
+                { header: 'Slope SE (A)', value: (v) => v.bSigma },
+                { header: 'Reduced chi2', value: (v) => v.reducedChi2 ?? NaN },
+              ],
+            )
+          }
+        >
+          <tbody>
+            <tr>
+              <th scope="row">Normal stress σφ (MPa)</th>
+              <td>{formatWithSigma(r.normal, r.normalSigma)}</td>
+            </tr>
+            <tr>
+              <th scope="row">Shear stress τφ (MPa)</th>
+              <td>
+                {r.shear === null
+                  ? 'not measured'
+                  : formatWithSigma(r.shear, r.shearSigma as number)}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">d at ψ = 0 (Å)</th>
+              <td>{formatWithSigma(r.a, r.aSigma, 6)}</td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Strain-free d if the stress is equal in all in-plane directions (Å)
+              </th>
+              <td>{r.d0Biaxial.toFixed(5)}</td>
+            </tr>
+            <tr>
+              <th scope="row">S₁, ½S₂ used (10⁻⁶ MPa⁻¹)</th>
+              <td>
+                {constants.s1.toFixed(3)}, {constants.halfS2.toFixed(3)}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Scatter against the points’ own uncertainty, χ²ν</th>
+              <td>
+                {r.reducedChi2 === null ? 'no uncertainties given' : r.reducedChi2.toFixed(2)}
+              </td>
+            </tr>
+          </tbody>
+        </TableBox>
+      </div>
       <TableBox
         label="Points"
         onExport={() =>

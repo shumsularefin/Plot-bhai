@@ -29,3 +29,22 @@
 .result-lead {
   font-size: 1.05em;
 }
+
+.narrow-fields .inline-field input[type='number'] {
+  box-sizing: border-box;
+  width: 7rem;
+}
+
+.narrow-fields .cell-input {
+  width: 4rem;
+}
+
+.narrow-fields .cell-input input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.key-values .peak-table th[scope='row'] {
+  white-space: normal;
+}

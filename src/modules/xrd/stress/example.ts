@@ -1,14 +1,15 @@
 import { ANODES } from '../../../core/xrd/radiation';
+import { lpaFactor } from '../../../core/xrd/stress/lpa';
 import { generatePattern } from '../../../core/xrd/synthetic';
 import type { StressTilt } from './data';
 
 /**
  * Made-up tilts of the ferrite 211 line (Cr Kα) with a known answer, for the example button and
- * the tests: a normal stress of −350 MPa and a shear stress of +40 MPa with S1 = −1.28 and
- * ½S2 = 5.92 TPa⁻¹ and d0 = 1.1702 Å (values chosen for the example), the same stress across the
- * measured direction, and counting noise. Not a measurement.
+ * the tests: a normal stress of −350 MPa and a shear stress of +40 MPa with S1 = −1.231 and
+ * ½S2 = 5.689 TPa⁻¹ (the Kröner values of α-Fe) and d0 = 1.1702 Å, the same stress across the
+ * measured direction, counting noise and the LPA factor of side inclination. Not a measurement.
  */
-export const EXAMPLE_STRESS = { normal: -350, shear: 40, s1: -1.28, halfS2: 5.92, d0: 1.1702 };
+export const EXAMPLE_STRESS = { normal: -350, shear: 40, s1: -1.231, halfS2: 5.689, d0: 1.1702 };
 
 const PSI = [-45, -39.2, -33.2, -26.6, -18.4, 0, 18.4, 26.6, 33.2, 39.2, 45];
 
@@ -30,6 +31,8 @@ export function exampleTilts(): StressTilt[] {
       kAlpha2: { lambda1: lines.kAlpha1, lambda2: lines.kAlpha2, ratio: 0.5 },
       noiseSeed: 100 + i,
     });
+    const lpa = (tt: number) => lpaFactor(tt, psi, 'chi') / lpaFactor(156, psi, 'chi');
+    const intensity = data.intensity.map((v, k) => Math.round(v * lpa(data.twoTheta[k] as number)));
     const name = `Example ψ = ${psi}°`;
     return {
       id: `example-${i}`,
@@ -38,7 +41,8 @@ export function exampleTilts(): StressTilt[] {
         id: `example-${i}`,
         name,
         source: 'synthetic',
-        ...data,
+        twoTheta: data.twoTheta,
+        intensity,
         intensityUnit: 'counts',
         unitOrigin: 'generated',
         synthetic: true,

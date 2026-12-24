@@ -64,7 +64,7 @@ export function ConstantsStep({ data, update }: StepContext<StressData>) {
         </label>
       </fieldset>
       {c.by === 'typed' ? (
-        <div class="radiation-fields">
+        <div class="radiation-fields narrow-fields">
           <NumberInput
             label="S₁ (10⁻⁶ MPa⁻¹)"
             value={c.s1}
@@ -80,10 +80,10 @@ export function ConstantsStep({ data, update }: StepContext<StressData>) {
         </div>
       ) : (
         <>
-          <div class="radiation-fields">
+          <div class="radiation-fields narrow-fields">
             {(['h', 'k', 'l'] as const).map((name, i) => (
-              <label key={name} class="inline-field">
-                {name}
+              <div key={name} class="inline-field">
+                <span>{name}</span>
                 <CellNumber
                   label={`Reflection index ${name}`}
                   value={data.hkl[i] as number}
@@ -91,10 +91,10 @@ export function ConstantsStep({ data, update }: StepContext<StressData>) {
                   max={20}
                   onChange={(v) => setHkl(i, v)}
                 />
-              </label>
+              </div>
             ))}
           </div>
-          <div class="radiation-fields">
+          <div class="radiation-fields narrow-fields">
             <label class="inline-field">
               Material
               <select

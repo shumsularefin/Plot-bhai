@@ -54,7 +54,7 @@ export function PeakStep({ data, update }: StepContext<StressData>) {
     <div class="clean-step">
       {measured.length > 0 && (
         <>
-          <div class="radiation-fields">
+          <div class="radiation-fields narrow-fields">
             <NumberInput
               label="Fit from 2θ (°)"
               value={fromDeg}
@@ -85,7 +85,7 @@ export function PeakStep({ data, update }: StepContext<StressData>) {
             The range must hold one reflection and some background on both sides. Leave it empty to
             use the whole of each scan.
           </p>
-          <div class="radiation-fields">
+          <div class="radiation-fields narrow-fields">
             <label class="inline-field">
               <span>
                 How the sample was tilted <HelpTip term="tilt method">{PEAK_HELP.mode}</HelpTip>

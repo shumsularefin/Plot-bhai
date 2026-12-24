@@ -22,7 +22,7 @@ export function RadiationFields({ value, onChange, askKAlpha2 }: RadiationFields
     kAlpha2Ratio: value.kAlpha2Ratio,
   };
   return (
-    <div class="radiation-fields">
+    <div class="radiation-fields narrow-fields">
       <label class="inline-field">
         Radiation
         <select
