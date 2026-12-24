@@ -261,6 +261,7 @@ function LatticeTable({ fit, summary }: { fit: LatticeFit; summary: LatticeSumma
       value: e.a,
       reference: summary.reference[j] as number,
     })),
+    ...(fit.beta ? [{ name: 'β (°)', value: fit.beta, reference: summary.referenceBeta }] : []),
     { name: 'Cell volume (Å³)', value: fit.volume, reference: summary.referenceVolume },
   ];
   const mass = summary.cellMass;

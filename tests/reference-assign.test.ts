@@ -55,7 +55,9 @@ describe('lattice formulas', () => {
     expect(latticeSystemOf('cubic', right)).toBe('cubic');
     expect(latticeSystemOf('trigonal', { alpha: 90, beta: 90, gamma: 120 })).toBe('hexagonal');
     expect(latticeSystemOf('trigonal', { alpha: 55, beta: 55, gamma: 55 })).toBeNull();
-    expect(latticeSystemOf('monoclinic', { alpha: 90, beta: 99.5, gamma: 90 })).toBeNull();
+    expect(latticeSystemOf('monoclinic', { alpha: 90, beta: 99.5, gamma: 90 })).toBe('monoclinic');
+    expect(latticeSystemOf('monoclinic', { alpha: 90, beta: 90, gamma: 99.5 })).toBeNull();
+    expect(latticeSystemOf('triclinic', { alpha: 91, beta: 99.5, gamma: 88 })).toBeNull();
   });
 
   it('recovers exact cells from noiseless positions, with and without a zero shift', () => {

@@ -6,7 +6,7 @@ import { invert } from '../../math/linear.ts';
 
 const DEG = Math.PI / 180;
 
-export type LatticeSystem = 'cubic' | 'tetragonal' | 'hexagonal' | 'orthorhombic';
+export type LatticeSystem = 'cubic' | 'tetragonal' | 'hexagonal' | 'orthorhombic' | 'monoclinic';
 
 /** Names of the refined cell edges, in the order of the parameters. */
 const EDGES: Record<LatticeSystem, readonly ('a' | 'b' | 'c')[]> = {
@@ -14,12 +14,14 @@ const EDGES: Record<LatticeSystem, readonly ('a' | 'b' | 'c')[]> = {
   tetragonal: ['a', 'c'],
   hexagonal: ['a', 'c'],
   orthorhombic: ['a', 'b', 'c'],
+  monoclinic: ['a', 'b', 'c'],
 };
 
 /**
  * The lattice system a library cell can be refined in, or null when it is not supported.
  * Trigonal cells in the library use hexagonal axes (γ = 120°), which the hexagonal formula
- * covers; rhombohedral axes, monoclinic and triclinic cells are not supported.
+ * covers. Monoclinic cells need b as the unique axis (α = γ = 90°). Rhombohedral axes, other
+ * monoclinic settings and triclinic cells are not supported.
  */
 export function latticeSystemOf(
   crystalSystem: string,
@@ -30,6 +32,7 @@ export function latticeSystemOf(
   if (crystalSystem === 'cubic') return 'cubic';
   if (crystalSystem === 'tetragonal') return 'tetragonal';
   if (crystalSystem === 'orthorhombic') return 'orthorhombic';
+  if (crystalSystem === 'monoclinic' && right(cell.alpha) && right(cell.gamma)) return 'monoclinic';
   if ((crystalSystem === 'hexagonal' || crystalSystem === 'trigonal') && hexAxes)
     return 'hexagonal';
   return null;
@@ -43,6 +46,7 @@ export function latticeSystemOf(
  *   tetragonal    1/d² = (h² + k²) · p₁ + l² · p₂,                  p₁ = 1/a², p₂ = 1/c²
  *   hexagonal     1/d² = 4/3 (h² + hk + k²) · p₁ + l² · p₂,        p₁ = 1/a², p₂ = 1/c²
  *   orthorhombic  1/d² = h² · p₁ + k² · p₂ + l² · p₃,               p = 1/a², 1/b², 1/c²
+ *   monoclinic    1/d² = h² · p₁ + k² · p₂ + l² · p₃ + 2hl · p₄,   p = a*², b*², c*², a*c* cosβ*
  */
 export function reciprocalTerms(
   system: LatticeSystem,
@@ -57,6 +61,8 @@ export function reciprocalTerms(
       return [(4 / 3) * (h * h + h * k + k * k), l * l];
     case 'orthorhombic':
       return [h * h, k * k, l * l];
+    case 'monoclinic':
+      return [h * h, k * k, l * l, 2 * h * l];
   }
 }
 
@@ -66,13 +72,49 @@ const VOLUME: Record<LatticeSystem, { exponents: number[]; factor: number }> = {
   tetragonal: { exponents: [2, 1], factor: 1 },
   hexagonal: { exponents: [2, 1], factor: Math.sqrt(3) / 2 },
   orthorhombic: { exponents: [1, 1, 1], factor: 1 },
+  monoclinic: { exponents: [1, 1, 1], factor: 1 },
 };
 
-/** Cell volume in Å³ from the cell edges in Å (a, b, c in the order of the system's parameters). */
-export function cellVolume(system: LatticeSystem, edges: readonly number[]): number {
+/**
+ * Cell volume in Å³ from the cell edges in Å (a, b, c in the order of the system's parameters);
+ * a monoclinic cell also needs β (degrees), V = abc sin β.
+ */
+export function cellVolume(
+  system: LatticeSystem,
+  edges: readonly number[],
+  betaDeg: number = 90,
+): number {
   const { exponents, factor } = VOLUME[system];
-  return exponents.reduce((v, e, j) => v * (edges[j] as number) ** e, factor);
+  const skew = system === 'monoclinic' ? Math.sin(betaDeg * DEG) : 1;
+  return exponents.reduce((v, e, j) => v * (edges[j] as number) ** e, factor) * skew;
 }
+
+/**
+ * a, b, c (Å), β (degrees) and V (Å³) of a monoclinic cell from its reciprocal-metric terms:
+ *   b = 1/√p₂,  a² = p₃/Δ,  c² = p₁/Δ,  cos β = −p₄/√(p₁p₃),  Δ = p₁p₃ − p₄².
+ */
+function monoclinicCell(p: readonly number[]): number[] {
+  const [p1, p2, p3, p4] = p as [number, number, number, number];
+  const delta = p1 * p3 - p4 * p4;
+  const a = Math.sqrt(p3 / delta);
+  const c = Math.sqrt(p1 / delta);
+  const b = 1 / Math.sqrt(p2);
+  const beta = Math.acos(-p4 / Math.sqrt(p1 * p3));
+  return [a, b, c, beta / DEG, a * b * c * Math.sin(beta)];
+}
+
+/**
+ * One systematic error of the peak positions, refined together with the cell. A peak measured at
+ * 2θ is displaced by K · shape(2θ, hkl) degrees, with K the refined coefficient.
+ */
+export interface ShiftTerm {
+  /** Name for messages, for example "the zero shift". */
+  name: string;
+  shape: (twoThetaDeg: number, hkl: readonly [number, number, number]) => number;
+}
+
+/** A constant offset of the 2θ scale: K is the offset in degrees. */
+export const ZERO_SHIFT: ShiftTerm = { name: 'the zero shift', shape: () => 1 };
 
 export interface LatticePeak {
   /** Observed peak position, degrees 2θ. */
@@ -92,10 +134,14 @@ export interface LatticeFit {
   system: LatticeSystem;
   /** Refined cell edges, Å, for example a and c for a tetragonal cell. */
   edges: { name: 'a' | 'b' | 'c'; a: Estimate }[];
+  /** β of a monoclinic cell, degrees; null for the other systems. */
+  beta: Estimate | null;
   /** Cell volume, Å³. */
   volume: Estimate;
   /** Zero shift (observed − true position), degrees 2θ, when it was refined. */
   zeroShift: Estimate | null;
+  /** Coefficients K of the refined systematic errors, in the order they were given. */
+  shifts: Estimate[];
   /** Peaks used and degrees of freedom (peaks − refined parameters). */
   n: number;
   dof: number;
@@ -132,13 +178,15 @@ function normalEquations(
 }
 
 /**
- * Refines the cell of a cubic, tetragonal, hexagonal or orthorhombic crystal from indexed peaks.
+ * Refines the cell of a cubic, tetragonal, hexagonal, orthorhombic or monoclinic crystal from
+ * indexed peaks.
  *
  * With q = 1/d² = 4 sin²θ / λ² (Bragg's law, d = λ / 2 sin θ), every observation is linear in
- * the reciprocal-metric terms p: q_i = Σ_j g_ij p_j (see reciprocalTerms). A zero shift z
- * (observed 2θ = true 2θ + z, degrees) changes q by ∂q/∂(2θ) · z with
- * ∂q/∂(2θ) = 2 sin(2θ) / λ² per radian, so it enters as one more linear column; q is evaluated
- * at the shifted position and the solution is iterated until z no longer changes.
+ * the reciprocal-metric terms p: q_i = Σ_j g_ij p_j (see reciprocalTerms). A systematic error
+ * (observed 2θ = true 2θ + z, degrees, z = Σ_m K_m shape_m) changes q by ∂q/∂(2θ) · z with
+ * ∂q/∂(2θ) = 2 sin(2θ) / λ² per radian, so each K enters as one more linear column, as the drift
+ * constant does in Cohen's method (M. U. Cohen, Rev. Sci. Instrum. 6 (1935) 68); q is evaluated
+ * at the shifted position and the solution is iterated until the shifts no longer change.
  *
  * Observations are weighted by 1/σ_q², σ_q = (∂q/∂2θ) σ_2θ, with σ_2θ equal to 1 for every peak
  * when any sigma is missing. The covariance (JᵀWJ)⁻¹ is multiplied by χ²/dof, so the quoted
@@ -146,7 +194,8 @@ function normalEquations(
  * sigmas are given. Cell edges follow from a = 1/√p and their uncertainties, and that of the
  * volume, from propagating the full covariance matrix.
  *
- * peaks: observed positions, degrees 2θ. wavelength λ in Å. refineZeroShift adds z as a parameter.
+ * peaks: observed positions, degrees 2θ. wavelength λ in Å. errors: the systematic errors to
+ * refine; "true" is the zero shift alone, "false" none.
  * Refuses, with a reason, when there are fewer peaks than parameters or the indices do not
  * determine every parameter.
  */
@@ -154,12 +203,14 @@ export function refineLattice(
   system: LatticeSystem,
   peaks: readonly LatticePeak[],
   wavelength: number,
-  refineZeroShift: boolean,
+  errors: boolean | readonly ShiftTerm[],
 ): LatticeOutcome {
+  const shiftTerms = errors === true ? [ZERO_SHIFT] : errors === false ? [] : errors;
   const edgeNames = EDGES[system];
-  const nCell = edgeNames.length;
-  const nParams = nCell + (refineZeroShift ? 1 : 0);
-  const names = `${edgeNames.join(', ')}${refineZeroShift ? ' and the zero shift' : ''}`;
+  const nCell = edgeNames.length + (system === 'monoclinic' ? 1 : 0);
+  const nParams = nCell + shiftTerms.length;
+  const cellNames = `${edgeNames.join(', ')}${system === 'monoclinic' ? ', β' : ''}`;
+  const names = [cellNames, ...shiftTerms.map((t) => t.name)].join(' and ');
   if (peaks.length < nParams)
     return {
       ok: false,
@@ -177,16 +228,22 @@ export function refineLattice(
     return 1 / (sigmaQ * sigmaQ);
   });
 
-  let z = 0;
+  const shapes = peaks.map((p) => shiftTerms.map((t) => t.shape(p.twoTheta, p.hkl)));
+  let shifts = shiftTerms.map(() => 0);
+  /** Total displacement of a peak, degrees 2θ, with the current coefficients. */
+  const shiftOf = (i: number) =>
+    shifts.reduce((s, k, m) => s + k * ((shapes[i] as number[])[m] as number), 0);
   let solved: { solution: number[]; covariance: number[][] } | null = null;
   for (let iteration = 0; iteration < 20; iteration++) {
     // Linearise q(2θ − z) about the current z: q(obs − z_new) ≈ q(obs − z) − slope · (z_new − z).
-    const y = peaks.map(
-      (p) => qOf(p.twoTheta - z) + (refineZeroShift ? slope(p.twoTheta - z) * z : 0),
-    );
-    const rows = terms.map((g, i) =>
-      refineZeroShift ? [...g, slope((peaks[i] as LatticePeak).twoTheta - z)] : g,
-    );
+    const y = peaks.map((p, i) => {
+      const z = shiftOf(i);
+      return qOf(p.twoTheta - z) + slope(p.twoTheta - z) * z;
+    });
+    const rows = terms.map((g, i) => {
+      const s = slope((peaks[i] as LatticePeak).twoTheta - shiftOf(i));
+      return [...g, ...(shapes[i] as number[]).map((w) => s * w)];
+    });
     const next = normalEquations(rows, y, weights);
     if (!next) {
       return {
@@ -195,23 +252,28 @@ export function refineLattice(
       };
     }
     solved = next;
-    const zNew = refineZeroShift ? (next.solution[nCell] as number) : 0;
-    const done = Math.abs(zNew - z) < 1e-10;
-    z = zNew;
-    if (done || !refineZeroShift) break;
+    const updated = next.solution.slice(nCell);
+    const done = updated.every((k, m) => Math.abs(k - (shifts[m] as number)) < 1e-10);
+    shifts = updated;
+    if (done) break;
   }
   if (!solved) throw new Error('unreachable');
   const p = solved.solution.slice(0, nCell);
-  if (p.some((v) => !(v > 0)))
+  const impossible =
+    p.slice(0, edgeNames.length).some((v) => !(v > 0)) ||
+    (system === 'monoclinic' && !monoclinicCell(p).every((v) => Number.isFinite(v)));
+  if (impossible)
     return {
       ok: false,
       reason:
         'The least squares gave an impossible (non-positive) reciprocal cell. Check that the hkl assignments are right.',
     };
 
-  const calculated = terms.map((g) => {
+  const calculated = terms.map((g, i) => {
     const q = g.reduce((s, v, j) => s + v * (p[j] as number), 0);
-    return (2 * Math.asin(Math.min(1, (wavelength * Math.sqrt(q)) / 2)) * 180) / Math.PI + z;
+    return (
+      (2 * Math.asin(Math.min(1, (wavelength * Math.sqrt(q)) / 2)) * 180) / Math.PI + shiftOf(i)
+    );
   });
   const residuals = peaks.map((peak, i) => peak.twoTheta - (calculated[i] as number));
   const dof = peaks.length - nParams;
@@ -225,6 +287,53 @@ export function refineLattice(
 
   const covariance = solved.covariance;
   const cov = (j: number, k: number) => ((covariance[j] as number[])[k] as number) * scale;
+  const shiftEstimates = shifts.map((value, m) => ({
+    value,
+    sigma: Math.sqrt(cov(nCell + m, nCell + m)),
+  }));
+  const common = {
+    system,
+    zeroShift: shiftTerms.reduce<Estimate | null>(
+      (found, t, m) => (t === ZERO_SHIFT ? (shiftEstimates[m] as Estimate) : found),
+      null,
+    ),
+    shifts: shiftEstimates,
+    n: peaks.length,
+    dof,
+    rms: Math.sqrt(residuals.reduce((s, r) => s + r * r, 0) / residuals.length),
+    residuals,
+  };
+
+  if (system === 'monoclinic') {
+    // Numerical derivatives of (a, b, c, β, V), then σ² = J C Jᵀ.
+    const cell = monoclinicCell(p);
+    const jacobian = p.map((_, j) => {
+      const h = 1e-6 * Math.max(...p.map(Math.abs));
+      const at = (sign: number) => monoclinicCell(p.map((v, k) => (k === j ? v + sign * h : v)));
+      const [up, down] = [at(1), at(-1)];
+      return up.map((v, q) => (v - (down[q] as number)) / (2 * h));
+    });
+    const estimate = (q: number): Estimate => {
+      let variance = 0;
+      for (let j = 0; j < nCell; j++)
+        for (let k = 0; k < nCell; k++)
+          variance +=
+            ((jacobian[j] as number[])[q] as number) *
+            ((jacobian[k] as number[])[q] as number) *
+            cov(j, k);
+      return { value: cell[q] as number, sigma: Math.sqrt(variance) };
+    };
+    return {
+      ok: true,
+      fit: {
+        ...common,
+        edges: edgeNames.map((name, q) => ({ name, a: estimate(q) })),
+        beta: estimate(3),
+        volume: estimate(4),
+      },
+    };
+  }
+
   const sigmaP = p.map((_, j) => Math.sqrt(cov(j, j)));
   const edges = edgeNames.map((name, j) => {
     const pj = p[j] as number;
@@ -249,14 +358,10 @@ export function refineLattice(
   return {
     ok: true,
     fit: {
-      system,
+      ...common,
       edges,
+      beta: null,
       volume: { value: volume, sigma: volume * Math.sqrt(relativeVariance) },
-      zeroShift: refineZeroShift ? { value: z, sigma: Math.sqrt(cov(nCell, nCell)) } : null,
-      n: peaks.length,
-      dof,
-      rms: Math.sqrt(residuals.reduce((s, r) => s + r * r, 0) / residuals.length),
-      residuals,
     },
   };
 }
