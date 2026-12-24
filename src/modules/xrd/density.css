@@ -1,0 +1,58 @@
+/* Electron density section of the Rietveld step (DensitySection.tsx, DensityPlot.tsx). */
+.density-plot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  margin: 0;
+}
+
+.density-plot svg {
+  display: block;
+  width: 100%;
+  max-height: 34rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.density-plot figcaption {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.density-plot text {
+  fill: var(--color-text);
+}
+
+.density-frame,
+.density-positive,
+.density-negative,
+.density-peak {
+  fill: none;
+  stroke: var(--color-text);
+}
+
+.density-positive {
+  stroke: var(--color-accent);
+}
+
+.density-negative {
+  stroke: var(--color-danger);
+  stroke-dasharray: 4 3;
+}
+
+.density-atom {
+  fill: var(--color-surface);
+  stroke: var(--color-text);
+}
+
+.density-peak {
+  stroke-width: 1.5px;
+}
+
+.density-readout {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

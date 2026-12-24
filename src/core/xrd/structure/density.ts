@@ -69,10 +69,10 @@ export interface DensityPeak {
 /** Largest number of grid points; the spacing is widened for a cell that would need more. */
 const MAX_POINTS = 3_000_000;
 /** Grid spacing as a fraction of the smallest d, and the widest spacing used, Å. */
-const SPACING = 0.25;
-const MAX_SPACING = 0.2;
+const SPACING = 0.15;
+const MAX_SPACING = 0.15;
 
-/** Grid of the cell with a spacing of about d_min/4, at most 0.2 Å. */
+/** Grid of the cell with a spacing of about d_min/7, at most 0.15 Å. */
 export function densityGrid(cell: Cell, dMin: number): GridSize {
   let spacing = Math.min(MAX_SPACING, SPACING * dMin);
   for (;;) {
