@@ -12,12 +12,10 @@ import { GoTo } from './GoTo';
 import { rockingMethodsText } from './methodsText';
 
 const arcsec = (deg: number) => deg * 3600;
-/** 2.3 ± 0.1 × 10⁸ from a density and its uncertainty. */
-export function densityText({ density, sigma }: { density: number; sigma: number }): string {
-  const power = Math.floor(Math.log10(density));
-  const scale = 10 ** power;
-  const digits = String(power).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)] as string);
-  return `(${formatWithSigma(density / scale, sigma / scale)}) × 10${digits}`;
+/** A dislocation density with two digits, for example 1.4 × 10⁸: it is no more than an estimate. */
+export function densityText(density: number): string {
+  const [digits, power] = density.toExponential(1).split('e+') as [string, string];
+  return `${digits} × 10${power.replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)] as string)}`;
 }
 
 /** Rocking curve results: widths and, with a Burgers vector, dislocation densities. */
@@ -52,7 +50,7 @@ export function RockingResults({ data, update }: StepContext<FilmData>) {
           {r.problem ??
             `FWHM ${formatWithSigma(r.fwhm, r.fwhmSigma)}° (${arcsec(r.fwhm).toFixed(0)} arcsec)${
               r.density
-                ? `, about ${densityText(r.density)} ${r.scan.role === 'tilt' ? 'screw' : 'edge'} dislocations per cm²`
+                ? `, about ${densityText(r.density.density)} ${r.scan.role === 'tilt' ? 'screw' : 'edge'} dislocations per cm²`
                 : ''
             }.`}
         </p>
@@ -152,7 +150,7 @@ export function RockingResults({ data, update }: StepContext<FilmData>) {
                 <td>{formatWithSigma(r.center, r.centerSigma)}</td>
                 <td>{formatWithSigma(r.fwhm, r.fwhmSigma)}</td>
                 <td>{width(r)}</td>
-                <td>{r.density ? densityText(r.density) : '–'}</td>
+                <td>{r.density ? densityText(r.density.density) : '–'}</td>
               </tr>
             ))}
           </tbody>

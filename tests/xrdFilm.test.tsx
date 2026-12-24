@@ -77,7 +77,7 @@ describe('thin film wizard: reflectivity', () => {
 
   it('saves and reads back a session', () => {
     const back = filmSession.parse(filmSession.serialise({ step: 2, furthest: 2, data: done }));
-    if (!back.ok) throw new Error(back.error);
+    if (!back.ok) throw new Error(back.reason);
     expect(currentFit(back.state.data)?.rms).toBe(done.xrr.result?.fit.rms);
   });
 

@@ -49,7 +49,9 @@ export function XrrSetup(context: StepContext<FilmData>) {
   const model = filmModel(data);
   const fit = currentFit(data);
   const peaks = estimates?.fringes?.peaks ?? [];
-  const substrateOptics = opticsOf(xrr.substrate.formula, data);
+  // The edge belongs to the film unless that is thin and light, so the top layer is named.
+  const named = xrr.layers[0]?.formula.trim() || xrr.substrate.formula;
+  const namedOptics = opticsOf(named, data);
   const start = () => {
     const curve = xrrCurve(data);
     if (!curve || !model.ok) return;
@@ -77,8 +79,8 @@ export function XrrSetup(context: StepContext<FilmData>) {
           Critical angle:{' '}
           {estimates?.criticalTwoTheta
             ? `2θ = ${estimates.criticalTwoTheta.toFixed(3)}°` +
-              (substrateOptics.ok
-                ? `, which for ${xrr.substrate.formula} would mean ${densityFromCritical(estimates.criticalTwoTheta, substrateOptics.optics).toFixed(2)} g/cm³`
+              (namedOptics.ok
+                ? `, which for ${named} would mean ${densityFromCritical(estimates.criticalTwoTheta, namedOptics.optics).toFixed(2)} g/cm³`
                 : '')
             : 'not seen, the scan does not show the plateau and its edge'}
           .{' '}
@@ -268,7 +270,8 @@ export function XrrSetup(context: StepContext<FilmData>) {
       {fit && (
         <p class="message is-info" role="status">
           Fitted. The mean difference is {fit.rms.toFixed(3)} in log₁₀ (intensity), about{' '}
-          {(100 * (10 ** fit.rms - 1)).toFixed(0)} %. Press Next for the values.
+          {(100 * (10 ** fit.rms - 1)).toFixed(0)} %, counting noise included. Press Next for the
+          values.
         </p>
       )}
       <XrrPlot {...context} />
