@@ -8,6 +8,7 @@ import { HelpTip } from '../../ui/HelpTip';
 import { downloadCsv } from '../xrd/csv';
 import { NumberInput } from '../xrd/NumberInput';
 import { PeaksClient } from '../xrd/peaksClient';
+import { AmideSection } from './AmideSection';
 import { peaksOf } from './analysis';
 import type { BandContext } from './BandsStep';
 import { peakEditsFor, peaksFor, processingFor, type BandSettings } from './data';
@@ -30,7 +31,8 @@ export const areaShares = (fit: RegionFit): number[] => {
 const fmt = (v: number, digits: number) => (Number.isFinite(v) ? formatNumber(v, digits) : 'n/a');
 
 /** Band fitting over one wavenumber region (runs in the peaks worker). */
-export function BandFitSection({ data, update, spectrum, processed, settings, set }: BandContext) {
+export function BandFitSection(context: BandContext) {
+  const { data, update, spectrum, processed, settings, set } = context;
   const st = settings.fit;
   const key = JSON.stringify(processingFor(data, spectrum.id));
   const [text, setText] = useState(st.centres.join(', '));
@@ -304,6 +306,7 @@ export function BandFitSection({ data, update, spectrum, processed, settings, se
           </div>
         </>
       )}
+      <AmideSection {...context} fit={fit} />
     </section>
   );
 }

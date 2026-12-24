@@ -4,7 +4,10 @@ import { ORIGIN_TEXT } from './peakText';
 import { fingerprint, type AnalysisRecord, type RecordData } from '../../ui/report/record';
 import { ASSIGNMENT_MATCH_CM, attachAssignments, peaksOf } from './analysis';
 import { peakEditsFor, peaksFor, processingFor, type FtirData } from './data';
-import { methodsText } from './methodsText';
+import { structureShares } from '../../core/ftir/amide';
+import { nameOf } from './AmideSection';
+import { indexLines } from './bandIndex';
+import { amideFits, methodsText } from './methodsText';
 import { shownQuantity, valueIn } from './quantity';
 
 const n = (v: number, digits = 4) => Number(v.toPrecision(digits)).toString();
@@ -140,6 +143,16 @@ export async function ftirRecord(data: FtirData): Promise<AnalysisRecord> {
       });
     }
   }
+  for (const { spectrum, solvent, fit } of amideFits(data))
+    results.push({
+      title: `Secondary structure from amide I (estimate): ${spectrum.name}`,
+      lines: structureShares(fit.peaks, solvent).map(
+        (s) =>
+          `${nameOf(s.structure)}: ${n(s.percent, 3)} % of the fitted area (bands at ${s.centres.map((c) => n(c)).join(', ')} cm⁻¹)`,
+      ),
+    });
+  const ratio = indexLines(data);
+  if (ratio.length > 0) results.push({ title: 'Band ratio across the samples', lines: ratio });
   return {
     tool: 'FTIR',
     data: records,

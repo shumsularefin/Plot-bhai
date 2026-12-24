@@ -8,6 +8,7 @@ import {
 import type { FtirPeak } from '../../core/ftir/peaks';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
+import { MatchSection } from './MatchSection';
 import { GoTo } from './GoTo';
 import type { StepContext } from '../../ui/wizard/types';
 import { NumberInput } from '../xrd/NumberInput';
@@ -275,6 +276,8 @@ export function AssignStep({ data, update }: StepContext<FtirData>) {
           </ul>
         </section>
       )}
+
+      <MatchSection data={data} update={update} spectrum={spectrum} processed={result} />
 
       <details class="paste-box">
         <summary>The reference table used</summary>

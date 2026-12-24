@@ -6,6 +6,8 @@ import { DEFAULT_FTIR_PROCESSING } from '../../core/ftir/process';
 import { bandArea } from '../../core/ftir/bands';
 import { bandsFor, peaksFor, processingFor, type FtirData } from './data';
 import { peakRows, pickedPeaksOf, processAll } from './analysis';
+import { AMIDE_SOURCE, isAmideFit } from './AmideSection';
+import { indexSentences } from './bandIndex';
 import { shownQuantity } from './quantity';
 
 /** The settings that went into the analysis, read from the saved session. */
@@ -82,4 +84,30 @@ export function methodsInput(data: FtirData): FtirMethodsInput {
   };
 }
 
-export const methodsText = (data: FtirData): string => ftirMethodsParagraph(methodsInput(data));
+export const methodsText = (data: FtirData): string =>
+  ftirMethodsParagraph({
+    ...methodsInput(data),
+    extras: [...indexSentences(data), ...amideSentences(data)],
+  });
+
+/** Fits of the amide I band that are read as secondary structure. */
+export const amideFits = (data: FtirData) =>
+  data.spectra.flatMap((s) => {
+    const { amide, fit } = bandsFor(data, s.id);
+    const { result } = fit;
+    return amide &&
+      result &&
+      result.key === JSON.stringify(processingFor(data, s.id)) &&
+      isAmideFit(result.fit)
+      ? [{ spectrum: s, solvent: amide.solvent, fit: result.fit }]
+      : [];
+  });
+
+function amideSentences(data: FtirData): string[] {
+  const solvents = new Set(amideFits(data).map((f) => (f.solvent === 'h2o' ? 'H₂O' : 'D₂O')));
+  return solvents.size > 0
+    ? [
+        `Secondary structure was estimated from the areas of the bands fitted to amide I (1700–1600 cm⁻¹), each assigned to the nearest mean frequency listed for ${[...solvents].join(' and ')} (${AMIDE_SOURCE}, Table 2).`,
+      ]
+    : [];
+}

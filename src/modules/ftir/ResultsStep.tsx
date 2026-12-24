@@ -19,6 +19,7 @@ import { methodsText } from './methodsText';
 import { QuantityChoice } from './QuantityChoice';
 import { quantityHeading, shownQuantity, valueIn } from './quantity';
 import { ftirSession } from './session';
+import { IndexSection } from './IndexSection';
 import { GoTo } from './GoTo';
 import { stepIndex } from '../../ui/wizard/StepButton';
 import { ftirSteps } from './steps';
@@ -442,6 +443,8 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
           </div>
         </section>
       )}
+
+      <IndexSection data={data} update={update} />
 
       <section aria-labelledby="figure-title">
         <h3 id="figure-title" class="export-title">

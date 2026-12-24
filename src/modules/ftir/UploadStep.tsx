@@ -19,7 +19,7 @@ type Request = { kind: 'file'; file: File } | { kind: 'text'; name: string; text
  * Reads a file or pasted text. FTIR files are small (a few thousand rows), so this runs on the
  * main thread; parsing takes a few milliseconds.
  */
-async function read(request: Request): Promise<FtirImportResult> {
+export async function read(request: Request): Promise<FtirImportResult> {
   try {
     return request.kind === 'file'
       ? await importFtirFileAsync(
