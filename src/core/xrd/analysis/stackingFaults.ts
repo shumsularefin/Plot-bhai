@@ -18,8 +18,14 @@
  * discuss its limits.
  *
  * Stacking faults move (111) up and (200) down in angle, unlike a change of the cell or a
- * displaced sample, so the cell edge, the displacement and α are refined together from all
- * indexed peaks (refineLattice) instead of from one pair of peaks and an annealed standard.
+ * displaced sample, so the cell edge, the displacement and α are refined together (refineLattice)
+ * instead of from one pair of peaks and an annealed standard.
+ *
+ * The equation gives the mean shift of the components of a line. In (111), (200), (222) and (400)
+ * the affected components, at least three quarters of the line, all move by the same amount, so
+ * the fitted peak follows it. In (220), (311) and higher lines the components move apart, and the
+ * maximum of the peak stays behind the mean by a third or more (seen in a simulation of faulted
+ * stacks, tests/xrd-powder-extras.test.ts). Those lines are left out.
  */
 
 import {
@@ -81,20 +87,25 @@ export interface StackingFaults {
   notes: string[];
 }
 
+/** h² + k² + l² of the lines whose fitted position follows the theory: 111, 200, 222, 400. */
+export const FAULT_LINES: readonly number[] = [3, 4, 12, 16];
+
 /**
- * α from the indexed peaks of an fcc phase (positions in degrees 2θ, λ in Å). Needs at least four
- * different lines, for a, the displacement, α and one spare. A negative α has no meaning in the
- * theory and is refused when it is more than twice its uncertainty below zero.
+ * α from the indexed peaks of an fcc phase (positions in degrees 2θ, λ in Å). Uses the lines
+ * FAULT_LINES and needs three of them for a, the displacement and α. A negative α has no meaning in
+ * the theory and is refused when it is more than twice its uncertainty below zero.
  */
 export function stackingFaults(
-  peaks: readonly LatticePeak[],
+  indexed: readonly LatticePeak[],
   wavelength: number,
 ): { ok: true; result: StackingFaults } | { ok: false; reason: string } {
-  const lines = new Set(peaks.map(({ hkl: [h, k, l] }) => h * h + k * k + l * l));
-  if (lines.size < 4)
+  const norm = ({ hkl: [h, k, l] }: LatticePeak) => h * h + k * k + l * l;
+  const peaks = indexed.filter((p) => FAULT_LINES.includes(norm(p)));
+  const lines = new Set(peaks.map(norm));
+  if (lines.size < 3)
     return {
       ok: false,
-      reason: `Four differently indexed peaks are needed (for the cell, the sample displacement, the fault probability and one to check them); there ${lines.size === 1 ? 'is' : 'are'} ${lines.size}.`,
+      reason: `Three of the peaks (111), (200), (222) and (400) are needed, for the cell, the sample displacement and the fault probability; there ${lines.size === 1 ? 'is' : 'are'} ${lines.size}.`,
     };
   const displacement: ShiftTerm = {
     name: 'the sample displacement',
@@ -107,6 +118,11 @@ export function stackingFaults(
   const outcome = refineLattice('cubic', peaks, wavelength, [displacement, faults]);
   if (!outcome.ok) return outcome;
   const { fit } = outcome;
+  if (!Number.isFinite(fit.shifts[1]?.sigma))
+    return {
+      ok: false,
+      reason: 'The peak positions have no uncertainties, so the shifts cannot be judged.',
+    };
   const [s, alpha] = fit.shifts as [Estimate, Estimate];
   if (alpha.value < -2 * alpha.sigma)
     return {
@@ -122,6 +138,10 @@ export function stackingFaults(
   if (alpha.value > FEW_FAULTS)
     notes.push(
       `Warren's theory is for few faults. Above α ≈ ${FEW_FAULTS} the value is only a rough guide.`,
+    );
+  if (fit.dof === 0)
+    notes.push(
+      'There is no spare peak to check the result with. Measuring (111), (200), (222) and (400) gives one.',
     );
   notes.push(
     'Residual stress also shifts peaks by different amounts in different directions and can imitate stacking faults. Loose powder or filings avoid this; for a solid piece compare with an annealed one.',

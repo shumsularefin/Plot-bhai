@@ -26,7 +26,7 @@
  * becomes straight.
  */
 
-import { splitVoigt } from '../instrument/voigt';
+import { areaEta, splitVoigt } from '../instrument/voigt';
 import type { Estimate } from './methods';
 
 const DEG = Math.PI / 180;
@@ -41,7 +41,7 @@ export interface OrderPeak {
   twoTheta: number;
   fwhm: number;
   fwhmSigma: number;
-  /** Lorentzian fraction of the fitted pseudo-Voigt, 0 to 1. */
+  /** Lorentzian share of the height of the fitted pseudo-Voigt, 0 to 1 (profiles.ts). */
   eta: number;
   etaSigma: number;
   instrument: number;
@@ -122,8 +122,8 @@ function nonNegativeLine(
 function sampleBreadths(p: OrderPeak, wavelength: number) {
   const theta = (p.twoTheta * DEG) / 2;
   const toS = (Math.cos(theta) * DEG) / wavelength;
-  const seen = splitVoigt(p.fwhm, p.eta);
-  const own = splitVoigt(p.instrument, p.instrumentEta);
+  const seen = splitVoigt(p.fwhm, areaEta(p.eta));
+  const own = splitVoigt(p.instrument, areaEta(p.instrumentEta));
   const g2 = (seen.gaussian ** 2 - own.gaussian ** 2) * (GAUSS_BREADTH * toS) ** 2;
   return {
     s2: ((2 * Math.sin(theta)) / wavelength) ** 2,
