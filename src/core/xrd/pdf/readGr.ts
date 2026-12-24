@@ -32,7 +32,10 @@ export function readGr(text: string): { ok: true; data: GrFile } | { ok: false; 
   if (last > 500 || last < 3)
     return { ok: false, error: 'The first column should hold r in Å, up to at least 3 Å.' };
   if (!rows.some(([, g]) => g < 0))
-    return { ok: false, error: 'All values are positive, so this is not G(r), which swings around zero.' };
+    return {
+      ok: false,
+      error: 'All values are positive, so this is not G(r), which swings around zero.',
+    };
   return {
     ok: true,
     data: {

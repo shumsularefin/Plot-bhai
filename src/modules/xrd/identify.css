@@ -1,0 +1,53 @@
+/* Phase identification panel of the Phases step. */
+.identify {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.identify > p,
+.identify-accepted > p {
+  margin: 0;
+}
+
+.identify-filter > summary {
+  min-height: var(--touch-target);
+  align-content: center;
+  overflow-wrap: anywhere;
+}
+
+.identify-filter[open] {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.identify-accepted {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.identify .phase-result.is-selected {
+  border-color: var(--color-accent);
+}
+
+.identify-strength {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.identify-strength.is-strong {
+  color: var(--color-success-text);
+}
+
+.identify-strength.is-weak {
+  color: var(--color-text-muted);
+}
+
+.identify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

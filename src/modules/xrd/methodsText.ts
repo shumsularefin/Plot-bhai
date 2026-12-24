@@ -8,6 +8,7 @@ import { peaksFor, processingFor, type XrdData } from './data';
 import { powderMethodsFor } from './powderResults';
 import { bondsMethodsFor } from './bondsReport';
 import { densityMethodsFor } from './densityReport';
+import { identificationMethodsFor } from './identificationReport';
 import { seriesMethodsFor } from './seriesReport';
 import { METHOD_NAMES, sizeResults, type MethodId } from './sizeResults';
 
@@ -102,6 +103,7 @@ export function methodsFor(data: XrdData, library: readonly ReferencePhase[]): s
   const density = densityMethodsFor(data.rietveld);
   const text = [
     methodsParagraph(methodsInput(data, library)),
+    identificationMethodsFor(data),
     powder,
     rietveld,
     bonds,
