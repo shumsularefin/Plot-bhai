@@ -2,6 +2,7 @@ import { energyFromWavelength } from '../../core/uvvis/conversions';
 import { cleanSpectrum, DEFAULT_CLEANING, lambdaMax, type Cleaned } from '../../core/uvvis/process';
 import { GAP_METHODS, SUB_GAP_SHIFT_EV, type TaucGap } from '../../core/uvvis/tauc';
 import type { Spectrum } from '../../core/uvvis/types';
+import { formatNumber } from '../../core/xrd/parsers/numbers';
 import {
   runBandGapJob,
   type BandGapAnalysis,
@@ -80,7 +81,7 @@ const slim = (c: CleanedSpectrum | null): CleanedSpectrum | null =>
 
 /** The analysis job of one spectrum of the session with its saved settings. */
 export function spectrumJob(
-  data: UvvisData,
+  data: Pick<UvvisData, 'spectra' | 'cleaning' | 'bandGap'>,
   cleaned: readonly Cleaned[],
   index: number,
   choice: BandGapChoice = bandGapFor(data, data.spectra[index]?.id ?? ''),
@@ -94,6 +95,10 @@ export function spectrumJob(
     choice,
     component: slim(componentFor(data.spectra, cleaned, choice, spectrum.id)),
     reflectance: slim(reflectanceFor(data.spectra, cleaned, choice, spectrum.id)),
+    usedAsBlank: data.spectra.some((s) => {
+      const blank = data.cleaning[s.id]?.blank;
+      return s.id !== spectrum.id && blank?.enabled === true && blank.blankId === spectrum.id;
+    }),
   };
 }
 
@@ -162,11 +167,28 @@ export interface FitMessage {
   text: string;
 }
 
+/** Why a spectrum has no band gap, in plain words; used by the steps, the CSV and the record. */
+export const NO_EDGE_TEXT: Record<NonNullable<BandGapAnalysis['noEdge']>, string> = {
+  featureless:
+    'This spectrum has no absorption edge: one smooth background (a level, a slope or scattering) describes all of it, as for a solvent, a substrate or a blank. A straight line through it would meet the axis at an energy that means nothing. If the material absorbs over the whole range, its edge lies at a longer wavelength than was measured.',
+  band: 'The absorption falls back towards the background above the suggested region, so this is an absorption band (of a dye or a plasmon, for example) and not an edge. Its position is in the Bands step.',
+  blank: 'This spectrum is used as the blank of another one, so it stands for the background only.',
+};
+
 /** Plain-language messages about a band gap fit, shown next to it. */
 export function fitMessages(analysis: BandGapAnalysis): FitMessage[] {
   const { fit, signal } = analysis;
   const messages: FitMessage[] = [];
   const eV = (v: number) => `${Number(v.toFixed(3))} eV`;
+  if (analysis.noEdge) {
+    messages.push({
+      level: 'warning',
+      text: fit
+        ? `This band gap comes only from the region you set. ${NO_EDGE_TEXT[analysis.noEdge]}`
+        : `No band gap is given. ${NO_EDGE_TEXT[analysis.noEdge]} If you do see an edge, drag the round markers over it.`,
+    });
+    if (!fit) return messages;
+  }
   if (!fit) {
     messages.push({
       level: 'warning',
@@ -326,3 +348,7 @@ export function fitMessages(analysis: BandGapAnalysis): FitMessage[] {
   }
   return messages;
 }
+
+/** λmax for a table: at the end of the range searched it is only the highest point, not a band. */
+export const lambdaMaxText = (max: ReturnType<typeof lambdaMax>) =>
+  max ? `${formatNumber(max.wavelengthNm, 2)}${max.atEnd ? ' (end of range)' : ''}` : '–';

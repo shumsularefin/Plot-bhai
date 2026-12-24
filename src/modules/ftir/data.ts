@@ -1,3 +1,6 @@
+import type { AmideSolvent } from '../../core/ftir/amide';
+import type { BandBaseline, BandMeasure } from '../../core/ftir/bandIndex';
+import type { SampleVariable } from '../shared/SampleTrend';
 import { DEFAULT_TOLERANCE_CM } from '../../core/ftir/assign';
 import { DEFAULT_GROUP_TOLERANCE_CM } from '../../core/ftir/compare';
 import type { RegionFit } from '../../core/xrd/peaks/fit';
@@ -96,7 +99,23 @@ export interface AreaRange {
 }
 
 /** Second derivative, band fitting, band areas and subtraction of one spectrum (step 4). */
+/** The ratio of two bands, measured the same way in every spectrum. */
+export interface BandIndexSettings {
+  /** Id of the published index, or 'own'. */
+  preset: string;
+  /** Ranges in cm⁻¹. */
+  band: [number | null, number | null];
+  reference: [number | null, number | null];
+  measure: BandMeasure;
+  baseline: BandBaseline;
+  /** Also give the degree of conversion against the unreacted spectrum. */
+  conversion: boolean;
+  unreactedId: string | null;
+}
+
 export interface BandSettings {
+  /** Protein secondary structure from the fit; missing until used. */
+  amide?: { solvent: AmideSolvent };
   derivative: {
     /** Savitzky–Golay window (odd number of points) and polynomial order. */
     window: number;
@@ -163,6 +182,12 @@ export interface FtirData {
   bands: Record<string, BandSettings>;
   /** How far a peak may lie from a typical range or band to be suggested, cm⁻¹. */
   toleranceCm: number;
+  /** Ratio of two bands compared across the samples; missing until chosen. */
+  index?: BandIndexSettings | undefined;
+  /** What was changed from sample to sample; missing until typed. */
+  variable?: SampleVariable;
+  /** Reference spectra the user loaded to compare with; missing until loaded. */
+  references?: FtirSpectrum[];
 }
 
 export const initialFtirData: FtirData = {

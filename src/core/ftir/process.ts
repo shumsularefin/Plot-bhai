@@ -1,3 +1,4 @@
+import { kramersKronig } from './kramersKronig';
 import {
   absorbanceFromPercentT,
   kubelkaMunk,
@@ -21,8 +22,9 @@ export type NormaliseMethod = 'max' | 'minmax' | 'band';
 /**
  * Absorbance-like quantity of a diffuse reflectance spectrum: the Kubelka–Munk function
  * F(R) = (1 − R)² / (2R), or the apparent absorbance log₁₀(1/R) = −log₁₀ R.
+ * For specular reflectance: the absorption index k from the Kramers–Kronig transform.
  */
-export type ReflectanceTransform = 'kubelka-munk' | 'log-inverse';
+export type ReflectanceTransform = 'kubelka-munk' | 'log-inverse' | 'kramers-kronig';
 
 export interface FtirProcessing {
   /** How a reflectance spectrum becomes the absorbance-like quantity; unused for other kinds. */
@@ -104,12 +106,19 @@ export interface FtirProcessed {
   messages: Partial<Record<FtirStep, DataMessage[]>>;
 }
 
+const absorptionIndex = new WeakMap<
+  Float64Array,
+  { wavenumber: Float64Array | undefined; scale: ValueScale; k: Float64Array }
+>();
+
 /**
  * Absorbance, or the absorbance-like quantity, of a spectrum:
  *   absorbance     the values themselves;
  *   transmittance  A = 2 − log₁₀(%T) = −log₁₀(T);
  *   reflectance    F(R) = (1 − R)² / (2R) (Kubelka–Munk, the default) or log₁₀(1/R) = −log₁₀ R,
  *                  R the reflectance as a fraction.
+ *                  or, for specular reflectance, the absorption index k (kramersKronig), which needs
+ *                  the wavenumbers as well and gives NaN without them.
  * All are unitless. NaN where T or R is zero or negative.
  */
 export function toAbsorbance(
@@ -117,9 +126,21 @@ export function toAbsorbance(
   kind: FtirKind,
   scale: ValueScale,
   transform: ReflectanceTransform = 'kubelka-munk',
+  wavenumber?: Float64Array,
 ): Float64Array {
   if (kind === 'absorbance') return values;
   const percent = (v: number) => (scale === 'percent' ? v : v * 100);
+  if (kind === 'reflectance' && transform === 'kramers-kronig') {
+    // Every screen asks for it again, and it takes n² steps, so the last result is kept.
+    const known = absorptionIndex.get(values);
+    if (known && known.scale === scale && known.wavenumber === wavenumber) return known.k;
+    const fraction = mapValues(values, (v) => percent(v) / 100);
+    const k =
+      (wavenumber && kramersKronig(wavenumber, fraction)?.k) ??
+      new Float64Array(values.length).fill(NaN);
+    absorptionIndex.set(values, { wavenumber, scale, k });
+    return k;
+  }
   if (kind === 'reflectance' && transform === 'kubelka-munk')
     return mapValues(values, (v) => kubelkaMunk(percent(v) / 100));
   return mapValues(values, (v) => absorbanceFromPercentT(percent(v)));
@@ -187,7 +208,13 @@ export function processSpectrum(
     (messages[step] ??= []).push({ level, text });
   };
   let x = spectrum.wavenumber;
-  let a = toAbsorbance(spectrum.values, spectrum.kind, spectrum.scale, settings.reflectance);
+  let a = toAbsorbance(
+    spectrum.values,
+    spectrum.kind,
+    spectrum.scale,
+    settings.reflectance,
+    spectrum.wavenumber,
+  );
   const keep: number[] = [];
   for (let i = 0; i < a.length; i++) if (Number.isFinite(a[i])) keep.push(i);
   if (keep.length < a.length) {

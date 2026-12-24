@@ -1,6 +1,6 @@
 import type { DataMessage } from '../types';
 import { instrumentWidth, type InstrumentCurve } from './curve';
-import { splitVoigt, tchFwhm } from './voigt';
+import { areaEta, splitVoigt, tchFwhm } from './voigt';
 
 /*
  * Removing the instrument's contribution from an observed peak width.
@@ -11,7 +11,8 @@ import { splitVoigt, tchFwhm } from './voigt';
  *   Lorentzian ⊗ Lorentzian: B  = β + b     ⇒  β = B − b
  * with B the observed FWHM, b the instrument FWHM and β the sample FWHM (all degrees 2θ).
  *
- * Approximate Voigt: each pseudo-Voigt (FWHM, η) is split into Gaussian and Lorentzian
+ * Approximate Voigt: each pseudo-Voigt (FWHM and η, the Lorentzian share of the height, turned into
+ * its share of the area) is split into Gaussian and Lorentzian
  * widths with the Thompson–Cox–Hastings relations (voigt.ts). The Gaussian parts are corrected
  * in quadrature, the Lorentzian parts linearly, and the two sample parts are joined again:
  *   β_G = √(B_G² − b_G²),  β_L = B_L − b_L,  β = TCH(β_G, β_L).
@@ -47,8 +48,8 @@ export function correctWidth(
     return { width: d > 0 ? Math.sqrt(d) : 0, clipped: null };
   }
   if (method === 'lorentzian') return { width: Math.max(0, observed - instrument), clipped: null };
-  const o = splitVoigt(observed, etaObserved);
-  const i = splitVoigt(instrument, etaInstrument);
+  const o = splitVoigt(observed, areaEta(etaObserved));
+  const i = splitVoigt(instrument, areaEta(etaInstrument));
   const g2 = o.gaussian ** 2 - i.gaussian ** 2;
   const l = o.lorentzian - i.lorentzian;
   if (g2 <= 0 && l <= 0) return { width: 0, clipped: null };

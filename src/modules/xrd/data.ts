@@ -7,12 +7,14 @@ import { ANODES, DEFAULT_RADIATION, type RadiationSettings } from '../../core/xr
 import { examplePatterns } from '../../core/xrd/synthetic';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import type { Pattern } from '../../core/xrd/types';
+import type { IdentificationRecord, IdentificationSettings } from './identificationReport';
 import {
   DEFAULT_CHOICES,
   type RefineChoices,
   type RietveldResult,
   type InstrumentProfile,
 } from '../../core/xrd/rietveld/refine';
+import type { ExtrapolationKind } from '../../core/xrd/reference/extrapolate';
 import type { SeriesPoint } from '../../core/xrd/rietveld/sequential';
 import type { Substitution } from '../../core/xrd/rietveld/structure';
 import { DEFAULT_EXPORT_SETTINGS } from '../../ui/plot/export';
@@ -32,7 +34,7 @@ export interface XrdData {
   instrument: InstrumentState;
   /** Size and strain settings, shared by all patterns, plus each pattern's peak choices. */
   results: ResultsSettings;
-  /** Reference phases chosen in steps 3 and 4. */
+  /** Reference phases chosen in the Material and Phases steps. */
   material: MaterialState;
   /** Texture coefficient and crystallinity settings (results step). */
   analysis: AnalysisSettings;
@@ -40,6 +42,39 @@ export interface XrdData {
   rietveld: RietveldState;
   /** Values reported in a paper, per pattern id, to compare with (results step). */
   paper?: Record<string, PaperCheckState>;
+  /** Extra results from the fitted peaks: precise cell, composition, faults … (results step). */
+  powder?: PowderSettings;
+}
+
+/** The extra results that can be added to the tables and the methods text. */
+export type PowderResult =
+  'lattice' | 'vegard' | 'fractions' | 'warren-averbach' | 'faults' | 'expansion';
+
+/** Everything is optional: missing means the default of powderResults.ts. */
+export interface PowderSettings {
+  /** Results the user reports: they go to the exported tables and the methods text. */
+  report?: PowderResult[];
+  /** Systematic error corrected in the precise lattice parameter. */
+  extrapolation?: ExtrapolationKind;
+  /** Vegard: phase, parameter and the two end members with their value (Å or Å³). */
+  vegard?: {
+    phaseId?: string;
+    parameter?: string;
+    nameA?: string;
+    nameB?: string;
+    a?: number | null;
+    b?: number | null;
+    bowing?: number | null;
+  };
+  /** Direct comparison: phases it does not see (percent by volume) and peaks left out. */
+  fractions?: { undetected?: number | null; excluded?: string[] };
+  /** Thermal expansion: cell parameter, order of the polynomial, reference temperature. */
+  expansion?: {
+    source?: 'peaks' | 'rietveld';
+    parameter?: string;
+    order?: 1 | 2 | 3;
+    reference?: number | null;
+  };
 }
 
 /** What a paper reports for a pattern digitized from its figure, and how it calculated it. */
@@ -117,6 +152,20 @@ export interface RietveldState {
   series?: SeriesSettings;
   /** Bond table and bond-valence sums of the refined structures; missing means the defaults. */
   bonds?: BondSettings;
+  /** Electron density section shown; missing until the user asks for the maps. */
+  density?: DensitySettings;
+}
+
+/** What the electron density maps show (Rietveld step, Advanced). */
+export interface DensitySettings {
+  /** Phase drawn; one that is not in the result means the first with a structure. */
+  phaseId: string;
+  map: 'difference' | 'observed' | 'calculated';
+  /** Cell axis the section is cut across (0 a, 1 b, 2 c) and its fractional height. */
+  axis: 0 | 1 | 2;
+  height: number;
+  /** Contour step per kind of map, e/Å³; missing means the suggested one. */
+  step?: Partial<Record<'difference' | 'observed' | 'calculated', number>>;
 }
 
 /** Choices of the bond-length and bond-valence tables (Rietveld step, Advanced). */
@@ -242,6 +291,10 @@ export interface MaterialState {
   /** A reference line counts as found within this many degrees 2θ. */
   toleranceDeg: number;
   simulation: SimulationState;
+  /** Element filter and limits of the phase identification; missing means the defaults. */
+  identification?: IdentificationSettings;
+  /** Phases accepted in the identification, by pattern id. */
+  identified?: Record<string, IdentificationRecord>;
 }
 
 export const DEFAULT_SIMULATION: SimulationState = { show: false, fwhmDeg: 0.15, eta: 0.5 };

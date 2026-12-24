@@ -153,7 +153,8 @@ export function useShotImage(key: string, info: ShotImageInfo | null, degrees: n
         if (active)
           setState({
             status: 'error',
-            error: 'The image is no longer stored in this browser. Load it again in step 1.',
+            error:
+              'The image is no longer stored in this browser. Load it again in the Image step.',
           });
         return;
       }

@@ -67,7 +67,7 @@ export function UploadStep({ data, update }: StepContext<UvvisData>) {
     return Math.min(added.length, room);
   };
 
-  const importFiles = (list: FileList | null) => {
+  const importFiles = (list: FileList | File[] | null) => {
     const files = list ? [...list] : [];
     if (files.length === 0) return;
     void importAll(
@@ -127,7 +127,8 @@ export function UploadStep({ data, update }: StepContext<UvvisData>) {
         <>
           <DataSources imageHref="#/uvvis/image">
             <FileDrop
-              formats=".csv, .txt or .dat with wavelength (nm) in the first column and one or more spectra in the other columns, or a Galactic .spc instrument file. Files stay on your device."
+              target="uvvis"
+              formats=".csv, .txt or .dat with wavelength (nm) in the first column and one or more spectra in the other columns, a JCAMP-DX file, or a Galactic .spc instrument file. Files stay on your device."
               onFiles={importFiles}
               disabled={full}
             />
@@ -205,7 +206,8 @@ export function UploadStep({ data, update }: StepContext<UvvisData>) {
       {spectra.length > 0 && (
         <section class="add-more" aria-label="Add more data">
           <FileDrop
-            formats=".csv, .txt or .dat with wavelength (nm) in the first column and one or more spectra in the other columns, or a Galactic .spc instrument file. Files stay on your device."
+            target="uvvis"
+            formats=".csv, .txt or .dat with wavelength (nm) in the first column and one or more spectra in the other columns, a JCAMP-DX file, or a Galactic .spc instrument file. Files stay on your device."
             onFiles={importFiles}
             disabled={full}
             compact

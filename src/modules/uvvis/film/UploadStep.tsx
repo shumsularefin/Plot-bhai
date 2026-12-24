@@ -19,7 +19,7 @@ export function FilmUploadStep({ data, update }: StepContext<FilmData>) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = async (list: FileList | null) => {
+  const load = async (list: FileList | File[] | null) => {
     const file = list?.[0];
     if (!file) return;
     setBusy(true);

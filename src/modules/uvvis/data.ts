@@ -22,6 +22,7 @@ import type { ProfileKind } from '../../core/xrd/peaks/profiles';
 import type { Spectrum } from '../../core/uvvis/types';
 import { DEFAULT_EXPORT_SETTINGS } from '../../ui/plot/export';
 import type { PlotSettings } from '../../ui/plot/PlotPanel';
+import type { SampleVariable } from '../shared/SampleTrend';
 import type { WizardState } from '../../ui/wizard/types';
 
 /** What the plots show. */
@@ -155,6 +156,13 @@ export const DEFAULT_FIGURES: FigureChoices = {
   taucTransition: null,
 };
 
+/** What a sample is made of, for the band edge estimate. */
+export interface CompoundChoice {
+  formula: string;
+  /** Electronegativity X typed by the user, eV; null to calculate it from the formula. */
+  chiEv: number | null;
+}
+
 /** Everything saved for a UV-Vis analysis. */
 export interface UvvisData {
   spectra: Spectrum[];
@@ -174,6 +182,10 @@ export interface UvvisData {
   figures: FigureChoices;
   /** Figure settings of the combined Tauc figure (the spectra figure uses `plot`). */
   taucPlot: PlotSettings;
+  /** What changes from sample to sample (Results); missing until the user types it. */
+  variable?: SampleVariable;
+  /** Formula per spectrum id for the band edge estimate; missing until typed. */
+  compounds?: Record<string, CompoundChoice>;
 }
 
 export const initialUvvisData: UvvisData = {

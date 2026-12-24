@@ -33,6 +33,7 @@ const NAMES: Record<'absorbance' | ReflectanceTransform, { name: string; csv: st
   absorbance: { name: 'Absorbance', csv: 'Absorbance' },
   'kubelka-munk': { name: 'Kubelka–Munk F(R)', csv: 'Kubelka-Munk F(R)' },
   'log-inverse': { name: 'log₁₀(1/R)', csv: 'log10(1/R)' },
+  'kramers-kronig': { name: 'Absorption index k', csv: 'Absorption index k' },
 };
 
 type Listed = Pick<FtirSpectrum, 'id' | 'name' | 'kind'>;
@@ -78,7 +79,7 @@ export function shownQuantity(
   if (normalised.length === 0) return { quantity: 'transmittance', reason: null, ...names };
   return {
     quantity: 'absorbance',
-    reason: `Shown as absorbance because ${normalised.map((s) => s.name).join(', ')} ${normalised.length === 1 ? 'is' : 'are'} normalised, and a normalised absorbance cannot be turned back into transmittance. Switch normalisation off in step 2 to see transmittance.`,
+    reason: `Shown as absorbance because ${normalised.map((s) => s.name).join(', ')} ${normalised.length === 1 ? 'is' : 'are'} normalised, and a normalised absorbance cannot be turned back into transmittance. Switch normalisation off in the Clean step to see transmittance.`,
     ...names,
   };
 }

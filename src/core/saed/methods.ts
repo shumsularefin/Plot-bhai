@@ -16,7 +16,13 @@ export interface SaedMethodsInput {
   haloWindow?: number | null;
   /** Whether burned-in annotations were left out of the profile. */
   annotationsMasked?: boolean;
+  /** Whether a beam stop was found and left out of the profile. */
+  beamStopMasked?: boolean;
+  /** Elliptical distortion that was corrected, null or absent when none was. */
+  distortion?: { ratio: number; ratioError: number; azimuth: number; azimuthError: number } | null;
   calibration: SaedCalibration;
+  /** The pixel size is the one the microscope software stored in the image file. */
+  calibrationFromFile?: boolean;
   /** Factor applied to every d to fit a phase, and that phase. */
   correction?: { factor: number; phase: string } | null;
   /** d-spacings of the rings, Å, from the centre outwards. */
@@ -37,10 +43,11 @@ export interface SaedMethodsInput {
 
 const num = (v: number, digits: number) => Number(v.toPrecision(digits)).toString();
 
-function calibrationText(cal: SaedCalibration): string {
+/** What the calibration was, as a noun phrase: "a scale bar of 10 nm⁻¹ measured as 125 pixels …". */
+export function calibrationText(cal: SaedCalibration, fromFile: boolean): string {
   switch (cal.kind) {
     case 'pixel':
-      return `the reciprocal pixel size of ${num(cal.perPixel ?? 0, 4)} nm⁻¹ per pixel`;
+      return `the reciprocal pixel size of ${num(cal.perPixel ?? 0, 4)} nm⁻¹ per pixel${fromFile ? ' stored in the image file' : ''}`;
     case 'scale-bar':
       return `a scale bar of ${num(cal.value ?? 0, 4)} nm⁻¹ measured as ${num(cal.lengthPx ?? 0, 4)} pixels on the pattern`;
     case 'camera': {
@@ -76,11 +83,24 @@ export function saedMethodsText(input: SaedMethodsInput): string {
       `the diffuse background broader than ${num(input.haloWindow, 3)} pixels was removed with a white top-hat filter`,
     );
   if (input.annotationsMasked) prep.push('any burned-in scale bars and labels were left out');
-  if (prep.length > 0) parts.push(`Before the profile was taken, ${prep.join(' and ')}.`);
+  if (input.beamStopMasked) prep.push('the beam stop was left out');
+  if (prep.length > 0) {
+    const last = prep.pop() as string;
+    const list = prep.length > 0 ? `${prep.join(', ')} and ${last}` : last;
+    parts.push(`Before the profile was taken, ${list}.`);
+  }
+  if (input.distortion) {
+    const { ratio, ratioError, azimuth, azimuthError } = input.distortion;
+    parts.push(
+      `The rings were elliptical (see D. R. G. Mitchell and J. A. Van den Berg, Ultramicroscopy 160 (2016) 140–145, for this distortion): the ratio of the long to the short axis was ${ratio.toFixed(4)} ± ${ratioError.toFixed(4)}, with the long axis at ${azimuth.toFixed(1)} ± ${azimuthError.toFixed(1)}° anticlockwise from the horizontal of the image, from a robust fit to the ring radii in 10° sectors. The pattern was made round with a linear map that keeps areas; radii below are those of the round rings.`,
+    );
+  }
   parts.push(
     `The intensity was averaged azimuthally (${input.statistic} of each ${num(input.binWidth, 3)}-pixel-wide annulus) into a radial profile, a SNIP background (half width ${num(input.backgroundWidth, 3)} pixels) was subtracted, and each ring was located as the centre of a Gaussian fitted to the upper half of its peak${input.addedByHand > 0 ? ` (${input.addedByHand} of the rings were marked by hand)` : ''}.`,
   );
-  parts.push(`Radii were converted to d-spacings with ${calibrationText(input.calibration)}.`);
+  parts.push(
+    `Radii were converted to d-spacings with ${calibrationText(input.calibration, input.calibrationFromFile ?? false)}.`,
+  );
   if (input.correction)
     parts.push(
       `Every d-spacing was then multiplied by ${input.correction.factor.toFixed(3)}, the factor that best fits the lines of ${input.correction.phase}, so the calibration rests on that phase.`,

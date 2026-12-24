@@ -45,6 +45,10 @@ export interface LatticeSummary {
   outcome: LatticeOutcome;
   /** Library cell edges in the order of the refined edges, Å. */
   reference: number[];
+  /** β of the library cell, degrees (used for monoclinic cells). */
+  referenceBeta: number;
+  /** The uniquely indexed peaks the cell was refined from. */
+  peaks: LatticePeak[];
   referenceVolume: number;
   /** Peaks left out because their index is not unique. */
   skipped: number;
@@ -57,7 +61,7 @@ export interface PhaseAssignment {
   /** Zero shift (observed − reference) that best aligned the phase with the fitted peaks, degrees 2θ. */
   shift: number;
   assigned: number;
-  /** Null when the cell type is not supported (monoclinic and triclinic). */
+  /** Null when the cell type is not supported (triclinic, rhombohedral axes). */
   lattice: LatticeSummary | { unsupported: string };
 }
 
@@ -171,7 +175,7 @@ export function assignmentFor(
         shift,
         assigned: own.length,
         lattice: {
-          unsupported: `Lattice parameters are calculated for cubic, tetragonal, hexagonal and orthorhombic cells; ${phase.name} is ${phase.crystalSystem}.`,
+          unsupported: `Lattice parameters are calculated from peak positions for cubic, tetragonal, hexagonal, orthorhombic and monoclinic (unique axis b) cells; ${phase.name} is ${phase.crystalSystem}. The Rietveld step refines every cell.`,
         },
       };
     const usable: LatticePeak[] = own.flatMap((p) => {
@@ -186,12 +190,13 @@ export function assignmentFor(
           ]
         : [];
     });
-    const { a, b, c } = phase.cell;
+    const { a, b, c, beta } = phase.cell;
     const reference = {
       cubic: [a],
       tetragonal: [a, c],
       hexagonal: [a, c],
       orthorhombic: [a, b, c],
+      monoclinic: [a, b, c],
     }[system];
     return {
       phase,
@@ -201,7 +206,9 @@ export function assignmentFor(
         system,
         outcome: refineLattice(system, usable, lambda, refineZeroShift),
         reference,
-        referenceVolume: cellVolume(system, reference),
+        referenceBeta: beta,
+        peaks: usable,
+        referenceVolume: cellVolume(system, reference, beta),
         skipped: own.length - usable.length,
         cellMass: cellMass(phase.cellContents, ATOMIC_WEIGHTS),
       },

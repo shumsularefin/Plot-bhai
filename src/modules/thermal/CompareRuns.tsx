@@ -139,7 +139,7 @@ export function CompareRuns({ data, update, curve }: CompareRunsProps) {
   );
 
   const room = MAX_SERIES - 1 - compare.length;
-  const add = async (list: FileList | null) => {
+  const add = async (list: FileList | File[] | null) => {
     const files = list ? [...list] : [];
     const found: string[] = [];
     const added: LoadedTable[] = [];

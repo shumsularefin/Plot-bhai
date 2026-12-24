@@ -1,4 +1,4 @@
-/* Home: a launcher. Resume bar, then the tools by technique family, then what you get. */
+/* Home: the work in progress and the drop area, then the tools, then what you get. */
 .home {
   display: grid;
   gap: var(--space-5);
@@ -12,85 +12,100 @@
   text-transform: uppercase;
 }
 
-/* Resume bar */
-.resume-bar {
-  display: flex;
-  align-items: center;
+/* First row: what the site is, or the work in progress, beside the drop area. */
+.home-top {
+  display: grid;
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+/* With a choice open below the drop area, the panel beside it keeps its own height. */
+.home-top:has(.start-choice, .start-problem) {
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .home-top {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.home-welcome {
+  display: grid;
+  align-content: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
-.resume-icon {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: var(--color-text-muted);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.home-title {
+  font-size: var(--text-2xl);
 }
 
-.resume-text {
-  flex: 1;
-  min-width: 0;
+.home-welcome p {
+  max-width: 62ch;
+}
+
+.home-work {
+  align-self: start;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.home-work summary {
+  min-height: var(--touch-target);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.work-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.work-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.work-row:hover {
+  background: var(--color-accent-soft);
+}
+
+.work-name {
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+}
+
+.work-files {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-detail {
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
-.resume-time {
-  color: var(--color-text-muted);
-}
-
-.resume-action {
-  flex: none;
-}
-
-.resume-bar.is-intro {
-  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
-}
-
-@media (max-width: 639px) {
-  .resume-bar {
-    flex-wrap: wrap;
-  }
-
-  .resume-bar.is-intro .resume-action {
-    flex: 1 1 100%;
-  }
-}
-
-.resume-title {
-  font-size: var(--text-lg);
-  line-height: 1.2;
-}
-
-.resume-bar.is-intro p {
-  margin-top: var(--space-1);
-  color: var(--color-text-muted);
-  max-width: 70ch;
-}
-
-/* Tool families: two columns of families on a wide screen, each with its cards side by side. */
-.tool-groups {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-5) var(--space-6);
-}
-
-@media (min-width: 1100px) {
-  .tool-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.tool-group {
+/* The eight tools: four, two or one in a row, so no row is left short. */
+.home-tools {
   display: grid;
   gap: var(--space-2);
-  align-content: start;
 }
 
 .tool-grid {
@@ -108,11 +123,17 @@
   }
 }
 
+@media (min-width: 1100px) {
+  .tool-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .tool-card {
   position: relative;
   display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  min-height: 112px;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -131,7 +152,7 @@
     var(--shadow-card);
 }
 
-.tool-card:focus-within {
+.tool-card:has(:focus-visible) {
   border-color: var(--color-accent);
 }
 
@@ -156,18 +177,14 @@
   stroke-linejoin: round;
 }
 
-.tool-body {
+.tool-head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.tool-name-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
+.tool-title {
+  min-width: 0;
 }
 
 .tool-name {
@@ -192,29 +209,26 @@
   outline: none;
 }
 
-.tool-badge {
-  padding: 0 6px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: var(--weight-medium);
-  line-height: 1.6;
-}
-
-.tool-features {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.tool-description {
-  margin-top: var(--space-1);
+.tool-family {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+}
+
+.tool-io {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
   line-height: 1.45;
+}
+
+.tool-io dt {
+  color: var(--color-text-muted);
+}
+
+.tool-io dd {
+  margin: 0;
 }
 
 .tool-chips {
@@ -223,14 +237,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: var(--space-2);
+  margin-top: auto;
 }
 
 .tool-chip {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
-  padding: 0 var(--space-2);
+  min-height: max(32px, var(--touch-target));
+  padding: 0 var(--space-3);
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
   background: var(--gradient-control);

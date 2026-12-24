@@ -13,7 +13,7 @@ export const particleSteps: readonly WizardStep<ParticleData>[] = [
     title: 'Upload',
     summary: 'Load SEM or TEM images',
     guide: [
-      'Drop an SEM or TEM image on the box, or press Choose an image (PNG, JPEG or TIFF).',
+      'Drop an SEM or TEM image on the box, or press Choose an image (DM3, DM4, TIFF, PNG or JPEG).',
       'No image at hand? Press Try with example data.',
       'Then press Next.',
     ],
@@ -57,7 +57,7 @@ export const particleSteps: readonly WizardStep<ParticleData>[] = [
       'Choose Detect automatically, or Draw by hand to outline every particle yourself.',
       'Automatic: tick "darker than the background" for TEM images, then press Detect particles. If too much or too little is marked, try another method under part 2. For clumps, press "Separate the clumps" when it is offered.',
       'By hand: trace around each particle, or drag a circle or ellipse over it.',
-      'Check every outline against the image, correct it with the tools under the image, then press Next.',
+      'Check every outline against the image, correct it with the tools beside the image, then press Next.',
     ],
     render: (context) => <DetectStep {...context} />,
   },

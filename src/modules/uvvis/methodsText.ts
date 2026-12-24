@@ -48,6 +48,7 @@ export function methodsInput(
         },
         transition: choice.transition,
         fitted: analysis.fit !== null,
+        noEdge: analysis.noEdge !== null,
         gapMethod: analysis.method,
         baselineEv: baselineUsed(analysis),
         powerBaseline: analysis.powerBaseline
@@ -107,5 +108,8 @@ export function methodsInput(
   };
 }
 
-export const methodsText = (data: UvvisData, rows?: ResultRow[]): string =>
-  uvvisMethodsParagraph(methodsInput(data, rows));
+export const methodsText = (
+  data: UvvisData,
+  rows?: ResultRow[],
+  extras: readonly string[] = [],
+): string => uvvisMethodsParagraph({ ...methodsInput(data, rows), extras });

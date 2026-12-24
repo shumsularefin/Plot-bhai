@@ -17,9 +17,11 @@ import { CoordinateFields } from './CoordinateFields';
 import { calibrationOf, type ParticleData } from './data';
 import { EXAMPLE_SCALE } from './example';
 import type { DecodedImage } from './decode';
+import { isScaleFromFile } from './fileScale';
 import { grayOf, workingSize } from './grayImage';
 import { ImageGate } from './ImageGate';
 import { ImageViewer, type DrawTool, type Tool } from './ImageViewer';
+import { GoTo } from './GoTo';
 
 /** A scale bar shorter than this many pixels gives a poorly determined scale. */
 const SHORT_BAR_PX = 50;
@@ -43,7 +45,13 @@ export function ScaleStep({ data, update }: StepContext<ParticleData>) {
   const nm = calibration ? nmPerPixel(calibration) : null;
   const barPx = data.scale ? distance(data.scale.p1, data.scale.p2) : 0;
 
-  if (!info) return <p>No image is loaded. Go back to step 1 to add one.</p>;
+  if (!info)
+    return (
+      <div class="message">
+        <p>No image is loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
 
   const setBar = (p1: Point, p2: Point) =>
     update({
@@ -115,6 +123,13 @@ export function ScaleStep({ data, update }: StepContext<ParticleData>) {
                   </p>
                 </HelpTip>
               </h3>
+              {isScaleFromFile(data) && (
+                <p class="message">
+                  <strong>Read from the file:</strong> the scale is the pixel size that the
+                  microscope software stored in {info.name}. The bar drawn on the image only shows
+                  it. If the picture has its own scale bar, draw over that one to check.
+                </p>
+              )}
               <div class="radiation-fields">
                 <button type="button" class="btn" onClick={() => autoFind(image)}>
                   Find the scale bar automatically

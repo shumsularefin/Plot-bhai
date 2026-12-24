@@ -1,4 +1,5 @@
 import type { Point } from '../../core/particles/geometry';
+import { ringPoint, type Distortion } from '../../core/saed/ellipse';
 
 /**
  * Where the label of the i-th ring sits: alternately on the upper left and upper right of the
@@ -20,7 +21,8 @@ export interface OverlayRing {
 
 /**
  * Marks over the pattern, in screen coordinates: the centre, rings and clicked points. `s` maps
- * original image pixels to the screen and `zoom` is screen pixels per image pixel.
+ * original image pixels to the screen and `zoom` is screen pixels per image pixel. With a
+ * corrected distortion the rings are drawn as the ellipses they are on the image.
  */
 export function RingOverlay({
   s,
@@ -29,6 +31,7 @@ export function RingOverlay({
   rings = [],
   points = [],
   circle = null,
+  distortion = null,
 }: {
   s: (p: Point) => Point;
   zoom: number;
@@ -37,8 +40,11 @@ export function RingOverlay({
   points?: readonly Point[];
   /** A circle with its own centre, for example one fitted to clicked points (image pixels). */
   circle?: { x: number; y: number; r: number } | null;
+  /** Elliptical distortion of the pattern, when it is corrected. */
+  distortion?: Distortion | null | undefined;
 }) {
   const c = centre ? s(centre) : null;
+  const stretch = Math.sqrt(distortion?.ratio ?? 1);
   return (
     <g class="saed-overlay">
       {c &&
@@ -46,14 +52,23 @@ export function RingOverlay({
           const r = ring.radius * zoom;
           const cls = `saed-ring is-${ring.kind}${ring.strong ? ' is-strong' : ''}`;
           const { angle, left } = labelPlacement(i);
+          const at = ringPoint(distortion, r, angle);
+          const shape = {
+            cx: c.x,
+            cy: c.y,
+            rx: r * stretch,
+            ry: r / stretch,
+            // SVG turns clockwise; the azimuth is given anticlockwise.
+            transform: distortion ? `rotate(${-distortion.azimuth} ${c.x} ${c.y})` : undefined,
+          };
           return (
             <g key={`${ring.kind}-${i}`}>
-              <circle cx={c.x} cy={c.y} r={r} class="saed-ring-halo" fill="none" />
-              <circle cx={c.x} cy={c.y} r={r} class={cls} fill="none" />
+              <ellipse {...shape} class="saed-ring-halo" fill="none" />
+              <ellipse {...shape} class={cls} fill="none" />
               {ring.label && (
                 <text
-                  x={c.x + r * Math.cos(angle)}
-                  y={c.y + r * Math.sin(angle)}
+                  x={c.x + at.x}
+                  y={c.y + at.y}
                   class={`shape-label saed-ring-label is-${ring.kind}`}
                   text-anchor={left ? 'end' : 'start'}
                 >

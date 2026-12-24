@@ -14,7 +14,8 @@
  *    to 0.02 pixel) minimises the mean absolute difference |I(c + v) − I(c − v)| over a fixed
  *    set of offsets v in an annulus, with grey levels read by bilinear interpolation. Each
  *    difference is capped at three times the median difference at the start, so a beam stop,
- *    which has no mirror image, counts like any other mismatch instead of dominating.
+ *    which has no mirror image, counts like any other mismatch instead of dominating. The copy it
+ *    runs on is smoothed over 5 × 5 pixels, and the beam stop is left out (see findCentre).
  *
  * A circle can also be fitted to points the user clicks on one ring (Kåsa's algebraic fit:
  * I. Kåsa, IEEE Trans. Instrum. Meas. 25 (1976) 8–14), which minimises Σ (x² + y² + D x + E y + F)²,
@@ -25,11 +26,14 @@
  */
 
 import { solve } from '../math/linear';
+import { connectedComponents } from '../particles/detect/label';
 
 export interface GrayImage {
   data: ArrayLike<number>;
   width: number;
   height: number;
+  /** Grey level of burned-in scale bars and labels; 250 or more in an 8-bit image (default). */
+  white?: number;
 }
 
 export interface CentrePoint {
@@ -181,7 +185,9 @@ export function coarseCentre(img: GrayImage): CentrePoint {
       let sum = 0;
       for (let dy = 0; dy < factor; dy++)
         for (let dx = 0; dx < factor; dx++)
-          sum += img.data[(y * factor + dy) * img.width + x * factor + dx] as number;
+          // Levels beyond white exist in images deeper than 8 bits; cut off, one very bright spot
+          // cannot outweigh the rest of the pattern.
+          sum += Math.min(255, img.data[(y * factor + dy) * img.width + x * factor + dx] as number);
       small[y * w + x] = sum / (factor * factor);
     }
   }
@@ -360,51 +366,165 @@ export function refineCentre(
   return { x: cx, y: cy, asymmetry: cost, relativeAsymmetry: mean > 0 ? cost / mean : 0 };
 }
 
+/** Mean grey level of the (2h + 1) × (2h + 1) square around each pixel (smaller at the edges). */
+function boxMean(img: GrayImage, h: number): Float32Array {
+  const { width, height, data } = img;
+  const pass = (
+    src: ArrayLike<number>,
+    dst: Float64Array | Float32Array,
+    lines: number,
+    lineStep: number,
+    n: number,
+    step: number,
+  ) => {
+    for (let l = 0; l < lines; l++) {
+      const at = l * lineStep;
+      let sum = 0;
+      let count = Math.min(h, n);
+      for (let i = 0; i < count; i++) sum += src[at + i * step] as number;
+      for (let i = 0; i < n; i++) {
+        if (i + h < n) {
+          sum += src[at + (i + h) * step] as number;
+          count++;
+        }
+        if (i > h) {
+          sum -= src[at + (i - h - 1) * step] as number;
+          count--;
+        }
+        dst[at + i * step] = sum / count;
+      }
+    }
+  };
+  const rows = new Float64Array(width * height);
+  const out = new Float32Array(width * height);
+  pass(data, rows, height, width, width, 1);
+  pass(rows, out, width, 1, height, width);
+  return out;
+}
+
+const medianOf = (values: number[]): number =>
+  Float64Array.from(values).sort()[values.length >> 1] ?? 0;
+
 /**
- * Pixels of a beam stop (or another opaque object) near the centre: darker than a third of the
- * median grey level of their own circle about `centre`, where that median is clearly above the
- * dark level (the 2nd percentile of the image) . Returns 1 for usable pixels.
+ * Pixels of a beam stop (or another opaque object) that covers the direct beam. Returns 1 for
+ * usable pixels.
+ *
+ * Every pixel is compared, on a copy smoothed over 5 × 5 pixels, with the median of its own circle
+ * about `centre`. It is a candidate when it is darker than a third of that median, both counted
+ * from the dark level (the 2nd percentile of the image), and the median stands clear of the dark
+ * level: by more than 1.5 times the noise of a single pixel, measured on the same circle from the
+ * differences between neighbouring pixels. That test scales with the grey levels, so it works at
+ * any camera depth. (In whole-number images the noise counts as at least one level.) Where the
+ * stop hides more than half of a circle, the median falls onto the stop; going inwards, such a
+ * sudden threefold drop is not followed, and the level of the circles just outside is kept. The
+ * inner edge of a strong ring drops as suddenly, but there the level falls back on its outer side
+ * too, so the drop is measured from the lowest level over a stretch of circles wider than a ring.
+ *
+ * Of the candidates, only a connected object that reaches the middle of the pattern and spans a
+ * range of radii is taken: a gap in a textured ring or a dark patch elsewhere is neither. It is
+ * grown by 3 pixels, because the edge of a stop is blurred.
  */
 export function beamStopMask(img: GrayImage, centre: CentrePoint): Uint8Array {
   const { width, height, data } = img;
   const n = width * height;
-  const sorted = Float64Array.from({ length: Math.min(n, 20000) }, (_, i) =>
-    Number(data[Math.floor((i * n) / Math.min(n, 20000))]),
-  ).sort();
-  const dark = sorted[Math.floor(0.02 * sorted.length)] as number;
-  const rMax = Math.ceil(Math.hypot(width, height));
-  const bins: number[][] = Array.from({ length: rMax + 1 }, () => []);
-  // A sample of each circle is enough for its median.
-  for (let y = 0; y < height; y += 2)
-    for (let x = 0; x < width; x += 2) {
-      const r = Math.round(Math.hypot(x + 0.5 - centre.x, y + 0.5 - centre.y));
-      (bins[r] as number[]).push(data[y * width + x] as number);
-    }
-  const medians = bins.map((b) => {
-    if (b.length === 0) return 0;
-    b.sort((p, q) => p - q);
-    return b[b.length >> 1] as number;
-  });
   const mask = new Uint8Array(n).fill(1);
+  if (width < 8 || height < 8) return mask;
+  const smooth = boxMean(img, 2);
+  const samples = Math.min(n, 20000);
+  let whole = true;
+  const sorted = Float64Array.from({ length: samples }, (_, i) => {
+    const k = Math.floor((i * n) / samples);
+    whole &&= Number.isInteger(data[k]);
+    return smooth[k] as number;
+  }).sort();
+  const dark = sorted[Math.floor(0.02 * samples)] as number;
+  /** The circle (radius to the nearest pixel) that each pixel lies on. */
+  const circle = new Int32Array(n);
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++)
+      circle[i] = Math.round(Math.sqrt((x + 0.5 - centre.x) ** 2 + (y + 0.5 - centre.y) ** 2));
+  const circles = Math.ceil(Math.hypot(width, height)) + 1;
+  const levels: number[][] = Array.from({ length: circles }, () => []);
+  const steps: number[][] = Array.from({ length: circles }, () => []);
   for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      const r = Math.round(Math.hypot(x + 0.5 - centre.x, y + 0.5 - centre.y));
-      const m = medians[r] as number;
-      if (m > dark + 8 && (data[y * width + x] as number) < dark + (m - dark) / 3)
-        mask[y * width + x] = 0;
+    for (let x = 0; x + 1 < width; x++) {
+      const i = y * width + x;
+      const r = circle[i] as number;
+      // A sample of each large circle is enough for its median.
+      if (r > 64 && (x % 2 || y % 2 || (r > 256 && (x + y) % 8))) continue;
+      (levels[r] as number[]).push(smooth[i] as number);
+      (steps[r] as number[]).push(Math.abs((data[i + 1] as number) - (data[i] as number)));
     }
+  // Median |difference| of two values with Gaussian noise σ is 0.954 σ.
+  const noise = steps.map((s) => Math.max(whole ? 1 : 0, medianOf(s) / 0.954));
+  const level = levels.map(medianOf);
+  const above = (v: number) => dark + (v - dark) / 3;
+  const short = Math.min(width, height);
+  const stretch = Math.max(12, Math.round(0.04 * short));
+  for (let r = Math.floor(0.25 * short); r >= 0; r--) {
+    // From 4 circles on: the smoothing spreads the edge of the stop over that many.
+    const outside = Math.min(...level.slice(r + 4, r + 4 + stretch));
+    if ((level[r] as number) < above(outside)) level[r] = outside;
+  }
+  const candidate = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = circle[i] as number;
+    const m = level[r] as number;
+    if (m - dark > 1.5 * (noise[r] as number) && (smooth[i] as number) < above(m)) candidate[i] = 1;
+  }
+  const { labels, count } = connectedComponents(candidate, width, height);
+  const nearest = new Float64Array(count + 1).fill(Infinity);
+  const farthest = new Float64Array(count + 1);
+  for (let i = 0; i < n; i++) {
+    const l = labels[i] as number;
+    if (!l) continue;
+    const r = circle[i] as number;
+    nearest[l] = Math.min(nearest[l] as number, r);
+    farthest[l] = Math.max(farthest[l] as number, r);
+  }
+  const grow = 3;
+  for (let i = 0; i < n; i++) {
+    const l = labels[i] as number;
+    if (!l || (nearest[l] as number) > 0.1 * short) continue;
+    if ((farthest[l] as number) - (nearest[l] as number) < 0.05 * short) continue;
+    const x = i % width;
+    const y = (i - x) / width;
+    // Inside the object every neighbour is masked in its own turn: only its border grows.
+    const inner =
+      x > 0 &&
+      x < width - 1 &&
+      y > 0 &&
+      y < height - 1 &&
+      labels[i - 1] === l &&
+      labels[i + 1] === l &&
+      labels[i - width] === l &&
+      labels[i + width] === l;
+    if (inner) {
+      mask[i] = 0;
+      continue;
+    }
+    for (let yy = Math.max(0, y - grow); yy <= Math.min(height - 1, y + grow); yy++)
+      for (let xx = Math.max(0, x - grow); xx <= Math.min(width - 1, x + grow); xx++)
+        mask[yy * width + xx] = 0;
+  }
   return mask;
 }
 
 /**
  * Both steps: coarse centre from the self-convolution, then the compass search, which leaves out
  * the beam stop found about the coarse centre (it has no mirror image and would pull the centre
- * towards itself).
+ * towards itself). The search runs on a copy smoothed over 5 × 5 pixels: reading grey levels half
+ * way between pixels averages their noise, so on a noisy pattern the least difference would
+ * otherwise be found at whole and half pixels, wherever the centre is.
  */
 export function findCentre(img: GrayImage, options: RefineOptions): CentreResult {
   const coarse = coarseCentre(img);
   const mask = options.mask ?? beamStopMask(img, coarse);
-  const first = refineCentre(img, coarse, { ...options, mask });
+  const smooth = { ...img, data: boxMean(img, 2) };
+  const first = refineCentre(smooth, coarse, { ...options, mask });
   // The stop is found again about the better centre, and the search repeated from there.
-  return refineCentre(img, first, { ...options, mask: options.mask ?? beamStopMask(img, first) });
+  return refineCentre(smooth, first, {
+    ...options,
+    mask: options.mask ?? beamStopMask(img, first),
+  });
 }

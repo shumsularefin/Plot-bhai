@@ -10,6 +10,25 @@ Details of every check are in [docs/validation.md](docs/validation.md).
 
 ### New features
 
+- **XRD, phase identification**: finds the phases of a pattern in a library of about 3,300 common
+  phases calculated from the Crystallography Open Database, with or without the elements, in the
+  browser. Accept a phase and it searches again for what is left, then estimates the amounts by the
+  reference intensity ratio method.
+- **XRD, residual stress**: sin²ψ analysis with shear stress and calculated or typed elastic constants.
+- **XRD, thin films**: X-ray reflectivity with a layer model (thickness, density, roughness), rocking
+  curves, epitaxial strain and superlattice periods.
+- **XRD, pair distribution function**: G(r) from a total scattering pattern, and a fit of a structure
+  to it.
+- **XRD, electron density**: structure factors and Fourier maps after a refinement, with a list of
+  peaks that points out possible missing atoms, and the refinement as a CIF.
+- **XRD, more results**: precise lattice parameters by extrapolation, composition from the cell,
+  Warren-Averbach size and strain, stacking and twin faults, retained austenite, thermal expansion,
+  and a comparison of several patterns as curves, heat map or difference.
+- **UV-Vis**: band gap methods side by side with a recommended value, band gap and Urbach energy
+  against dopant, time or temperature, rough band edge positions, colour of the sample, and
+  isosbestic points in the kinetics tool.
+- **FTIR**: areas and ratios with uncertainties, band indices against time or composition, comparison
+  with your own reference spectra, protein amide I shares, and the Kramers-Kronig transform.
 - **SAED ring patterns**: a new tool for selected area electron diffraction patterns of
   polycrystalline and nanocrystalline samples. It finds the pattern centre automatically (from the
   centrosymmetry of the pattern, robust to a beam stop) or from points clicked on a ring, averages
@@ -19,7 +38,11 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   compared with crystal structures from the COD search or CIF files, using kinematic ring
   intensities with Mott–Bethe electron scattering factors, and the cell is refined from the matched
   rings. Exports the ring table, the radial profile, a labelled pattern, the figure and a methods
-  text. Single-crystal spot patterns are not indexed yet.
+  text.
+- **SAED spot patterns of single crystals**: the spots are found and fitted with a lattice, which
+  refines the centre, and the zone axis and the hkl of every spot are worked out for the phases you
+  choose, with or without a calibration. Solutions that fit equally well are listed instead of hidden,
+  as are spots that only double diffraction can explain and the 180° ambiguity.
 - **SAED, spotty nanoparticle patterns**: a halo filter (white top-hat) brings out spotty rings
   over the glow of the direct beam, burned-in scale bars and labels are left out of the profile,
   the automatic centre ignores the beam stop, and the phase step checks the calibration: when a
@@ -31,6 +54,43 @@ Details of every check are in [docs/validation.md](docs/validation.md).
   buttons for fine adjustment; ring detection is a simple Fewer / Normal / More choice with the
   detailed settings under More settings; a scale bar burned into the image is found and measured
   automatically; and every step's tips say what to click.
+- **SAED, elliptical distortion**: the axis ratio and direction of the rings are measured with their
+  uncertainties, and the distortion can be corrected before the d-spacings are read. The pattern can
+  be shown brighter or on a logarithmic scale without changing the analysis.
+- **SAED in the sample report**: phases, ring table, calibration, figure and methods text, and a
+  comparison with XRD when both found the same phase.
+- **Microscope files**: SAED and Particle size read Gatan DM3 and DM4 files and the calibration in
+  TIFF files from Zeiss, Thermo Fisher (FEI), JEOL, ImageJ and DigitalMicrograph. SAED uses the full
+  depth of the camera instead of 256 grey levels.
+- **Drop any file on the start page**: the site recognises XRD, FTIR, UV-Vis, TGA, DSC, CIF,
+  microscope images and saved sessions from their content and opens the right tool, or asks when it
+  cannot be sure. The start page lists the analyses you can continue. UV-Vis reads JCAMP-DX.
+- **Particle size, data bar**: the strip with the scale bar and settings under an SEM image is
+  recognised and left out of the analysis area. With it left in, its text was counted as particles.
+- **Workbench**: tools have one slim header, images stay in view beside their controls, and the two
+  panes can be resized. Tips are one line that opens, and wide tables show that they scroll.
+
+### Fixes
+
+- **Crystallite sizes with the "Approximate Voigt" instrument correction were a few percent too
+  small.** The correction used the height share of the Lorentzian where the area share is needed. If
+  you published sizes made with this option, work them out again. The other corrections are not
+  affected.
+- FTIR and UV-Vis no longer offer a shoulder that the noise alone can make.
+- A clicked choice no longer keeps a frame around its group; the frame shows for the keyboard only.
+- **UV-Vis gives no band gap without an absorption edge.** A solvent blank, a substrate, pure
+  scattering or a dye band used to get one (1.735 ± 0.003 eV for the example blank), because a
+  straight stretch can be found in any curve. A region set by hand is still used, with a warning.
+  λmax at the end of the scan is labelled as such.
+- SAED: a beam stop no longer gives a false ring near the centre. It is left out of the profile.
+- TGA and DSC ask before a new file replaces a run.
+- Steps without results offer the action that fills them instead of an empty page, and texts name a
+  step instead of giving its number, which was wrong in several places.
+- The particle size histogram shows again on wide screens, and pooled images keep their mark for
+  synthetic data.
+- The number of validation checks is counted from the validation record; the earlier 465 was typed by
+  hand and too high.
+- Copies of the site on a local computer and the browser tests no longer add to the public counters.
 
 ## 1.2.0 (2026-11-25)
 

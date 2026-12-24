@@ -6,11 +6,13 @@
  * a smooth background that falls away from the direct beam plus one Gaussian ring per line, at
  * R_k = g_k / (g per pixel), with A_k the kinematic ring-averaged intensity (core/saed/electron.ts).
  * Noise is Gaussian with a fixed seed, so every run gives the same image. Grey levels are clipped
- * to 0…255, so the direct beam saturates as it does on a real detector.
+ * to 0…255, so the direct beam saturates as it does on a real detector. With a distortion, r is
+ * the radius after the pattern is made round again (ellipse.ts), so every ring is an ellipse.
  */
 
 import { ELEMENT_BY_SYMBOL } from '../elements';
 import type { FormFactors } from '../xrd/reference/powder';
+import { roundingMap, type Distortion } from './ellipse';
 import { electronScattering, ringIntensities, type ElectronLine } from './electron';
 
 export interface SyntheticRing {
@@ -37,10 +39,12 @@ export interface SyntheticPattern {
   /** Standard deviation of the noise, grey levels. */
   noise: number;
   seed?: number;
+  /** Elliptical distortion of the whole pattern; default none. */
+  distortion?: Distortion;
 }
 
 /** Mulberry32: a small seeded generator, so the synthetic images are the same on every run. */
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -60,9 +64,12 @@ export function ringPattern(p: SyntheticPattern): Uint8Array {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * next());
   };
   const radii = p.rings.map((ring) => 1 / ring.d / p.gPerPixel);
+  const { xx, xy, yy } = roundingMap(p.distortion);
   for (let y = 0; y < p.height; y++) {
     for (let x = 0; x < p.width; x++) {
-      const r = Math.hypot(x + 0.5 - p.cx, y + 0.5 - p.cy);
+      const dx = x + 0.5 - p.cx;
+      const dy = y + 0.5 - p.cy;
+      const r = Math.hypot(xx * dx + xy * dy, xy * dx + yy * dy);
       let v = p.background / (1 + (r / p.backgroundRadius) ** 2);
       for (let k = 0; k < radii.length; k++) {
         const dr = r - (radii[k] as number);

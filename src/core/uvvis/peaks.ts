@@ -1,4 +1,4 @@
-import { derivativeBands, secondDerivative } from '../ftir/bands';
+import { derivativeBands, derivativeNoise, secondDerivative } from '../ftir/bands';
 import { nearestMaximum, peakAt, pickPeaks } from '../ftir/peaks';
 import { energyFromWavelength } from './conversions';
 
@@ -154,14 +154,16 @@ const SHOULDER_DEPTH = 5;
 
 /**
  * Possible shoulders: minima of the second derivative d²y/dλ² (Savitzky–Golay, see
- * src/core/ftir/bands.ts) in the search range with no band of the table within SNAP_NM. Suggestions
- * only, since noise also makes minima. Empty when the wavelengths are not evenly spaced.
+ * src/core/ftir/bands.ts) in the search range with no band of the table within SNAP_NM, and deeper
+ * than the noise can make them. `noise` is the standard deviation of y per point before smoothing.
+ * Suggestions only. Empty when the wavelengths are not evenly spaced.
  */
 export function shoulderSuggestions(
   x: Float64Array,
   y: Float64Array,
   settings: UvvisPeakSettings,
   peaks: readonly Pick<UvvisPeak, 'wavelengthNm'>[],
+  noise: Float64Array,
 ): number[] {
   if (y.some((v) => !Number.isFinite(v))) return [];
   const d2 = secondDerivative(x, y, settings.shoulderWindow, SHOULDER_ORDER);
@@ -172,6 +174,7 @@ export function shoulderSuggestions(
     SHOULDER_DEPTH,
     settings.fromNm ?? undefined,
     settings.toNm ?? undefined,
+    derivativeNoise(x, noise, settings.shoulderWindow, SHOULDER_ORDER),
   )
     .map((b) => b.wavenumber)
     .filter((nm) => !peaks.some((p) => Math.abs(p.wavelengthNm - nm) <= SNAP_NM));

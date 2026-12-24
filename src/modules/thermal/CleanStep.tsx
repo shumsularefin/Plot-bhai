@@ -71,7 +71,7 @@ export function CleanStep({ data, update }: StepContext<ThermalData>) {
       : []),
   ];
 
-  const loadBlank = async (list: FileList | null) => {
+  const loadBlank = async (list: FileList | File[] | null) => {
     const picked = list?.[0];
     if (!picked) return;
     const result = await loadTable(picked);

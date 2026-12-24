@@ -54,12 +54,13 @@ export function useImage(
         if (active) {
           setState({
             status: 'error',
-            error: 'The image file is no longer stored in this browser. Load it again in step 1.',
+            error:
+              'The image file is no longer stored in this browser. Load it again in the Upload step.',
           });
         }
         return;
       }
-      const result = await decodeImage(info.name, new Uint8Array(await blob.arrayBuffer()), blob);
+      const result = await decodeImage(new Uint8Array(await blob.arrayBuffer()), blob);
       if (!active) {
         if (result.ok && result.image.source instanceof ImageBitmap) result.image.source.close();
         return;

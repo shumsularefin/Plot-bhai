@@ -191,7 +191,8 @@ export function ringLattice(
   match: PhaseMatch,
 ): LatticeOutcome {
   const system = latticeSystemOf(phase.crystalSystem, phase.cell);
-  if (!system)
+  // The few rings of a pattern cannot fix the four parameters of a monoclinic cell.
+  if (!system || system === 'monoclinic')
     return {
       ok: false,
       reason: `Lattice parameters can be refined for cubic, tetragonal, hexagonal and orthorhombic cells; this phase is ${phase.crystalSystem}.`,

@@ -4,28 +4,6 @@
   min-width: 0;
 }
 
-.drop-zone {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
-  border: 2px dashed var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-muted);
-  text-align: center;
-}
-
-.drop-zone.is-dragging {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
-.drop-zone-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
-}
-
 .upload-actions {
   display: flex;
   flex-wrap: wrap;
@@ -64,6 +42,12 @@
   gap: var(--space-2);
   min-height: var(--touch-target);
   color: var(--color-text-muted);
+}
+
+/* Nothing to say: no gap, but the element stays for screen readers to announce later messages. */
+.upload-status:empty {
+  min-height: 0;
+  margin-top: calc(-1 * var(--space-4));
 }
 
 .import-problems {
@@ -241,7 +225,8 @@
   color: var(--color-text-muted);
 }
 
-.clean-step {
+.clean-step,
+.calcination-step {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -387,7 +372,7 @@
 .segmented label {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: max(32px, var(--touch-target));
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   color: var(--color-text);
@@ -434,9 +419,10 @@
   color: var(--color-on-accent);
 }
 
-.segmented label:focus-within {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+/* Only for the keyboard: a click must not leave a frame around the choice. */
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .segmented input {
@@ -472,6 +458,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* One line where there is room: the setting and its value, then the slider. */
+.slider-field:not(.inline-field) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
 }
 
 .slider-field input[type='range'] {
@@ -968,6 +962,12 @@
   gap: var(--space-2) var(--space-3);
 }
 
+.phase-card-header > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
 .phase-card-title {
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
@@ -1086,7 +1086,7 @@
   overflow-wrap: anywhere;
 }
 
-.export-step > section + section {
+.export-step > * + section {
   margin-top: 2rem;
 }
 
@@ -1096,6 +1096,14 @@
  */
 :where(.export-step > section) > * + * {
   margin-top: var(--space-2);
+}
+
+.export-step > section > .check {
+  display: flex;
+}
+
+.export-step > section + .message {
+  margin-top: var(--space-4);
 }
 
 .assign-list {
@@ -1379,7 +1387,7 @@
 }
 
 .periodic-cell:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 
@@ -1571,18 +1579,6 @@
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
-}
-
-.drop-zone.is-compact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-width: 1px;
-  background: var(--color-surface);
-  text-align: left;
 }
 
 .add-more {

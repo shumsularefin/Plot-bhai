@@ -1,3 +1,4 @@
+import { SHOULDER_NOISE_LEVELS } from '../../core/ftir/bands';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { nearestMaximum } from '../../core/ftir/peaks';
 import { HC_EV_NM, energyFromWavelength } from '../../core/uvvis/conversions';
@@ -29,6 +30,7 @@ import {
   BAND_QUANTITY_TEXT,
   bandFitKey,
   bandLabels,
+  bandNoise,
   bandSignal,
   ORIGIN_TEXT,
   type BandSignal,
@@ -85,9 +87,14 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
     () => (signal && settings ? uvvisPeaks(signal.x, signal.y, settings, edits) : []),
     [signal, settings, edits],
   );
+  const noise = useMemo(
+    () => (spectrum ? bandNoise(spectra, cleaning, spectrum) : new Float64Array()),
+    [spectra, cleaning, spectrum],
+  );
   const shoulders = useMemo(
-    () => (signal && settings ? shoulderSuggestions(signal.x, signal.y, settings, peaks) : []),
-    [signal, settings, peaks],
+    () =>
+      signal && settings ? shoulderSuggestions(signal.x, signal.y, settings, peaks, noise) : [],
+    [signal, settings, peaks, noise],
   );
 
   if (!spectrum || !signal || !settings) {
@@ -158,7 +165,7 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
         </div>
       )}
       <p class="field-hint">
-        Bands are picked on the cleaned spectrum of step 2, as {unit.toLowerCase()}
+        Bands are picked on the cleaned spectrum of the Clean step, as {unit.toLowerCase()}
         {signal.quantity === 'absorbance' && spectrum.kind === 'transmittance'
           ? ' (transmittance converted, A = −log₁₀ T)'
           : ''}
@@ -217,7 +224,7 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
         {peaks.length > MANY_BANDS && (
           <p class="message is-warning">
             <strong>Check:</strong> {peaks.length} bands is a lot, so many may be noise. Raise the
-            minimum prominence or switch smoothing on in step 2.
+            minimum prominence or switch smoothing on in the Clean step.
           </p>
         )}
       </section>
@@ -277,9 +284,9 @@ export function BandsStep({ data, update }: StepContext<UvvisData>) {
           <div class="shoulder-suggestions">
             <p class="field-hint">
               Possible shoulders: minima of the second derivative (Savitzky–Golay, window{' '}
-              {settings.shoulderWindow} points, cubic) with no band within {SNAP_NM} nm. They are
-              suggestions: noise also makes minima, so accept only those you can see on the
-              spectrum.
+              {settings.shoulderWindow} points, cubic) with no band within {SNAP_NM} nm, at least{' '}
+              {SHOULDER_NOISE_LEVELS} times deeper than the noise of the spectrum. They are
+              suggestions, so accept only those you can see on the spectrum.
             </p>
             <ul class="chip-row">
               {shoulders.map((at) => (

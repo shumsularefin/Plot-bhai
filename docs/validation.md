@@ -1870,7 +1870,120 @@ Open:
 
 - Real SAED patterns (for example an evaporated gold or aluminium film) cross-checked with
   CrysTBox ringGUI, PASAD (DigitalMicrograph) or pyFAI azimuthal integration.
-- Elliptical distortion of the rings by the projector lens is not corrected; it widens the rings
-  and adds up to about 1 % to the spread of d.
 - Ring intensities are kinematic (no dynamical scattering, no texture), and Mott–Bethe factors
   are not compared with tabulated electron factors (Peng et al. 1996).
+
+## 25 · Microscope files (December 2026)
+
+Pixels and pixel size of 48 real files from the test data of
+[RosettaSciIO](https://github.com/hyperspy/rosettasciio) (Gatan DM3 and DM4; TIFF from Zeiss, Thermo
+Fisher (FEI), JEOL, ImageJ and DigitalMicrograph), read by this site and by RosettaSciIO 0.16. The files
+are under the GPL and are not kept here; `scripts/validation/microscopy` repeats the comparison.
+`tests/microscopy-files.test.ts` checks the same code on files written for the test.
+
+| Check                                                           | Independent reference     | Tolerance     | Result                          |
+| --------------------------------------------------------------- | ------------------------- | ------------- | ------------------------------- |
+| Pixels of greyscale images: sum of all counts, first values     | RosettaSciIO 0.16         | 1e-9, exact   | Pass (34 of 34 files)           |
+| Pixel size stored by DigitalMicrograph (nm and 1/nm)            | RosettaSciIO 0.16         | 1e-6 relative | Pass (4 files)                  |
+| Pixel size in Zeiss, Thermo Fisher, ImageJ and DM-exported TIFF | RosettaSciIO 0.16         | 1e-6 relative | Pass (7 files)                  |
+| Pixel size of a JEOL pattern and image from nominal values      | RosettaSciIO 0.16         | 1e-6 relative | Pass (0.27225 1/nm, 1.8208 nm)  |
+| Complex-valued DM images (FFTs)                                 | Data type in RosettaSciIO | Refused       | Pass (9 files, with the reason) |
+
+Limits: one JPEG-compressed TIFF (Olympus) is refused, and four colour DM images are read as the mean of
+red, green and blue, which has no counterpart in the reference. A pixel size worked out from a
+nominal camera length or magnification can be a few percent off, and the site says so.
+
+## 26 · No band gap without an edge, and the data bar of SEM images (December 2026)
+
+Synthetic spectra and images with a known answer. `tests/uvvis-edge.test.ts` and
+`tests/dataBar.test.ts` repeat these checks; the limits are stated in `src/core/uvvis/edge.ts` and
+`src/core/particles/dataBar.ts` and are choices of this project, not values from the literature.
+
+| Check                                                                     | Known answer                        | Tolerance | Result            |
+| ------------------------------------------------------------------------- | ----------------------------------- | --------- | ----------------- |
+| Level, slope and λ⁻ⁿ scattering, with and without noise                   | No edge                             | exact     | Pass (8 spectra)  |
+| 200 noisy copies of a sloping blank, raw and smoothed                     | No edge                             | exact     | Pass (400 of 400) |
+| Dye and plasmon bands                                                     | A band, not an edge                 | exact     | Pass (2 spectra)  |
+| Direct edges from 2.0 to 4.4 eV                                           | Edge kept, Eg as drawn              | 0.03 eV   | Pass (7 spectra)  |
+| Indirect edges from 1.8 to 3.4 eV, noise up to 1.3 % of the highest value | Edge kept                           | exact     | Pass (300 of 300) |
+| Data bar in drawn images: black, grey, framed, and none                   | Its height in rows; 0 without a bar | exact     | Pass (8 images)   |
+
+A first version of the edge test compared the residual with three times the noise and refused indirect
+edges in moderately noisy spectra; it was replaced before release. An edge below the measured range
+(1.2 eV in a scan that ends at 800 nm) counts as none, and the message says why. In two real Zeiss
+images the data bar was found to the row, frame line included (77 and 34 rows, read from the pixel
+values with NumPy).
+
+## 27 · Elliptical distortion of SAED rings (December 2026)
+
+Gold ring patterns drawn by `scripts/validation/saed/ellipse.py` (NumPy, SciPy) with a known axis
+ratio and direction, and measured there by a method that shares no code with this site: a Gaussian
+along rays in 72 directions, then the polar equation of an ellipse by least squares.
+`scripts/validation/saed/measure.mjs` runs the site's code on the same images, and
+`tests/saed-distortion.test.ts` repeats three of them with a tolerance of 0.0015 on ratio and direction
+together and 0.15 % on d.
+
+| Check                    | Drawn: ratio, direction | Python         | This site                        | Largest error of d after correction |
+| ------------------------ | ----------------------- | -------------- | -------------------------------- | ----------------------------------- |
+| Round                    | 1.0000                  | 1.0000         | 1.0000 ± 0.0001, not significant | 0.073 % (nothing to correct)        |
+| 0.5 %                    | 1.0050, 75°             | 1.0051, 75.2°  | 1.0049 ± 0.0001, 75.3 ± 0.6°     | 0.076 %                             |
+| 1 % along the horizontal | 1.0100, 0°              | 1.0102, 179.9° | 1.0099 ± 0.0001, 180.0 ± 0.3°    | 0.100 %                             |
+| 1 %                      | 1.0100, 140°            | 1.0101, 140.0° | 1.0100 ± 0.0001, 140.1 ± 0.3°    | 0.097 %                             |
+| 2 %                      | 1.0200, 30°             | 1.0205, 30.1°  | 1.0199 ± 0.0001, 30.1 ± 0.2°     | 0.100 %                             |
+| 2 %, beam stop           | 1.0200, 90°             | 1.0205, 89.9°  | 1.0200 ± 0.0001, 90.0 ± 0.2°     | 0.102 %                             |
+| 2 %, noise of 15 levels  | 1.0200, 165°            | 1.0199, 164.9° | 1.0202 ± 0.0003, 165.0 ± 0.4°    | 0.112 %                             |
+| 3 %, beam stop           | 1.0300, 60°             | 1.0306, 60.1°  | 1.0299 ± 0.0001, 60.1 ± 0.1°     | 0.100 %                             |
+| 5 %                      | 1.0500, 120°            | 1.0492, 119.9° | 1.0500 ± 0.0001, 119.9 ± 0.1°    | 0.108 %                             |
+| Round, spotty            | 1.0000                  | 1.0008         | 1.0007 ± 0.0005, not significant | 0.107 % (nothing to correct)        |
+| 2 %, spotty              | 1.0200, 30°             | 1.0203, 31.4°  | 1.0200 ± 0.0004, 31.2 ± 0.6°     | 0.118 %                             |
+| 3 %, spotty, beam stop   | 1.0300, 110°            | 1.0286, 110.0° | 1.0300 ± 0.0009, 109.0 ± 0.8°    | 0.204 %                             |
+| 2 %, two texture arcs    | 1.0200, 45°             | 1.0278, 53.5°  | Refused: the rings have gaps     | not corrected                       |
+| 2 %, four texture arcs   | 1.0200, 45°             | 1.0181, 48.4°  | Refused: the rings have gaps     | not corrected                       |
+
+All seven rings were found within 1 % of their true d, except in the patterns with arcs. Without the
+correction one to four of the seven were missed at ratios of 1.02 and above.
+
+The false ring near a beam stop (d ≈ 9.7 Å in the gold example) came from the background filter, which
+cannot follow a profile at its first points. The beam stop is now left out of the profile, and a peak
+whose rise is cut off by the start of the profile is not taken for a ring. In 144 patterns with three
+difficult backgrounds, 16 still gave an extra ring, mostly a very weak one, and 2 lost a real ring at
+48 px. The d of a ring right beside the direct beam can be off by up to 1.7 %.
+
+Open:
+
+- The distortion has been measured on drawn patterns only; no real polycrystalline pattern of known
+  distortion was available.
+
+## 28 · Indexing of SAED spot patterns (December 2026)
+
+Spot positions calculated by `scripts/validation/saed/spot_patterns.py` with
+[pymatgen](https://pymatgen.org) (reciprocal lattice, atoms, electron scattering) and
+[spglib](https://spglib.readthedocs.io) (symmetry), without any code of this site, for 25 phases of all
+seven crystal systems (one triclinic). Noise is then added: at level 1, 0.3 px of position, 0.2 % distortion
+and 1 % error of the scale; at level 2, 0.7 px, 0.6 %, 3 %, 10 % of the spots missing and 3 false ones;
+at level 3, 1.5 px, 1.2 %, 5 %, 30 % missing and 8 false ones. A pattern passes when one symmetry
+operation takes at least 98 % of the true indices to those found and the true answer is first or among
+the solutions the site reports as fitting equally well (or when the axis is right and the site says that the
+labels are open). `tests/saed-spots-pymatgen.test.ts` repeats the first two rows.
+
+| Check                                               | Independent reference | Patterns | True answer first and alone | Result     |
+| --------------------------------------------------- | --------------------- | -------- | --------------------------- | ---------- |
+| Phase known, calibrated, noise level 2              | pymatgen, spglib      | 105      | 91                          | Pass (all) |
+| Phase known, not calibrated, noise level 2          | pymatgen, spglib      | 35       | not counted                 | Pass (all) |
+| Phase known, calibrated, levels 1 to 3              | pymatgen, spglib      | 625      | 511 (82 %)                  | 623 pass   |
+| Phase known, not calibrated, levels 1 to 3          | pymatgen, spglib      | 625      | 379 (61 %)                  | 623 pass   |
+| All 25 phases as candidates, calibrated, levels 1–3 | pymatgen, spglib      | 625      | 320 (51 %)                  | 620 pass   |
+| Rendered images of 1024² px, a third with beam stop | pymatgen, spglib      | 45       | 40                          | Pass (all) |
+
+So the right answer is nearly always given, but one pattern alone settles it in only about half to four
+fifths of the cases: the others share their geometry with another zone or phase. The runs of 625
+patterns use the phases on which the weights of the ranking were set, with new noise, so they are not a
+fully independent test. The rendered images were drawn by a script that is not kept here; in them the centre
+refined on the lattice was within 0.17 px of the true one, and spots within 0.21 px (rms).
+
+Open:
+
+- No measured spot pattern of a known crystal has been indexed yet.
+- With half of the spots false (noise level 3, few spots) the lattice fit can find a wrong net.
+- Spots are not corrected for elliptical distortion, only the zero-order Laue zone is used, and twins
+  are not separated.

@@ -189,7 +189,7 @@ export function dSpacing(gStar: readonly number[], h: number, k: number, l: numb
 }
 
 /** An atom at one position in the cell, with its displacement tensor in the symmetry-rotated setting. */
-interface Site {
+export interface Site {
   element: string;
   occupancy: number;
   x: [number, number, number];
@@ -293,6 +293,44 @@ export function xrayScattering(f: FormFactor, s2: number): number {
 }
 
 /**
+ * |F(h)|² of one reflection with spacing d (Å), from the atoms of the unit cell (expandAtoms). See
+ * the header for the equation; `scatter` replaces the X-ray scattering factors.
+ */
+export function structureFactorSquared(
+  sites: readonly Site[],
+  [h, k, l]: readonly [number, number, number],
+  d: number,
+  factors: FormFactors,
+  scatter?: ScatteringFunction,
+): number {
+  const s2 = 1 / (4 * d * d);
+  let re = 0;
+  let im = 0;
+  for (const site of sites) {
+    const amplitudeOf = scatter
+      ? scatter(site.element, s2)
+      : xrayScattering(factors[site.element] as FormFactor, s2);
+    let t: number;
+    if (site.u) {
+      const u = site.u;
+      const q =
+        h * h * u[0] +
+        k * k * u[4] +
+        l * l * u[8] +
+        2 * (h * k * u[1] + h * l * u[2] + k * l * u[5]);
+      t = Math.exp(-2 * Math.PI ** 2 * q);
+    } else {
+      t = Math.exp((-2 * Math.PI ** 2 * site.uIso) / (d * d));
+    }
+    const phase = 2 * Math.PI * (h * site.x[0] + k * site.x[1] + l * site.x[2]);
+    const amplitude = site.occupancy * amplitudeOf * t;
+    re += amplitude * Math.cos(phase);
+    im += amplitude * Math.sin(phase);
+  }
+  return re * re + im * im;
+}
+
+/**
  * All allowed reflections with d ≥ dMin (Å), grouped into powder lines by d-spacing
  * (relative difference below 1e-6), sorted from the largest d. `scatter` replaces the X-ray
  * scattering factors (for electrons); without it the four-Gaussian X-ray factors are used.
@@ -317,31 +355,11 @@ export function reflections(
         const d = dSpacing(gStar, h, k, l);
         if (d < dMin) continue;
         if (isSystematicAbsence(crystal.ops, [h, k, l])) continue;
-        const s2 = 1 / (4 * d * d);
-        let re = 0;
-        let im = 0;
-        for (const site of sites) {
-          const amplitudeOf = scatter
-            ? scatter(site.element, s2)
-            : xrayScattering(factors[site.element] as FormFactor, s2);
-          let t: number;
-          if (site.u) {
-            const u = site.u;
-            const q =
-              h * h * u[0] +
-              k * k * u[4] +
-              l * l * u[8] +
-              2 * (h * k * u[1] + h * l * u[2] + k * l * u[5]);
-            t = Math.exp(-2 * Math.PI ** 2 * q);
-          } else {
-            t = Math.exp((-2 * Math.PI ** 2 * site.uIso) / (d * d));
-          }
-          const phase = 2 * Math.PI * (h * site.x[0] + k * site.x[1] + l * site.x[2]);
-          const amplitude = site.occupancy * amplitudeOf * t;
-          re += amplitude * Math.cos(phase);
-          im += amplitude * Math.sin(phase);
-        }
-        raw.push({ d, f2: re * re + im * im, h: [h, k, l] });
+        raw.push({
+          d,
+          f2: structureFactorSquared(sites, [h, k, l], d, factors, scatter),
+          h: [h, k, l],
+        });
       }
     }
   }

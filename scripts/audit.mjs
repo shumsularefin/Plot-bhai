@@ -1,6 +1,8 @@
 // Layout and accessibility audit: every tool at 360, 768, 1280 and 1920 px, on every wizard step
-// reached with the example data. Reports sideways page scroll, touch targets under 44 px,
-// controls without a name, and console errors. Run `npm run build` first. Exit code 1 on findings.
+// reached with the example data. Reports sideways page scroll, targets that are too small, controls
+// without a name, and console errors. Run `npm run build` first. Exit code 1 on findings.
+// The two narrow widths are touch screens, where a target must be 44 px; the two wide ones have a
+// mouse, where it must be 28 px. Both are the site's own sizes (--touch-target in tokens.css).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -20,10 +22,13 @@ function loadPlaywright() {
 }
 const { chromium } = loadPlaywright();
 
-const PORT = 4180;
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-  stdio: 'ignore',
-});
+const PORT = Number(process.env.AUDIT_PORT ?? 4180);
+// Vite itself, not through npx: stopping npx would leave the server running.
+const server = spawn(
+  process.execPath,
+  ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'],
+  { stdio: 'ignore' },
+);
 process.on('exit', () => server.kill());
 for (let i = 0; i < 100; i++) {
   try {
@@ -34,15 +39,19 @@ for (let i = 0; i < 100; i++) {
   await new Promise((r) => setTimeout(r, 200));
 }
 
-const TOOLS = ['/', '/xrd', '/uvvis', '/ftir', '/particles', '/thermal', '/about'];
+const TOOLS = ['/', '/xrd', '/uvvis', '/ftir', '/particles', '/saed', '/thermal', '/about'];
 // The thermal page has three wizards; the saved choice picks one, so the other two are audited too.
 const THERMAL_MODES = ['dsc', 'kinetics'];
+/** The other analyses of the XRD tool, chosen in its header. */
+const XRD_MODES = ['stress', 'film', 'pdf'];
 const WIDTHS = process.env.AUDIT_WIDTHS
   ? process.env.AUDIT_WIDTHS.split(',').map(Number)
   : [360, 768, 1280, 1920];
+/** Up to this width the audit emulates a touch screen. */
+const WIDEST_TOUCH = 768;
 
 /** Runs in the page: returns the problems on the current screen. */
-function inspect() {
+function inspect(minTarget) {
   const found = [];
   const name = (el) => {
     const tag = el.tagName.toLowerCase();
@@ -73,7 +82,7 @@ function inspect() {
     // A radio or checkbox hidden behind its label is measured through the label.
     const box = el.closest('label') ? el.closest('label').getBoundingClientRect() : r;
     const inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline';
-    if (!inline && (box.width < 43.5 || box.height < 43.5)) {
+    if (!inline && (box.width < minTarget - 0.5 || box.height < minTarget - 0.5)) {
       found.push(`target ${Math.round(box.width)}x${Math.round(box.height)}: ${name(el)}`);
     }
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && el.type !== 'file') {
@@ -110,7 +119,19 @@ const add = (key, items) => {
   }
 };
 for (const width of WIDTHS) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const touch = width <= WIDEST_TOUCH;
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    hasTouch: touch,
+    isMobile: touch,
+  });
+  // The feedback service, stubbed: the audit must not count as visits or finished analyses.
+  await context.route('**workers.dev/**', (route) =>
+    route.fulfill({
+      json: { visits: 0, analyses: 0, validations: 0, comments: [], id: 'audit', proof: 'stub' },
+      headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+    }),
+  );
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
@@ -118,19 +139,33 @@ for (const width of WIDTHS) {
   const visits = [
     ...TOOLS.map((tool) => ({ tool })),
     ...THERMAL_MODES.map((mode) => ({ tool: '/thermal', mode })),
+    ...XRD_MODES.map((mode) => ({ tool: '/xrd', mode })),
   ];
   for (const { tool, mode } of visits) {
     await page.goto(`http://localhost:${PORT}/#${tool}`);
     await page.evaluate((m) => localStorage.setItem('thermal-technique', m ?? 'tga'), mode);
     await page.reload();
     await page.waitForTimeout(400);
+    if (tool === '/xrd') {
+      await page.locator('.tool-mode select').selectOption(mode ?? 'powder');
+      await page.waitForTimeout(400);
+    }
     const example = page.getByRole('button', { name: /^Try with/ }).first();
     if (await example.count()) await example.click().catch(() => {});
     for (let step = 0; step < 12; step++) {
       await page.waitForTimeout(350);
+      // Searches and fits, so that their results are audited too.
+      const run = page.getByRole('button', { name: /^(Identify phases$|Fit the )/ }).first();
+      if (tool === '/xrd' && (await run.count()) && (await run.isEnabled())) {
+        await run.click();
+        await page
+          .getByRole('button', { name: 'Stop', exact: true })
+          .waitFor({ state: 'detached', timeout: 60_000 });
+        await page.waitForTimeout(350);
+      }
       add(
         `${width}px ${tool}${mode ? ` (${mode})` : ''} step ${step}:`,
-        await page.evaluate(inspect),
+        await page.evaluate(inspect, touch ? 44 : 28),
       );
       const nextButton = page.getByRole('button', { name: 'Next', exact: true });
       if (!(await nextButton.count()) || (await nextButton.isDisabled())) break;

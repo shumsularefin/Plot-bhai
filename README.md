@@ -7,7 +7,7 @@
 **Analyse materials characterisation data step by step, and get figures, tables and methods text
 ready for your paper.**
 
-XRD · Rietveld · UV-Vis · FTIR · TGA / DSC · Particle size from SEM / TEM · SAED rings
+XRD · Rietveld · UV-Vis · FTIR · TGA / DSC · Particle size from SEM / TEM · SAED
 
 [![Open the app](https://img.shields.io/badge/Open%20the%20app-plot--bhai.web.app-2563eb?style=for-the-badge)](https://plot-bhai.web.app)
 
@@ -48,16 +48,16 @@ XRD · Rietveld · UV-Vis · FTIR · TGA / DSC · Particle size from SEM / TEM �
 
 ## Tools
 
-| Tool                    | What it does                                                                                                                                                                                                                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **XRD**                 | Import common instrument formats, clean the pattern, match reference phases from the open Crystallography Open Database, view the crystal structure in 3D, index an unknown pattern, fit peaks, correct for the instrument, and work out crystallite size, strain and lattice parameters. |
-| **Rietveld refinement** | Optional, inside the XRD tool: cell, phase fractions, profile, size and microstrain, preferred orientation, Le Bail mode and, under Advanced, atom positions, occupancies and displacement parameters. Exports a GSAS-II starting set to check or continue the refinement.                |
-| **UV-Vis**              | Absorbance, transmittance and reflectance spectra, Tauc band gap, concentration and kinetics, plasmon bands and thin films.                                                                                                                                                               |
-| **FTIR**                | Baseline and smoothing, peak picking, band fitting, peak tables and ranked functional group suggestions.                                                                                                                                                                                  |
-| **TGA and DSC**         | Mass loss steps with DTG, onset / peak / endset temperatures, T5, T10 and T50, enthalpy, glass transition, ranked event suggestions, a calcination starting point and multi-rate activation energy.                                                                                       |
-| **Particle size**       | Set the scale bar on an SEM or TEM image, detect or draw particles, and build a size distribution with statistics.                                                                                                                                                                        |
-| **SAED rings**          | Load a selected area electron diffraction pattern of a polycrystalline sample, find its centre and rings, convert radii to d-spacings (pixel size, scale bar, camera length or a standard ring) and compare them with crystal structures from COD or CIF files.                           |
-| **Sample report**       | Combine the XRD, FTIR, UV-Vis, thermal (TGA/DSC) and particle size results for one sample into a single summary with one methods section.                                                                                                                                                 |
+| Tool                    | What it does                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **XRD**                 | Import common instrument formats, clean the pattern, identify the phases in a library calculated from the open Crystallography Open Database, view the crystal structure in 3D, index an unknown pattern, fit peaks, correct for the instrument, and work out crystallite size, strain, lattice parameters, faults and composition. Separate analyses for residual stress, thin films (reflectivity) and the pair distribution function. |
+| **Rietveld refinement** | Optional, inside the XRD tool: cell, phase fractions, profile, size and microstrain, preferred orientation, Le Bail mode and, under Advanced, atom positions, occupancies and displacement parameters. Exports a GSAS-II starting set to check or continue the refinement.                                                                                                                                                               |
+| **UV-Vis**              | Absorbance, transmittance and reflectance spectra, Tauc band gap with a comparison of methods and samples, band edges, colour, concentration and kinetics, plasmon bands and thin films.                                                                                                                                                                                                                                                 |
+| **FTIR**                | Baseline and smoothing, peak picking, band fitting, peak tables, band indices across samples, matching with your own references and ranked functional group suggestions.                                                                                                                                                                                                                                                                 |
+| **TGA and DSC**         | Mass loss steps with DTG, onset / peak / endset temperatures, T5, T10 and T50, enthalpy, glass transition, ranked event suggestions, a calcination starting point and multi-rate activation energy.                                                                                                                                                                                                                                      |
+| **Particle size**       | Set the scale bar on an SEM or TEM image, detect or draw particles, and build a size distribution with statistics.                                                                                                                                                                                                                                                                                                                       |
+| **SAED**                | Load a selected area electron diffraction pattern of a polycrystalline sample, find its centre and rings, convert radii to d-spacings (pixel size, scale bar, camera length or a standard ring) and compare them with crystal structures from COD or CIF files. Index the spots of a single crystal: zone axis and hkl.                                                                                                                  |
+| **Sample report**       | Combine the XRD, FTIR, UV-Vis, thermal (TGA/DSC) and particle size and SAED results for one sample into a single summary with one methods section.                                                                                                                                                                                                                                                                                       |
 
 Size and strain methods: Scherrer, Monshi–Scherrer, Williamson–Hall (UDM, USDM, UDEDM), size–strain
 plot and Halder–Wagner, plus dislocation density, texture coefficient and crystallinity index.
@@ -121,7 +121,7 @@ Hosting setup is in [docs/deploying.md](docs/deploying.md).
 
 ```
 src/core/          pure TypeScript science code, no UI imports, fully unit tested
-src/modules/       one lazy-loaded folder per tool (xrd, uvvis, ftir, particles, thermal)
+src/modules/       one lazy-loaded folder per tool (xrd, uvvis, ftir, particles, saed, thermal, ...)
 src/ui/            app shell, wizard, plots, design tokens and themes
 src/workers/       web workers for heavy computation
 data/              reference patterns (from COD), FTIR, thermal and crystallographic tables
@@ -146,7 +146,7 @@ are in [DATA-SOURCES.md](DATA-SOURCES.md).
 If you use Plot Bhai in published work, please cite it (see [CITATION.cff](CITATION.cff)):
 
 > Arefin, S. (2026). Plot Bhai: a client-side wizard for XRD, UV-Vis, FTIR, particle size and
-> thermal analysis (Version 1.1.0) [Computer software]. Zenodo.
+> thermal analysis (Version 1.2.0) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.24222105
 
 The concept DOI always points to the latest version. Please also cite the original paper or COD

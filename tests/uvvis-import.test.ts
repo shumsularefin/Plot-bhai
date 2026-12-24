@@ -158,3 +158,43 @@ describe('checkKind', () => {
     expect(checkKind([0.1, 2], 'absorbance', 'percent')).toEqual([]);
   });
 });
+
+describe('JCAMP-DX files', () => {
+  const jdx = (units: string, rows: string[]) =>
+    [
+      '##TITLE=Dye',
+      '##DATA TYPE=UV/VIS SPECTRUM',
+      `##XUNITS=${units}`,
+      '##YUNITS=ABSORBANCE',
+      '##XYPOINTS=(XY..XY)',
+      ...rows,
+      '##END=',
+    ].join('\n');
+
+  it('reads a spectrum against nm, and one against cm-1 on the nm axis', () => {
+    const nm = importSpectraText(
+      'dye.jdx',
+      jdx(
+        'NANOMETERS',
+        Array.from({ length: 12 }, (_, i) => `${400 + 10 * i}, ${i / 10}`),
+      ),
+    );
+    if (!nm.ok) throw new Error(nm.error);
+    const spectrum = firstOf(nm.spectra);
+    expect(spectrum.name).toBe('Dye');
+    expect(spectrum.kind).toBe('absorbance');
+    expect([spectrum.wavelengthNm[0], spectrum.wavelengthNm[11]]).toEqual([400, 510]);
+
+    const cm = importSpectraText(
+      'dye.jdx',
+      jdx(
+        '1/CM',
+        Array.from({ length: 12 }, (_, i) => `${25000 - 500 * i}, ${i / 10}`),
+      ),
+    );
+    if (!cm.ok) throw new Error(cm.error);
+    // 10^7 / 25000 cm-1 = 400 nm.
+    expect(firstOf(cm.spectra).wavelengthNm[0]).toBeCloseTo(400, 6);
+    expect(firstOf(cm.spectra).values[0]).toBe(0);
+  });
+});

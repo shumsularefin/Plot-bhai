@@ -20,7 +20,11 @@ export function familyOf(phaseId: string): ReferenceIndexEntry | undefined {
 
 /** One lazy chunk per file, so only the families that are looked at are downloaded. */
 const files = import.meta.glob<unknown>(
-  ['../../../data/reference/*.json', '!../../../data/reference/index.json'],
+  [
+    '../../../data/reference/*.json',
+    '!../../../data/reference/index.json',
+    '!../../../data/reference/identification.json',
+  ],
   { import: 'default' },
 );
 

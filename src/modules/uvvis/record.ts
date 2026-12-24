@@ -20,6 +20,8 @@ import {
 import { analyseJobs } from './bandGapClient';
 import { bandRows, ORIGIN_TEXT } from './bands';
 import { cleaningFor, type UvvisData } from './data';
+import { extraResults, extraSentences } from './extras';
+import { gapComparisons, gapMethodJobs } from './gapMethods';
 import { methodsText } from './methodsText';
 
 const n = (v: number, digits = 4) => Number(v.toPrecision(digits)).toString();
@@ -30,6 +32,10 @@ export async function uvvisRecord(data: UvvisData): Promise<AnalysisRecord> {
   // The band gaps come from the worker (and its cache, usually filled by the Results step).
   const pending = resultJobs(data);
   const rows = rowsFrom(pending, await analyseJobs(pending.map((r) => r.job)));
+  const read = gapMethodJobs(data);
+  const comparisons = gapComparisons(data, read.spectra, await analyseJobs(read.jobs)).filter(
+    (c) => c.used.fit,
+  );
   const bands = bandRows(data);
   const records: RecordData[] = [];
   const results: AnalysisRecord['results'] = [];
@@ -86,8 +92,8 @@ export async function uvvisRecord(data: UvvisData): Promise<AnalysisRecord> {
     shared: [
       `λmax searched from ${data.lambdaRange.fromNm ?? 'the start'} to ${data.lambdaRange.toNm ?? 'the end'} nm`,
     ],
-    results,
-    methods: methodsText(data, rows),
+    results: [...results, ...extraResults(data, comparisons)],
+    methods: methodsText(data, rows, extraSentences(data, comparisons)),
   };
 }
 
@@ -118,7 +124,9 @@ function gapResult(row: ResultRow): AnalysisRecord['results'][number] {
       `Tauc plot for ${t.label.toLowerCase()} transitions, n = ${t.nText} (the transition type is the user's choice, not deduced from the data)`,
       fit
         ? `Eg = ${formatWithSigma(fit.egEv, fit.egSigma)} eV from a straight line over ${n(fit.fromEv)}–${n(fit.toEv)} eV (${fit.n} points, R² = ${fit.rSquared.toFixed(4)}, ${analysis.suggested ? 'region suggested automatically' : 'region chosen by the user'}), read as the ${GAP_METHODS[analysis.method].short}${analysis.automatic ? ' (chosen automatically)' : ''}${baseline ? `, baseline region ${n(baseline[0])}–${n(baseline[1])} eV (${analysis.baselineSuggested ? 'suggested' : 'chosen by the user'})` : ''}${analysis.powerBaseline ? `, ${powerBaselineText(analysis)} (a + c·E^m)` : ''}${analysis.component && analysis.componentFactor ? `, second component ${analysis.component.name} subtracted with c = ${analysis.componentFactor.n > 0 ? `${formatWithSigma(analysis.componentFactor.value, analysis.componentFactor.sigma)} (fitted over the baseline region)` : `${n(analysis.componentFactor.value)} (typed by the user)`}` : ''}`
-        : 'No Tauc fit.',
+        : analysis.noEdge
+          ? 'No band gap: no absorption edge.'
+          : 'No Tauc fit.',
       ...fitMessages(analysis).map(
         (m) => `${m.level === 'warning' ? 'Warning' : 'Note'}: ${m.text}`,
       ),
@@ -155,7 +163,11 @@ function gapResult(row: ResultRow): AnalysisRecord['results'][number] {
           ]
         : []),
       ...(row.primary && row.lambdaMax
-        ? [`Absorption maximum at ${n(row.lambdaMax.wavelengthNm, 5)} nm`]
+        ? [
+            row.lambdaMax.atEnd
+              ? `Absorption highest at ${n(row.lambdaMax.wavelengthNm, 5)} nm, the end of the range searched, so not a band maximum`
+              : `Absorption maximum at ${n(row.lambdaMax.wavelengthNm, 5)} nm`,
+          ]
         : []),
     ],
   };

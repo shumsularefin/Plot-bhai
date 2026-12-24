@@ -36,7 +36,7 @@ export function SamplesStep({ data, update }: StepContext<ConcentrationData>) {
   const patch = (id: string, change: Partial<ConcentrationSample>) =>
     update({ samples: samples.map((s) => (s.id === id ? { ...s, ...change } : s)) });
 
-  const load = async (role: SampleRole, list: FileList | null) => {
+  const load = async (role: SampleRole, list: FileList | File[] | null) => {
     const files = list ? [...list] : [];
     if (files.length === 0) return;
     setBusy(true);

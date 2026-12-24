@@ -90,7 +90,7 @@ export function SubtractSection({
           notes: [
             {
               level: 'info',
-              text: `Difference spectrum made here: processed absorbance of "${spectrum.name}" minus ${formatNumber(st.factor, 4)} × processed absorbance of "${reference.name}" (interpolated linearly onto the same wavenumbers). Its processing in step 2 starts switched off, so it is not processed twice.`,
+              text: `Difference spectrum made here: processed absorbance of "${spectrum.name}" minus ${formatNumber(st.factor, 4)} × processed absorbance of "${reference.name}" (interpolated linearly onto the same wavenumbers). Its processing in the Clean step starts switched off, so it is not processed twice.`,
             },
           ],
         },
@@ -119,8 +119,8 @@ export function SubtractSection({
       </h3>
       {others.length === 0 ? (
         <p class="field-hint">
-          Load a second spectrum in step 1 (for example the solvent, the matrix or the bare support)
-          to subtract it from this one.
+          Load a second spectrum in the Upload step (for example the solvent, the matrix or the bare
+          support) to subtract it from this one.
         </p>
       ) : (
         <>

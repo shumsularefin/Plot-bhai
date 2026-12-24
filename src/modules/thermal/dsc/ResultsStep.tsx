@@ -12,9 +12,9 @@ import { DscPlot } from './DscPlot';
 import { num } from './EventsStep';
 import { dscMethodsText } from './methodsText';
 import { dscSession } from './session';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 5;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../../ui/wizard/StepButton';
+import { dscSteps } from './steps';
 
 /** DSC wizard step 6: tables with the sign convention, CSV downloads and the figure. */
 export function DscResultsStep({ data, update }: StepContext<DscData>) {
@@ -29,9 +29,12 @@ export function DscResultsStep({ data, update }: StepContext<DscData>) {
   const [copied, setCopied] = useState<string | null>(null);
   if (!curve || !view) {
     return (
-      <p class="message is-error" role="alert">
-        There is no DSC curve yet. Go back to the earlier steps.
-      </p>
+      <div class="message is-error" role="alert">
+        <p>
+          There is no DSC curve yet: {cleaned && !cleaned.ok ? cleaned.error : 'no run is loaded.'}
+        </p>
+        <GoTo to={data.file ? 'clean' : 'upload'} />
+      </div>
     );
   }
   const { events, glass, crystallinity: cryst } = view;
@@ -75,7 +78,10 @@ export function DscResultsStep({ data, update }: StepContext<DscData>) {
           </HelpTip>
         </h3>
         {events.length === 0 ? (
-          <p class="field-hint">No events. Go back to step 3.</p>
+          <div class="message">
+            <p>No events were found with the present detection settings.</p>
+            <GoTo to="events" />
+          </div>
         ) : (
           <div class="table-scroll">
             <table class="peak-table">
@@ -389,7 +395,7 @@ export function DscResultsStep({ data, update }: StepContext<DscData>) {
         codec={dscSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(dscSteps, 'results')}
         stem={data.file?.name ?? 'dsc'}
       />
     </div>

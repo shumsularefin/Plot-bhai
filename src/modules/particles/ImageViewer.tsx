@@ -23,8 +23,10 @@ import {
   zoomAt,
   type ViewTransform,
 } from '../../core/particles/view';
+import { Dock } from '../../ui/Dock';
 import { wheelZooms } from '../../ui/plot/InteractivePlot';
 import type { DecodedImage } from './decode';
+import { displaySource, type ImageDisplay } from './display';
 import './particles.css';
 
 export type Tool =
@@ -67,7 +69,8 @@ const MIN_DRAG_PX = 4;
 const GRAB_PX = 10;
 
 /** What the viewer draws: a decoded image, or any canvas with its original size. */
-export type ViewerImage = Pick<DecodedImage, 'source' | 'width' | 'height' | 'workScale'>;
+export type ViewerImage = Pick<DecodedImage, 'source' | 'width' | 'height' | 'workScale'> &
+  Partial<Pick<DecodedImage, 'levels'>>;
 
 interface ImageViewerProps {
   image: ViewerImage;
@@ -92,8 +95,15 @@ interface ImageViewerProps {
   onPick?: (point: Point, extend: boolean) => void;
   /** Extra marks drawn over the image, given the map from image to screen pixels and the zoom. */
   overlay?: (s: (p: Point) => Point, scale: number) => ComponentChildren;
-  /** Accessible description of what the viewer is for. */
+  /** How grey levels are drawn (default normal); only the picture on screen changes. */
+  display?: ImageDisplay;
+  /** Accessible description of what the viewer is for. Its first sentence titles the pane. */
   label: string;
+  /**
+   * How the image is kept in view beside the controls that act on it (see Dock). It is by
+   * default; 'manual' leaves it in the step until the user asks, false always leaves it there.
+   */
+  dock?: 'auto' | 'manual' | false;
 }
 
 interface Gesture {
@@ -112,6 +122,16 @@ interface Gesture {
   path?: Point[];
 }
 
+/** The image viewer, kept in view beside the step's controls unless `dock` is false. */
+export function ImageViewer({ dock = 'auto', ...props }: ImageViewerProps) {
+  if (dock === false) return <Viewer {...props} />;
+  return (
+    <Dock label={props.label.split('. ')[0] as string} mode={dock} tab="Image">
+      <Viewer {...props} />
+    </Dock>
+  );
+}
+
 /**
  * Image on a canvas with a vector overlay for crop, scale bar and measurements. Mouse and touch:
  * drag with the pan tool to move, drag with a drawing tool to draw, pinch with two fingers to
@@ -120,9 +140,9 @@ interface Gesture {
  * (or the "Snap angles" button, for touch screens) turns lines to multiples of 15° and makes boxes
  * square. All coordinates handed out are in pixels of the original image.
  */
-export function ImageViewer(props: ImageViewerProps) {
+function Viewer(props: Omit<ImageViewerProps, 'dock'>) {
   const { image, tool, scale, measurements = [], onDraw, onTrace, onPick, label } = props;
-  const { focusCrop = false, onCropChange } = props;
+  const { focusCrop = false, onCropChange, display = 'normal' } = props;
   // While a crop edge is dragged, the changed crop is shown before it is saved.
   const [editedCrop, setEditedCrop] = useState<Rect | null>(null);
   const crop = editedCrop ?? props.crop ?? null;
@@ -188,7 +208,7 @@ export function ImageViewer(props: ImageViewerProps) {
     // Pixels of the working copy that one screen pixel covers: smooth when shrinking, sharp when enlarging.
     ctx.imageSmoothingEnabled = view.scale * image.workScale ** -1 < 2.5;
     ctx.drawImage(
-      image.source,
+      displaySource(image, display),
       view.tx,
       view.ty,
       image.width * view.scale,
@@ -207,7 +227,7 @@ export function ImageViewer(props: ImageViewerProps) {
       );
       ctx.globalAlpha = 1;
     }
-  }, [view, size, image, props.mask]);
+  }, [view, size, image, display, props.mask]);
 
   // Pressing or letting go of Shift while drawing snaps or frees the line without moving the pointer.
   useEffect(() => {

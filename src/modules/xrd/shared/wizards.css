@@ -1,0 +1,89 @@
+/* Residual stress, thin film and pair distribution wizards. */
+.cell-input {
+  width: 6.5rem;
+}
+
+.cell-input input {
+  width: 100%;
+  min-height: max(32px, var(--touch-target));
+}
+
+.edit-table th,
+.edit-table td {
+  vertical-align: middle;
+}
+
+.edit-table input[type='text'],
+.edit-table input[type='number'] {
+  box-sizing: border-box;
+  min-height: max(32px, var(--touch-target));
+}
+
+.paste-rows {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 40rem;
+  font-family: var(--font-mono, monospace);
+}
+
+.result-lead {
+  font-size: 1.05em;
+}
+
+.narrow-fields .inline-field input[type='number'] {
+  box-sizing: border-box;
+  width: 7rem;
+}
+
+.narrow-fields .cell-input {
+  width: 4rem;
+}
+
+.narrow-fields .cell-input input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.key-values .peak-table th[scope='row'] {
+  white-space: normal;
+}
+
+.fit-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.fit-cell .cell-input {
+  width: 4.5rem;
+}
+
+.fit-cell .cell-input input {
+  min-width: 0;
+}
+
+.edit-table input.formula-input {
+  width: 6rem;
+  min-width: 0;
+}
+
+.plain-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.edit-table .check {
+  min-width: var(--touch-target);
+}

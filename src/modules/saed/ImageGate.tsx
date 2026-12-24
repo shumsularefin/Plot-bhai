@@ -3,6 +3,7 @@ import type { DecodedImage } from '../particles/decode';
 import { useImage } from '../particles/useImage';
 import type { SaedData } from './data';
 import { saedImages } from './store';
+import { GoTo } from './GoTo';
 
 /** The pattern image once it is decoded, or what stands in the way. */
 export function useSaedImage(data: SaedData) {
@@ -18,7 +19,13 @@ export function ImageGate({
   children: (image: DecodedImage) => ComponentChildren;
 }) {
   const state = useSaedImage(data);
-  if (state.status === 'none') return <p>No pattern is loaded. Go back to step 1 to add one.</p>;
+  if (state.status === 'none')
+    return (
+      <div class="message">
+        <p>No pattern is loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   if (state.status === 'loading') return <p class="loading">Opening the image…</p>;
   if (state.status === 'error') {
     return (

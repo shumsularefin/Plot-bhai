@@ -91,7 +91,7 @@ export function calibrationWarnings(c: Calibration, names: AxisNames = GENERIC_A
   const tiltFromLevel = Math.abs(((((tilt + 90) % 180) + 180) % 180) - 90);
   if (tiltFromLevel > MAX_TILT_DEG)
     out.push(
-      `The ${names.x} axis is tilted by ${tiltFromLevel.toFixed(1)}°. The values are still mapped correctly, but the curve is read column by column, so straighten the image in step 1 for a cleaner trace.`,
+      `The ${names.x} axis is tilted by ${tiltFromLevel.toFixed(1)}°. The values are still mapped correctly, but the curve is read column by column, so straighten the image in the Image step for a cleaner trace.`,
     );
   const cosAngle = Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / (length(u) * length(v))));
   const angle = (Math.acos(cosAngle) * 180) / Math.PI;

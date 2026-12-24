@@ -2,14 +2,11 @@ import { useMemo } from 'preact/hooks';
 import { ringLattice, STRONG_LINE } from '../../core/saed/phases';
 import { formatHkl } from '../../core/xrd/reference/hkl';
 import { phaseReference } from '../../core/xrd/reference/source';
-import type { ReferencePhase } from '../../core/xrd/reference/types';
+import { formatWithSigma } from '../../ui/format';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
-import { ImageViewer } from '../particles/ImageViewer';
-import { CifLoader } from '../xrd/MaterialStep';
 import { NumberInput } from '../xrd/NumberInput';
-import { PhaseSearch } from '../xrd/PhaseSearch';
 import {
   candidateCalibration,
   rankCandidates,
@@ -20,7 +17,11 @@ import {
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PatternViewer } from './PatternViewer';
+import { PhasePicker, phaseEdits } from './PhasePicker';
 import { SaedPlot } from './SaedPlot';
+import { useSaveRings } from './summary';
+import { GoTo } from './GoTo';
 
 /** Wizard step 5: compare the rings with candidate phases. */
 export function PhasesStep(context: StepContext<SaedData>) {
@@ -46,30 +47,30 @@ export function useCandidates(data: SaedData, spacings: number[] | null) {
 }
 
 function PhasesView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
-  const { profile, rings, scale } = useRings(image, data);
+  const { profile, rings, scale, beamStop } = useRings(image, data);
   const spacings = useMemo(() => ringSpacings(rings, scale), [rings, scale]);
   const { ranked, shown } = useCandidates(data, spacings);
+  useSaveRings(data, profile, rings, beamStop);
 
   if (!scale || !spacings)
-    return <p>The pattern is not calibrated yet. Go back to step 4 to calibrate it.</p>;
+    return (
+      <div class="message">
+        <p>The pattern is not calibrated yet, so the rings have no d-spacings to compare.</p>
+        <GoTo to="calibrate" />
+      </div>
+    );
   if (!profile)
-    return <p>No radial profile yet. Set the centre in step 2 and check the rings in step 3.</p>;
+    return (
+      <div class="message">
+        <p>
+          There is no radial profile yet, because the centre is not set or no ring range fits in the
+          image.
+        </p>
+        <GoTo to={data.centre ? 'rings' : 'centre'} />
+      </div>
+    );
 
-  const addPhases = (phases: ReferencePhase[]) => {
-    const ids = new Set(phases.map((p) => p.id));
-    update({
-      phases: [...data.phases.filter((p) => !ids.has(p.id)), ...phases],
-      shown: [...data.shown.filter((id) => !ids.has(id)), ...ids],
-    });
-  };
-  const removePhase = (id: string) =>
-    update({
-      phases: data.phases.filter((p) => p.id !== id),
-      shown: data.shown.filter((s) => s !== id),
-    });
-  const toggle = (id: string, on: boolean) =>
-    update({ shown: on ? [...data.shown, id] : data.shown.filter((s) => s !== id) });
-  const loadedCod = new Set(data.phases.flatMap((p) => (p.codId === null ? [] : [p.codId])));
+  const { removePhase, toggle } = phaseEdits(data, update);
 
   // Phase rings on the image: the lines of the shown phases inside the image.
   const maxRadius = Math.hypot(image.width, image.height);
@@ -88,8 +89,7 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
         their CIF files. Each phase's rings for electrons are calculated from its structure and
         compared with the measured d-spacings.
       </p>
-      <PhaseSearch onLoaded={addPhases} loadedIds={loadedCod} renderLibraryPhase={() => null} />
-      <CifLoader onLoaded={addPhases} />
+      <PhasePicker data={data} update={update} />
 
       <section class="material-section" aria-labelledby="saed-candidates">
         <h3 id="saed-candidates" class="export-title">
@@ -207,7 +207,9 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
         exportName={`${data.image?.name ?? 'saed'}-phases`}
       />
 
-      <ImageViewer
+      <PatternViewer
+        data={data}
+        update={update}
         image={image}
         tool="pan"
         label="Pattern with the rings of the shown phases"
@@ -216,6 +218,7 @@ function PhasesView({ data, update, image }: StepContext<SaedData> & { image: De
             s={s}
             zoom={zoom}
             centre={data.centre}
+            distortion={data.distortion}
             rings={[
               ...rings.map((r) => ({ radius: r.radius, kind: 'measured' as const })),
               ...phaseRings,
@@ -401,7 +404,7 @@ function LatticeResult({
         ? `${outcome.fit.edges
             .map(
               (e) =>
-                `${e.name} = ${e.a.value.toFixed(4)}${Number.isNaN(e.a.sigma) ? '' : ` ± ${e.a.sigma.toFixed(4)}`} Å (reference ${cell[e.name].toFixed(4)} Å)`,
+                `${e.name} = ${formatWithSigma(e.a.value, e.a.sigma)} Å (reference ${cell[e.name].toFixed(4)} Å)`,
             )
             .join(', ')}, from ${outcome.fit.n} rings.${
             correctedTo

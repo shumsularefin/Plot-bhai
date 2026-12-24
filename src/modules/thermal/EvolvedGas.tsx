@@ -118,7 +118,7 @@ export function EvolvedGas({ data, update, curve, dtg, steps }: EvolvedGasProps)
     return list;
   }, [curve, dtg, temperatures, signals]);
 
-  const add = async (list: FileList | null) => {
+  const add = async (list: FileList | File[] | null) => {
     const file = list?.[0];
     if (!file) return;
     const result = await importThermalFileAsync(

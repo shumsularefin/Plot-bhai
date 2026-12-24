@@ -45,6 +45,9 @@ export function BandsStep(context: StepContext<FtirData>) {
           fit: { ...settings.fit, ...patch.fit },
           areas: { ...settings.areas, ...patch.areas },
           subtract: { ...settings.subtract, ...patch.subtract },
+          ...((patch.amide ?? settings.amide) && {
+            amide: { solvent: 'h2o', ...settings.amide, ...patch.amide },
+          }),
         },
       },
     });
@@ -67,8 +70,8 @@ export function BandsStep(context: StepContext<FtirData>) {
         </div>
       )}
       <p class="field-hint">
-        Every section is optional and works on the absorbance after the processing of step 2. Use
-        only what your analysis needs, then press Next.
+        Every section is optional and works on the absorbance after the processing of the Clean
+        step. Use only what your analysis needs, then press Next.
       </p>
       <SubtractSection {...band} />
       <DerivativeSection {...band} />

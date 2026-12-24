@@ -73,6 +73,8 @@ interface PlotPanelProps {
   toolbar?: ComponentChildren;
   /** How the figure is kept in view while settings change (see Dock): 'manual' for secondary plots. */
   dock?: 'auto' | 'manual';
+  /** Short name of the figure, in a step whose image and plot take turns in the pane (see Dock). */
+  dockTab?: string;
 }
 
 export type PlotInteraction = Pick<
@@ -269,6 +271,7 @@ export function PlotPanel(props: PlotPanelProps) {
       <Dock
         label="Interactive plot"
         mode={props.dock ?? 'auto'}
+        {...(props.dockTab !== undefined && { tab: props.dockTab })}
         after={
           <div class="figure-tools">
             <FigureEditor
@@ -362,6 +365,7 @@ export function PlotPanel(props: PlotPanelProps) {
         )}
         <div ref={plotRef} style={{ fontFamily: EXPORT_FONTS[settings.export.font].family }}>
           <InteractivePlot
+            fitsPane
             heightFor={(w) => {
               const sz = figureSize(settings.export);
               return Math.max(180, Math.min(540, Math.round(w * (sz.heightMm / sz.widthMm))));

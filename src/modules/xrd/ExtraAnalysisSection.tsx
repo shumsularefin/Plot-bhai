@@ -102,7 +102,7 @@ export function ExtraAnalysisSection({ data, update, patternId, assignment }: Ex
       </h3>
       <p class="field-hint">
         Extra analyses of the same pattern. All three are estimates that depend on your choices and
-        on how well the peaks were fitted in step 6.
+        on how well the peaks were fitted in the Fit peaks step.
       </p>
 
       <TextureBlock
@@ -202,15 +202,15 @@ function TextureBlock({
       </fieldset>
       {needsAssignment || !textures ? (
         <p class="message is-info" role="note">
-          <strong>Note:</strong> Texture coefficients need peaks assigned to a reference phase. Fit
-          the peaks (step 6) and choose a phase (steps 3 and 4).
+          <strong>Note:</strong> Texture coefficients need fitted peaks assigned to a reference
+          phase, chosen in the Material and Phases steps.
         </p>
       ) : (
         <>
           <p class="field-hint">
             Reflections of the phase that are strong in the reference and inside the scanned range
-            but have no fitted peak count as intensity 0, so fit every visible peak in step 6 first.
-            With few reflections the coefficients are only a rough guide.
+            but have no fitted peak count as intensity 0, so fit every visible peak in the Fit peaks
+            step first. With few reflections the coefficients are only a rough guide.
           </p>
           <CheckLog
             messages={textures.flatMap(({ phase, result }): DataMessage[] =>
@@ -222,7 +222,7 @@ function TextureBlock({
                       Number.isFinite(row.expected?.signal?.ratio)
                         ? `${row.expected?.signal?.ratio.toFixed(1)} times the local noise`
                         : 'clearly above a noise-free baseline'
-                    } near ${row.expected?.twoTheta.toFixed(2)}° 2θ, where this reference line is expected, but no peak was fitted. It is counted as intensity 0, which lowers its TC and raises the others. Fit it in step 6 for a fair coefficient.`,
+                    } near ${row.expected?.twoTheta.toFixed(2)}° 2θ, where this reference line is expected, but no peak was fitted. It is counted as intensity 0, which lowers its TC and raises the others. Fit it in the Fit peaks step for a fair coefficient.`,
                   })),
             )}
           />
@@ -362,8 +362,8 @@ function CrystallinityBlock({
       {choice.enabled && (
         <div class="crystallinity">
           <p class="field-hint">
-            Uses the pattern as cleaned in step 2: a background you removed counts as zero, and a
-            broad hump removed by a background method is not counted as amorphous. Look at the
+            Uses the pattern as cleaned in the Clean step: a background you removed counts as zero,
+            and a broad hump removed by a background method is not counted as amorphous. Look at the
             dashed curve: it should follow the broad hump under the peaks.
           </p>
           <div class="radiation-fields">
@@ -421,7 +421,7 @@ function CrystallinityBlock({
                 The hump height is fitted to the points that are not near a fitted peak
                 {peaksFitted
                   ? ` (${run?.excludedPeaks ?? 0} peaks in the range are left out).`
-                  : '. No peaks are fitted yet, so the whole pattern is used and the peaks inflate the hump; fit the peaks in step 6 first.'}
+                  : '. No peaks are fitted yet, so the whole pattern is used and the peaks inflate the hump; fit the peaks in the Fit peaks step first.'}
               </p>
             </>
           ) : (
@@ -438,10 +438,10 @@ function CrystallinityBlock({
           )}
           {backgroundRemoved && (
             <p class="message is-warning">
-              <strong>Check:</strong> Background removal is switched on in step 2. A broad amorphous
-              hump is often removed together with the background, so the hump here is too small and
-              the index too high. Switch background removal off for this analysis, or treat the
-              number as an upper limit.
+              <strong>Check:</strong> Background removal is switched on in the Clean step. A broad
+              amorphous hump is often removed together with the background, so the hump here is too
+              small and the index too high. Switch background removal off for this analysis, or
+              treat the number as an upper limit.
             </p>
           )}
           {outcome && !outcome.ok && (
@@ -496,8 +496,8 @@ function CharacterBlock({ hints }: { hints: readonly CharacterHint[] | null }) {
   if (hints === null)
     return (
       <p class="message is-info" role="note">
-        <strong>Note:</strong> Pattern hints need peaks assigned to a reference phase (steps 3, 4
-        and 6).
+        <strong>Note:</strong> Pattern hints need fitted peaks assigned to a reference phase (the
+        Material, Phases and Fit peaks steps).
       </p>
     );
   if (hints.length === 0)

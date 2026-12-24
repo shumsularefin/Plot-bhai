@@ -194,7 +194,7 @@ interface SectionProps {
   children: ComponentChildren;
 }
 
-function MethodSection({ id, title, headline, children }: SectionProps) {
+export function MethodSection({ id, title, headline, children }: SectionProps) {
   return (
     <details class="method-details" id={id}>
       <summary>

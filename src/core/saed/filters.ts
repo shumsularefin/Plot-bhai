@@ -9,13 +9,18 @@
  * (P. Soille, Morphological Image Analysis, 2nd ed., Springer 2003, section 4.4). The opening
  * I ∘ B is an erosion (minimum over B) followed by a dilation (maximum over B), each computed as
  * two one-dimensional passes with the algorithm of M. van Herk, Pattern Recognit. Lett. 13
- * (1992) 517–521, in three comparisons per pixel whatever the window.
+ * (1992) 517–521, in three comparisons per pixel whatever the window. Pixels that are left out of
+ * the analysis (a beam stop, a label) are filled in first, so that their edges do not show in the
+ * pixels next to them. A pattern looks the same half a turn away (Friedel's law), so each takes the
+ * grey level of the pixel opposite the centre, or a quarter turn away when that is left out too,
+ * or of the nearest usable pixel further out when the whole circle is hidden.
  *
  * Annotations. Scale bars and their labels are burned into exported images in pure white. A
  * connected group of near-white pixels (grey level ≥ 250) larger than a diffraction spot, away
  * from the centre, is taken as an annotation, with any smaller group within that size of it (the
  * dots and superscripts of a label), and their bounding boxes (plus a margin) are left out of
- * the profile. The saturated direct beam is also such a group, but it lies inside the inner radius
+ * the profile. In an image deeper than 8 bits only pixels at its highest value count as white.
+ * The saturated direct beam is also such a group, but it lies inside the inner radius
  * and is left alone.
  */
 
@@ -79,6 +84,44 @@ export function whiteTopHat(
   return out;
 }
 
+/**
+ * A copy with the pixels that are 0 in `mask` filled from the same circle about the centre: half a
+ * turn away, else a quarter turn either way, else from the nearest usable pixel further out in the
+ * same direction.
+ */
+export function fillFromCircle(
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+  centre: { x: number; y: number },
+  mask: Uint8Array,
+): Float32Array {
+  const out = Float32Array.from(data);
+  /** The usable pixel at an offset from the centre, or −1. */
+  const at = (dx: number, dy: number): number => {
+    const x = Math.floor(centre.x + dx);
+    const y = Math.floor(centre.y + dy);
+    const i = y * width + x;
+    return x >= 0 && y >= 0 && x < width && y < height && mask[i] ? i : -1;
+  };
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) {
+      if (mask[i]) continue;
+      const dx = x + 0.5 - centre.x;
+      const dy = y + 0.5 - centre.y;
+      let from = at(-dx, -dy);
+      if (from < 0) from = at(-dy, dx);
+      if (from < 0) from = at(dy, -dx);
+      const r = Math.sqrt(dx * dx + dy * dy);
+      for (let s = r + 1; from < 0 && s < width + height; s++) {
+        const k = r > 0 ? s / r : 0;
+        from = r > 0 ? at(k * dx, k * dy) : at(s, 0);
+      }
+      if (from >= 0) out[i] = data[from] as number;
+    }
+  return out;
+}
+
 export interface AnnotationBox {
   x0: number;
   y0: number;
@@ -96,11 +139,20 @@ export function findAnnotations(
   width: number,
   height: number,
   centre: { x: number; y: number },
-  options: { minSize: number; keepRadius: number; margin?: number },
+  options: {
+    minSize: number;
+    keepRadius: number;
+    margin?: number;
+    white?: number;
+    /** Do not start an annotation from a solid round group: in a spot pattern, a saturated spot. */
+    keepDiscs?: boolean;
+  },
 ): AnnotationBox[] {
+  const white = options.white ?? 250;
   const bright = new Uint8Array(width * height);
-  for (let i = 0; i < bright.length; i++) bright[i] = (data[i] as number) >= 250 ? 1 : 0;
+  for (let i = 0; i < bright.length; i++) bright[i] = (data[i] as number) >= white ? 1 : 0;
   const { labels, count } = connectedComponents(bright, width, height);
+  const area = new Int32Array(count + 1);
   const box = Array.from({ length: count + 1 }, () => ({
     x0: Infinity,
     y0: Infinity,
@@ -110,6 +162,7 @@ export function findAnnotations(
   for (let i = 0; i < labels.length; i++) {
     const l = labels[i] as number;
     if (!l) continue;
+    area[l] = (area[l] as number) + 1;
     const x = i % width;
     const y = (i - x) / width;
     const b = box[l] as AnnotationBox;
@@ -126,8 +179,17 @@ export function findAnnotations(
     return Math.hypot(nx - centre.x, ny - centre.y) >= options.keepRadius;
   };
   const size = (b: AnnotationBox) => Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1;
+  // A disc fills π/4 of its box; letters and bars are open or long.
+  const isDisc = (b: AnnotationBox, pixels: number) => {
+    const w = b.x1 - b.x0 + 1;
+    const h = b.y1 - b.y0 + 1;
+    return Math.max(w, h) < 1.5 * Math.min(w, h) && pixels > 0.65 * w * h;
+  };
+  const discs = new Set(
+    options.keepDiscs ? box.filter((b, l) => b.x1 >= b.x0 && isDisc(b, area[l] as number)) : [],
+  );
   const all = box.slice(1).filter((b) => b.x1 >= b.x0 && valid(b));
-  const taken = all.map((b) => size(b) >= options.minSize);
+  const taken = all.map((b) => size(b) >= options.minSize && !discs.has(b));
   // Small pieces of the same label (dots, superscripts, the gap in a letter) lie within one
   // annotation size of a large piece: they are taken too, until no more join.
   const gap = options.minSize;
@@ -183,12 +245,18 @@ export function findScaleBar(
   width: number,
   height: number,
   centre: { x: number; y: number } | null,
-  options: { minFraction?: number; maxThickness?: number; keepRadius?: number } = {},
+  options: {
+    minFraction?: number;
+    maxThickness?: number;
+    keepRadius?: number;
+    white?: number;
+  } = {},
 ): ScaleBarGuess | null {
   const minLength = Math.max(20, (options.minFraction ?? 0.08) * width);
   const maxThickness = options.maxThickness ?? Math.max(6, Math.round(0.012 * height));
   const keep = options.keepRadius ?? 0.1 * Math.min(width, height);
-  const bright = (x: number, y: number) => (data[y * width + x] as number) >= 250;
+  const white = options.white ?? 250;
+  const bright = (x: number, y: number) => (data[y * width + x] as number) >= white;
   // Longest run of each row.
   const runs: { x0: number; x1: number }[] = [];
   for (let y = 0; y < height; y++) {

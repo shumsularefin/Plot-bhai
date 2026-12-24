@@ -65,7 +65,7 @@ export function DscMethodsUploadStep({ data, update }: StepContext<DscMethodsDat
   const inputs = useRef<Partial<Record<FileRole, HTMLInputElement | null>>>({});
   const roles = ROLES[data.method];
 
-  const load = async (role: FileRole, list: FileList | null) => {
+  const load = async (role: FileRole, list: FileList | File[] | null) => {
     const file = list?.[0];
     if (!file) return;
     const result = await loadTable(file);

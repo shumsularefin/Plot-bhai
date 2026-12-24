@@ -1,11 +1,13 @@
 import { createContext, createPortal, type ComponentChildren } from 'preact';
-import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './dock.css';
 
 /*
  * Keeps one plot (or image) in view while the settings above or below it are changed: beside the
  * page on wide screens, as a panel along the bottom on narrow ones. Only one figure on a page is
- * kept in view at a time: the one the user picked, otherwise the first that asks for it. Whether
+ * kept in view at a time: the one the user picked, otherwise the first that asks for it. A step
+ * with an image and a plot names both (`tab`), and the panel's bar then switches between them; the
+ * one not in the panel stays in the step. Whether
  * plots are kept in view at all is a per-browser preference, like the open state of Advanced
  * sections; nothing about the analysis changes.
  */
@@ -27,6 +29,13 @@ export const DockCompact = createContext(false);
  * are not a wizard, tests) the figure floats as before.
  */
 export const DockSlot = createContext<HTMLElement | null>(null);
+
+/**
+ * The height left in the workbench's pane for the figure's own drawing, once everything that must
+ * stay in sight with it (legend, reference lanes, export bar) has its place; null outside the
+ * pane. A plot draws itself no taller than this, so its x axis is never hidden.
+ */
+export const DockRoom = createContext<number | null>(null);
 
 function useBottomPanel(): boolean {
   const query = typeof matchMedia === 'undefined' ? null : matchMedia(BOTTOM_PANEL);
@@ -62,8 +71,8 @@ interface DockState {
   collapsed: boolean;
   /** Figures that dock on their own, in mount order. */
   auto: string[];
-  /** Every mounted figure. */
-  mounted: Set<string>;
+  /** Every mounted figure, with its short name when the panel's bar may switch to it. */
+  mounted: Map<string, string | undefined>;
   chosen: string | null;
 }
 
@@ -71,7 +80,7 @@ const state: DockState = {
   enabled: readPref(PREF_KEY, true),
   collapsed: readPref(`${PREF_KEY}-collapsed`, false),
   auto: [],
-  mounted: new Set(),
+  mounted: new Map(),
   chosen: null,
 };
 const listeners = new Set<() => void>();
@@ -82,6 +91,13 @@ function active(): string | null {
   if (!state.enabled) return null;
   if (state.chosen !== null && state.mounted.has(state.chosen)) return state.chosen;
   return state.auto[0] ?? null;
+}
+
+/** The step's figures that can be switched between in the panel's bar, automatic ones first. */
+function switchable(): { id: string; tab: string }[] {
+  const named = [...state.mounted].flatMap(([id, tab]) => (tab === undefined ? [] : [{ id, tab }]));
+  const rank = (id: string) => (state.auto.includes(id) ? 0 : 1);
+  return named.sort((a, b) => rank(a.id) - rank(b.id));
 }
 
 function setEnabled(enabled: boolean) {
@@ -114,6 +130,41 @@ function useDockState() {
   }, []);
 }
 
+/** Free height for the first plot of a docked figure; see DockRoom. */
+function useRoom(
+  content: { current: HTMLElement | null },
+  slot: HTMLElement | null,
+  figure: ComponentChildren,
+) {
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const element = content.current;
+    if (!slot || !element || typeof ResizeObserver === 'undefined') {
+      setRoom(null);
+      return;
+    }
+    const measure = () => {
+      const plot = element.querySelector<HTMLElement>('.plot-surface');
+      const after = element.querySelector<HTMLElement>(':scope > .dock-after');
+      const frame = element.parentElement;
+      if (!plot || !frame || element.hidden) return;
+      // What is not the plot: the panel's bar, and the content without the plot and the tools
+      // after it. None of it depends on the plot's height, so measuring again changes nothing.
+      const bar = frame.offsetHeight - element.offsetHeight;
+      const rest = element.scrollHeight - plot.offsetHeight - (after?.offsetHeight ?? 0);
+      const next = slot.clientHeight - bar - rest;
+      setRoom((previous) => (previous !== null && Math.abs(previous - next) < 3 ? previous : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(slot);
+    for (const child of element.children) observer.observe(child);
+    return () => observer.disconnect();
+    // Again for every new figure: its parts are what is measured.
+  }, [content, slot, figure]);
+  return room;
+}
+
 interface DockProps {
   /** Name of the figure, read out by screen readers and shown on the panel's bar. */
   label: string;
@@ -122,6 +173,8 @@ interface DockProps {
    * the user asks, for figures inside closed sections or secondary checks.
    */
   mode?: 'auto' | 'manual';
+  /** A word for the figure ("Image", "Profile"), for steps with two figures to switch between. */
+  tab?: string;
   children: ComponentChildren;
   /**
    * Tools for the figure itself (the graph editor), shown under the figure and its export bar so
@@ -132,11 +185,11 @@ interface DockProps {
 }
 
 /** A figure that can be kept in view while the page scrolls (see the comment at the top). */
-export function Dock({ label, mode = 'auto', children, after }: DockProps) {
+export function Dock({ label, mode = 'auto', tab, children, after }: DockProps) {
   const id = useId();
   useDockState();
   useEffect(() => {
-    state.mounted.add(id);
+    state.mounted.set(id, tab);
     if (mode === 'auto') state.auto.push(id);
     notify();
     return () => {
@@ -145,7 +198,7 @@ export function Dock({ label, mode = 'auto', children, after }: DockProps) {
       if (state.chosen === id) state.chosen = null;
       notify();
     };
-  }, [id, mode]);
+  }, [id, mode, tab]);
 
   const docked = active() === id;
   const collapsed = docked && state.collapsed;
@@ -153,6 +206,9 @@ export function Dock({ label, mode = 'auto', children, after }: DockProps) {
   const frame = useRef<HTMLDivElement>(null);
   const slot = useContext(DockSlot);
   const inSlot = docked && slot !== null;
+  const content = useRef<HTMLDivElement>(null);
+  const room = useRoom(content, inSlot && !collapsed && !bottomPanel ? slot : null, children);
+  const tabs = docked && tab !== undefined ? switchable() : [];
 
   // The page leaves room for the panel: a class on the root element, and the panel's height for
   // the bottom panel on narrow screens.
@@ -192,7 +248,26 @@ export function Dock({ label, mode = 'auto', children, after }: DockProps) {
     >
       {docked && (
         <div class="dock-bar">
-          <h2 class="dock-title">{label}</h2>
+          <h2 class={`dock-title${tabs.length > 1 ? ' visually-hidden' : ''}`}>{label}</h2>
+          {tabs.length > 1 && (
+            <div class="dock-tabs" role="group" aria-label="Figure kept in view">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  class="dock-tab"
+                  aria-pressed={t.id === id}
+                  onClick={() => {
+                    state.chosen = t.id;
+                    if (collapsed) setCollapsed(false);
+                    else notify();
+                  }}
+                >
+                  {t.tab}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             class="btn btn-quiet"
@@ -211,8 +286,10 @@ export function Dock({ label, mode = 'auto', children, after }: DockProps) {
           </button>
         </div>
       )}
-      <div class="dock-content" hidden={collapsed}>
-        <DockCompact.Provider value={docked && bottomPanel}>{children}</DockCompact.Provider>
+      <div class="dock-content" hidden={collapsed} ref={content}>
+        <DockCompact.Provider value={docked && bottomPanel}>
+          <DockRoom.Provider value={room}>{children}</DockRoom.Provider>
+        </DockCompact.Provider>
         {after !== undefined && !(docked && bottomPanel) && <div class="dock-after">{after}</div>}
       </div>
     </div>

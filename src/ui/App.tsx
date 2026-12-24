@@ -7,6 +7,7 @@ import { LazyTool } from './LazyTool';
 import { AppHeader } from './AppHeader';
 import { recordSession, TOOL_NAMES } from './lastSession';
 import { currentSection, useHashPath } from './router';
+import { guardFileDrops } from './start/dropGuard';
 import { StatusBar } from './StatusBar';
 
 // Defined once at module level so LazyTool does not reload it on every render.
@@ -105,6 +106,7 @@ export function App() {
   const path = useHashPath();
   const tool = isToolRoute(path);
   useEffect(recordVisit, []);
+  useEffect(guardFileDrops, []);
   useEffect(() => {
     document.title = ROUTE_TITLES[path] ?? 'Plot Bhai';
     window.scrollTo?.(0, 0);

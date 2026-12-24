@@ -14,7 +14,7 @@ export const saedSteps: readonly WizardStep<SaedData>[] = [
     title: 'Upload',
     summary: 'Load a ring pattern',
     guide: [
-      'Drop an SAED pattern on the box, or press Choose an image (PNG, JPEG or TIFF).',
+      'Drop an SAED pattern on the box, or press Choose an image (DM3, DM4, TIFF, PNG or JPEG).',
       'No pattern at hand? Press Try with example data.',
       'Then press Next.',
     ],

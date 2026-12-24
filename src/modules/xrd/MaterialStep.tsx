@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { indexedPhase } from '../../core/xrd/indexing/latticePhase';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { DEFAULT_MATCH, matchPhase, referenceLines } from '../../core/xrd/reference/match';
@@ -11,6 +11,7 @@ import type {
   ReferencePhase,
 } from '../../core/xrd/reference/types';
 import { ANODES } from '../../core/xrd/radiation';
+import { FileDrop } from '../../ui/FileDrop';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import { readCifFile } from './cifClient';
@@ -227,8 +228,8 @@ export function MaterialStep({ data, update }: StepContext<XrdData>) {
         )}
         {candidates.length === 0 ? (
           <p class="field-hint">
-            None yet. Add phases from the search results or load CIF files; step 4 then compares
-            them with your pattern.
+            None yet. Add phases from the search results or load CIF files; the Phases step then
+            compares them with your pattern.
           </p>
         ) : (
           <ul class="phase-results" aria-label="Candidate phases">
@@ -372,12 +373,10 @@ function StructureToggle({
 
 /** Loads CIF files and calculates their lines in a worker. */
 export function CifLoader({ onLoaded }: { onLoaded: (phases: ReferencePhase[]) => void }) {
-  const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problems, setProblems] = useState<{ name: string; error: string }[]>([]);
-  const [dragging, setDragging] = useState(false);
 
-  const load = async (list: FileList | null) => {
+  const load = async (list: FileList | File[] | null) => {
     const files = list ? [...list] : [];
     if (files.length === 0) return;
     setBusy(
@@ -420,43 +419,14 @@ export function CifLoader({ onLoaded }: { onLoaded: (phases: ReferencePhase[]) =
           </p>
         </HelpTip>
       </h3>
-      <div
-        class={`drop-zone${dragging ? ' is-dragging' : ''}`}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          void load(e.dataTransfer?.files ?? null);
-        }}
-      >
-        <p class="field-hint">
-          Drop .cif files here, from the Crystallography Open Database, the Materials Project, ICSD,
-          a refinement or a paper's supporting information.
-        </p>
-        <button type="button" class="btn" onClick={() => input.current?.click()}>
-          Choose CIF files
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept=".cif,chemical/x-cif"
-          multiple
-          class="visually-hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            void load(e.currentTarget.files);
-            e.currentTarget.value = '';
-          }}
-        />
-      </div>
+      <FileDrop
+        target="cif"
+        title={null}
+        button="Choose CIF files"
+        formats="Drop .cif files here, from the Crystallography Open Database, the Materials Project, ICSD, a refinement or a paper's supporting information."
+        accept=".cif,chemical/x-cif"
+        onFiles={(files) => void load(files)}
+      />
       <p class="upload-status" role="status">
         {busy}
       </p>

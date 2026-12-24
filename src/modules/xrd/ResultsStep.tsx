@@ -14,9 +14,18 @@ import { AssignmentSection } from './AssignmentSection';
 import { ComparisonSection } from './ComparisonSection';
 import { IndexingPanel } from './IndexingPanel';
 import { downloadTable } from './csv';
+import { ComparePatterns } from './ComparePatterns';
+import { FitPrompt } from './FitPrompt';
 import { ExtraAnalysisSection } from './ExtraAnalysisSection';
 import { peaksFor, type PatternChoices, type ResultsSettings, type XrdData } from './data';
 import { NumberInput } from './NumberInput';
+import {
+  FaultBlock,
+  FractionBlock,
+  PreciseLattice,
+  VegardBlock,
+  WarrenBlock,
+} from './PowderBlocks';
 import { CheckLog, LineDetails, ScherrerDetails, TableBox } from './MethodDetails';
 import { sizePeaksTable, sizeSummaryTable } from './tables';
 import { useCandidatePhases } from './useReferencePhases';
@@ -30,16 +39,18 @@ import {
   type ResultPeak,
   type SummaryRow,
 } from './sizeResults';
+import { GoTo } from './GoTo';
 
 /** Methods that give a size only, left out of the strain chart. */
 const SIZE_ONLY: readonly MethodId[] = ['scherrer', 'monshi', 'linear-scherrer', 'sahadat'];
 
-type Tab = 'size' | 'phases' | 'more';
+type Tab = 'size' | 'phases' | 'more' | 'compare';
 
 const TAB_LABELS: Record<Tab, string> = {
   size: 'Size and strain',
   phases: 'Phases, (hkl) and lattice',
   more: 'Texture and crystallinity',
+  compare: 'Compare',
 };
 
 const CORRECTION_LABELS: Record<CorrectionMethod, string> = {
@@ -68,7 +79,17 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
     [fit, lambda],
   );
 
-  if (!pattern) return <p>No patterns are loaded. Go back to Upload to add one.</p>;
+  const tabs = (Object.keys(TAB_LABELS) as Tab[]).filter(
+    (t) => t !== 'compare' || patterns.length > 1,
+  );
+
+  if (!pattern)
+    return (
+      <div class="message">
+        <p>No patterns are loaded.</p>
+        <GoTo to="upload" />
+      </div>
+    );
   const results = sizeResults(data, pattern.id);
   const assignment = phases ? assignmentFor(data, pattern.id, phases, refineZeroShift) : null;
   const xray = assignment?.phases.flatMap(({ phase, lattice }) =>
@@ -77,12 +98,12 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
       : [],
   )[0];
   const assignmentReason = !data.material.phaseIds.length
-    ? 'No reference phase is chosen, so peaks are not labelled with (hkl). Choose a material in step 3 and tick "Use this phase" in step 4 to get labels, the combined table and lattice parameters.'
+    ? 'No reference phase is chosen, so peaks are not labelled with (hkl). Choose a material in the Material step and tick "Use this phase" in the Phases step to get labels, the combined table and lattice parameters.'
     : failed
       ? 'The reference lines could not be loaded. Reload the page to try again.'
       : !phases
         ? 'Loading the reference lines…'
-        : 'This pattern has no fitted peaks yet. Fit them in step 6 to assign (hkl).';
+        : 'This pattern has no fitted peaks yet, and (hkl) labels need them. Fit them with the button above.';
   const setChoices = (fitKey: string, patch: Partial<PatternChoices>) =>
     setResults({
       patterns: {
@@ -100,9 +121,9 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
     <div class="fit-step">
       {skipped && (
         <p class="message is-warning" role="note">
-          <strong>Check:</strong> instrument correction was skipped (step 7). Widths include the
-          instrument&apos;s own broadening, so every crystallite size in these results is smaller
-          than reality.
+          <strong>Check:</strong> instrument correction was skipped (the Instrument step). Widths
+          include the instrument&apos;s own broadening, so every crystallite size in these results
+          is smaller than reality.
         </p>
       )}
       <p class="field-hint">
@@ -111,6 +132,8 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
         button; the next step, Export, collects the figure, methods text, every table and the
         session file for your paper.
       </p>
+
+      <FitPrompt key={pattern.id} data={data} update={update} pattern={pattern} />
 
       {patterns.length > 1 && (
         <ComparisonSection data={data} phases={phases} onSelect={setSelectedId} />
@@ -174,7 +197,7 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
 
       <fieldset class="segmented results-tabs">
         <legend>Show</legend>
-        {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
+        {tabs.map((t) => (
           <label key={t} class={tab === t ? 'is-selected' : undefined}>
             <input type="radio" name="results-tab" checked={tab === t} onChange={() => setTab(t)} />
             {TAB_LABELS[t]}
@@ -253,10 +276,12 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
                 </p>
               )}
               {skipped ? (
-                <p class="field-hint">Instrument correction: skipped (change it in step 7).</p>
+                <p class="field-hint">
+                  Instrument correction: skipped (change it in the Instrument step).
+                </p>
               ) : (
                 <fieldset class="method-choice">
-                  <legend>Instrument correction (also set in step 7)</legend>
+                  <legend>Instrument correction (also set in the Instrument step)</legend>
                   {(Object.keys(CORRECTION_LABELS) as CorrectionMethod[]).map((m) => (
                     <label key={m} class="check">
                       <input
@@ -274,9 +299,14 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
           </section>
           <Guidance />
           {results.kind === 'none' ? (
-            <p class="message is-warning">
-              <strong>Check:</strong> {results.reason}
-            </p>
+            results.fitted && (
+              <div class="message is-warning">
+                <p>
+                  <strong>Check:</strong> {results.reason}
+                </p>
+                <GoTo to="instrument" />
+              </div>
+            )
           ) : (
             <>
               <Summary rows={results.summary} patternName={pattern.name} data={data} />
@@ -316,6 +346,12 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
                   update={update}
                 />
               ))}
+              {assignment && (
+                <>
+                  <WarrenBlock {...{ data, update, assignment, pattern }} />
+                  <FaultBlock {...{ data, update, assignment, pattern }} />
+                </>
+              )}
             </>
           )}
         </>
@@ -331,6 +367,13 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
           onRefineZeroShift={setRefineZeroShift}
         />
       )}
+      {tab === 'phases' && assignment && (
+        <>
+          <PreciseLattice {...{ data, update, assignment, pattern }} />
+          <VegardBlock {...{ data, update, assignment, pattern }} />
+          <FractionBlock {...{ data, update, assignment, pattern }} />
+        </>
+      )}
       {tab === 'phases' && (
         <IndexingPanel data={data} patternId={pattern.id} fitted={fittedPositions} />
       )}
@@ -342,6 +385,10 @@ export function ResultsStep({ data, update }: StepContext<XrdData>) {
           patternId={pattern.id}
           assignment={assignment}
         />
+      )}
+
+      {tab === 'compare' && patterns.length > 1 && (
+        <ComparePatterns data={data} update={update} phases={phases} />
       )}
     </div>
   );

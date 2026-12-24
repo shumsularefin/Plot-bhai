@@ -5,13 +5,21 @@ import { distance, type Point } from '../../core/particles/geometry';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import type { DecodedImage } from '../particles/decode';
-import { ImageViewer, type DrawTool, type Tool } from '../particles/ImageViewer';
+import type { DrawTool, Tool } from '../particles/ImageViewer';
 import { NumberInput } from '../xrd/NumberInput';
 import { findScaleBar } from '../../core/saed/filters';
-import { effectiveCalibration, grayImageOf, useRings, workScaleOf } from './analysis';
+import {
+  effectiveCalibration,
+  grayImageOf,
+  pixelSizeFromFile,
+  useRings,
+  workScaleOf,
+} from './analysis';
 import type { SaedData } from './data';
 import { ImageGate } from './ImageGate';
 import { RingOverlay } from './overlay';
+import { PatternViewer } from './PatternViewer';
+import { CalibrateSpotMarks, SpotChoice } from './spotMarks';
 
 type Kind = SaedCalibration['kind'];
 
@@ -45,7 +53,9 @@ export function detectScaleBar(image: DecodedImage, data: SaedData) {
   const gray = grayImageOf(image);
   const k = workScaleOf(image, gray);
   const centre = data.centre ? { x: data.centre.x * k, y: data.centre.y * k } : null;
-  const bar = findScaleBar(gray.data, gray.width, gray.height, centre);
+  const bar = findScaleBar(gray.data, gray.width, gray.height, centre, {
+    ...(gray.white !== undefined && { white: gray.white }),
+  });
   return bar
     ? { p1: { x: bar.p1.x / k, y: bar.p1.y / k }, p2: { x: bar.p2.x / k, y: bar.p2.y / k } }
     : null;
@@ -64,7 +74,8 @@ export function CalibrateStep(context: StepContext<SaedData>) {
 
 function CalibrateView({ data, update, image }: StepContext<SaedData> & { image: DecodedImage }) {
   const [tool, setTool] = useState<Tool>(data.scaleBar ? 'pan' : 'scale');
-  const { rings, scale } = useRings(image, data);
+  const spotMode = data.mode === 'spots';
+  const { rings, scale } = useRings(image, spotMode ? { ...data, centre: null } : data);
   const cal = data.calibration;
   const set = (next: SaedCalibration) => update({ calibration: next });
   const effective = effectiveCalibration(data);
@@ -99,14 +110,15 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
           Calibrate with{' '}
           <HelpTip term="calibration">
             <p>
-              The radius of a ring in pixels becomes a spacing d through a calibration. The easiest
-              is the reciprocal pixel size that the microscope software stores with the image (in
-              DigitalMicrograph: Image Display Info, scale in 1/nm). A scale bar in 1/nm printed on
-              the pattern works the same way. With the camera length, the accelerating voltage and
-              the detector's pixel size, the spacing follows from the geometry; the nominal camera
-              length can be off by a few percent, so calibrate with a standard such as gold or
-              aluminium when accuracy matters, by giving the known spacing of one of its rings
-              recorded at the same settings.
+              The distance of a {spotMode ? 'spot from the direct beam' : 'ring from the centre'} in
+              pixels becomes a spacing d through a calibration. The easiest is the reciprocal pixel
+              size that the microscope software stores with the image (in DigitalMicrograph: Image
+              Display Info, scale in 1/nm). A scale bar in 1/nm printed on the pattern works the
+              same way. With the camera length, the accelerating voltage and the detector's pixel
+              size, the spacing follows from the geometry; the nominal camera length can be off by a
+              few percent, so calibrate with a standard such as gold or aluminium when accuracy
+              matters, by giving the known spacing of one of its rings recorded at the same
+              settings.
             </p>
           </HelpTip>
         </legend>
@@ -118,7 +130,7 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
               checked={cal.kind === k.kind}
               onChange={() => set(startOf(k.kind, cal))}
             />
-            {k.label}
+            {spotMode && k.kind === 'ring' ? 'A spot of known spacing' : k.label}
           </label>
         ))}
       </fieldset>
@@ -131,6 +143,11 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
             min={0}
             onChange={(perPixel) => set({ ...cal, perPixel })}
           />
+          {pixelSizeFromFile(data) && (
+            <p class="field-hint">
+              Read from {data.image?.name}, as the microscope software stored it.
+            </p>
+          )}
         </div>
       )}
 
@@ -177,7 +194,8 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
 
       {cal.kind === 'ring' && (
         <div class="radiation-fields">
-          <label class="inline-field">
+          {spotMode && <SpotChoice image={image} data={data} cal={cal} set={set} />}
+          <label class="inline-field" hidden={spotMode}>
             Ring
             <select
               value={cal.radiusPx === null ? '' : String(cal.radiusPx)}
@@ -256,7 +274,9 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
         </>
       )}
 
-      <ImageViewer
+      <PatternViewer
+        data={data}
+        update={update}
         image={image}
         tool={cal.kind === 'scale-bar' ? tool : 'pan'}
         scale={cal.kind === 'scale-bar' ? data.scaleBar : null}
@@ -264,19 +284,24 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
           if (drawn === 'scale') update({ scaleBar: { p1: a, p2: b } });
         }}
         label="Diffraction pattern"
-        overlay={(s, zoom) => (
-          <RingOverlay
-            s={s}
-            zoom={zoom}
-            centre={data.centre}
-            rings={rings.map((r) => ({
-              radius: r.radius,
-              kind: 'measured' as const,
-              label: scale ? `${(1 / scale.toG(r.radius)).toFixed(3)} Å` : String(r.n),
-              strong: effective.kind === 'ring' && effective.radiusPx === r.radius,
-            }))}
-          />
-        )}
+        overlay={(s, zoom) =>
+          spotMode ? (
+            <CalibrateSpotMarks image={image} data={data} s={s} zoom={zoom} />
+          ) : (
+            <RingOverlay
+              s={s}
+              zoom={zoom}
+              centre={data.centre}
+              distortion={data.distortion}
+              rings={rings.map((r) => ({
+                radius: r.radius,
+                kind: 'measured' as const,
+                label: scale ? `${(1 / scale.toG(r.radius)).toFixed(3)} Å` : String(r.n),
+                strong: effective.kind === 'ring' && effective.radiusPx === r.radius,
+              }))}
+            />
+          )
+        }
       />
 
       <section class="process-step is-on" aria-labelledby="cal-result">
@@ -286,13 +311,15 @@ function CalibrateView({ data, update, image }: StepContext<SaedData> & { image:
         {scale ? (
           <p>
             {(scale.gPerPixel * 10).toPrecision(4)} 1/nm per pixel
-            {cal.kind === 'camera' && ' near the centre'}. The rings are labelled with their
-            d-spacings on the image.
+            {cal.kind === 'camera' && ' near the centre'}. The {spotMode ? 'spots' : 'rings'} are
+            labelled with their d-spacings on the image.
           </p>
         ) : (
           <p class="field-hint">
             {cal.kind === 'none'
-              ? 'Without a calibration, the rings stay in pixels and cannot be compared with phases.'
+              ? spotMode
+                ? 'Without a calibration, the spots are indexed from the ratios of their distances and the angles alone. That often leaves more than one answer.'
+                : 'Without a calibration, the rings stay in pixels and cannot be compared with phases.'
               : 'Fill in every value above to see the d-spacings.'}
           </p>
         )}

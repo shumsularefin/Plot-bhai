@@ -66,11 +66,11 @@ function SpectraFigure({ data, update }: Pick<StepContext<UvvisData>, 'data' | '
           checked={figures.peakLabels}
           onChange={(e) => update({ figures: { ...figures, peakLabels: e.currentTarget.checked } })}
         />
-        Label the bands of the band table (step 3)
+        Label the bands of the band table (the Bands step)
       </label>
       {shown.excluded.length > 0 && (
         <p class="field-hint">
-          Not drawn, because they cannot be shown as the quantity chosen in step 2:{' '}
+          Not drawn, because they cannot be shown as the quantity chosen in the Clean step:{' '}
           {shown.excluded.join(', ')}.
         </p>
       )}
@@ -230,8 +230,9 @@ function TaucFigure({ data, update }: Pick<StepContext<UvvisData>, 'data' | 'upd
         ))}
       </fieldset>
       <p class="field-hint">
-        Each spectrum is fitted over its own region for this transition (set in step 4), and the dot
-        marks its Eg. Where Eg is read with a baseline subtracted, the corrected curve is drawn.
+        Each spectrum is fitted over its own region for this transition (set in the Band gap step),
+        and the dot marks its Eg. Where Eg is read with a baseline subtracted, the corrected curve
+        is drawn.
       </p>
       {units.length > 1 && (
         <p class="message is-warning">

@@ -9,11 +9,12 @@ import { downloadCsv } from '../../xrd/csv';
 import { NumberInput } from '../../xrd/NumberInput';
 import { analyse } from './analysis';
 import type { ConcentrationData } from './data';
+import { IsosbesticSection } from './IsosbesticSection';
 import { methodsText } from './methodsText';
 import { concentrationSession } from './session';
-
-/** Index of this step in the wizard, saved in the session file as the step on screen. */
-const RESULTS_STEP = 2;
+import { GoTo } from './GoTo';
+import { stepIndex } from '../../../ui/wizard/StepButton';
+import { concentrationSteps } from './steps';
 
 const num = (v: number | null | undefined, digits = 3) =>
   v === null || v === undefined || !Number.isFinite(v) ? '–' : formatNumber(v, digits);
@@ -181,9 +182,12 @@ export function ResultsStep({ data, update }: StepContext<ConcentrationData>) {
               </div>
             </>
           ) : (
-            <p class="message is-error">
-              No line could be fitted. The standards need at least two different concentrations.
-            </p>
+            <div class="message is-error">
+              <p>
+                No line could be fitted. The standards need at least two different concentrations.
+              </p>
+              <GoTo to="samples" />
+            </div>
           )}
         </section>
       )}
@@ -296,13 +300,18 @@ export function ResultsStep({ data, update }: StepContext<ConcentrationData>) {
               )}
             </>
           ) : (
-            <p class="message is-error">
-              No rate constant could be found. The first sample needs an absorbance above zero and
-              at least two time points from t = 0 on.
-            </p>
+            <div class="message is-error">
+              <p>
+                No rate constant could be found. The first sample needs an absorbance above zero and
+                at least two time points from t = 0 on.
+              </p>
+              <GoTo to="samples" />
+            </div>
           )}
         </section>
       )}
+
+      {outcome.isosbestic && <IsosbesticSection result={outcome.isosbestic} />}
 
       <section aria-labelledby="conc-methods-title">
         <h3 id="conc-methods-title" class="export-title">
@@ -330,7 +339,7 @@ export function ResultsStep({ data, update }: StepContext<ConcentrationData>) {
         codec={concentrationSession}
         data={data}
         update={update}
-        step={RESULTS_STEP}
+        step={stepIndex(concentrationSteps, 'results')}
         stem="uvvis-concentration"
       />
     </div>

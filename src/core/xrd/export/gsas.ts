@@ -27,7 +27,7 @@
 
 import type { Cell } from '../reference/powder';
 import { tchEta, tchFwhm } from '../rietveld/tch';
-import type { StoredStructure } from '../reference/types';
+import type { StoredAtom, StoredStructure } from '../reference/types';
 import type { RietveldPhaseResult } from '../rietveld/refine';
 
 const RAD = Math.PI / 180;
@@ -173,7 +173,8 @@ export function instprm(input: InstprmInput): string {
 }
 
 /** A CIF value: quoted when it has spaces or starts with a character CIF reserves. */
-const quote = (s: string) => (/^[^\s'"_#$;[\]]+$/.test(s) ? s : `'${s.replace(/'/g, '’')}'`);
+export const quoteCif = (s: string) =>
+  /^[^\s'"_#$;[\]]+$/.test(s) ? s : `'${s.replace(/'/g, '’')}'`;
 
 export interface CifPhaseInput {
   name: string;
@@ -195,9 +196,9 @@ export function phaseCif(input: CifPhaseInput): string {
   const lines = [
     ...input.comments.map((c) => `# ${c}`),
     `data_${input.name.replace(/[^A-Za-z0-9_-]+/g, '_') || 'phase'}`,
-    `_chemical_name_common ${quote(input.name)}`,
-    `_chemical_formula_sum ${quote(input.formula)}`,
-    `_space_group_name_H-M_alt ${quote(input.spaceGroup.hm)}`,
+    `_chemical_name_common ${quoteCif(input.name)}`,
+    `_chemical_formula_sum ${quoteCif(input.formula)}`,
+    `_space_group_name_H-M_alt ${quoteCif(input.spaceGroup.hm)}`,
     `_space_group_IT_number ${input.spaceGroup.number}`,
     `_cell_length_a ${f(cell.a)}`,
     `_cell_length_b ${f(cell.b)}`,
@@ -218,7 +219,7 @@ export function phaseCif(input: CifPhaseInput): string {
     '_atom_site_U_iso_or_equiv',
     ...structure.atoms.map((a) =>
       [
-        quote(a.label),
+        quoteCif(a.label),
         a.element,
         ...a.x.map(f),
         f(a.occupancy),
@@ -233,7 +234,7 @@ export function phaseCif(input: CifPhaseInput): string {
       'loop_',
       '_atom_site_aniso_label',
       ...['11', '22', '33', '12', '13', '23'].map((k) => `_atom_site_aniso_U_${k}`),
-      ...aniso.map((a) => [quote(a.label), ...(a.uAniso ?? []).map(f)].join(' ')),
+      ...aniso.map((a) => [quoteCif(a.label), ...(a.uAniso ?? []).map(f)].join(' ')),
     );
   return `${lines.join('\n')}\n`;
 }
@@ -310,7 +311,8 @@ export function readInstprm(text: string): InstprmRead | { error: string } {
 
 /**
  * The stored structure with the refined atoms when there are any: positions, occupancy and
- * U_iso = B / (8π²) (B and U in Å²), or the refined U_ij (Å²).
+ * U_iso = B / (8π²) (B and U in Å²), or the refined U_ij (Å²). A dopant refined on a site
+ * becomes a second atom at the same place, the two sharing the occupancy as 1 − x and x.
  */
 export function refinedStructure(
   structure: StoredStructure,
@@ -319,10 +321,10 @@ export function refinedStructure(
   if (!fit?.atoms) return structure;
   return {
     ...structure,
-    atoms: structure.atoms.map((atom, i) => {
+    atoms: structure.atoms.flatMap((atom, i) => {
       const r = fit.atoms?.[i];
-      if (!r) return atom;
-      return {
+      if (!r) return [atom];
+      const refined: StoredAtom = {
         ...atom,
         x: r.x.map((c) => c.value) as [number, number, number],
         occupancy: r.occupancy.value,
@@ -331,6 +333,20 @@ export function refinedStructure(
           ? (r.u.map((c) => c.value) as [number, number, number, number, number, number])
           : atom.uAniso,
       };
+      if (!r.substitute) return [refined];
+      const x = r.substitute.fraction.value;
+      return [
+        { ...refined, occupancy: refined.occupancy * (1 - x) },
+        {
+          ...refined,
+          label: dopantLabel(atom.label, r.substitute.element),
+          element: r.substitute.element,
+          occupancy: refined.occupancy * x,
+        },
+      ];
     }),
   };
 }
+
+/** Label of the dopant atom written on a site, for example "Co_Zn1". */
+export const dopantLabel = (site: string, element: string) => `${element}_${site}`;

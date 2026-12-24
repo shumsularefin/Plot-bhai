@@ -1,4 +1,4 @@
-import { localNoise } from './noise';
+import { localNoise } from './noise.ts';
 
 /** A peak found automatically, before fitting. Angles in degrees 2θ. */
 export interface DetectedPeak {

@@ -5,6 +5,7 @@ import {
   type Point,
   type Rect,
 } from '../../core/particles/geometry';
+import type { PixelSize } from '../../core/microscopy/dm';
 import { DEFAULT_ADJUST } from '../../core/particles/detect/adjust';
 import {
   DEFAULT_DETECT_SETTINGS,
@@ -24,7 +25,7 @@ export interface ImageInfo {
   /** Size of the original image in pixels. */
   width: number;
   height: number;
-  format: 'png' | 'jpeg' | 'tiff';
+  format: 'png' | 'jpeg' | 'tiff' | 'dm3' | 'dm4';
   /** True for the generated example image. Never a real micrograph. */
   synthetic: boolean;
   /** Messages from reading the file, for example about a page that was skipped. */
@@ -35,6 +36,10 @@ export interface ImageInfo {
    */
   bytes: number | null;
   sha256: string | null;
+  /** Pixel size, voltage (kV) and camera length (mm) stored in the file by the microscope, if any. */
+  pixelSize?: PixelSize;
+  kV?: number;
+  cameraLengthMm?: number;
 }
 
 /** The scale bar the user drew; the length is filled in afterwards. */

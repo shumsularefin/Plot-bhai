@@ -7,7 +7,8 @@ import { beamStopMask, coarseCentre, findCentre, fitCircle } from '../src/core/s
 import { findAnnotations, findScaleBar, maskOutside, whiteTopHat } from '../src/core/saed/filters';
 import { BOHR_RADIUS_A, electronScattering, electronWavelength } from '../src/core/saed/electron';
 import { calibrationCheck, electronLines, matchRings, ringLattice } from '../src/core/saed/phases';
-import { radialProfile } from '../src/core/saed/radial';
+import { preparePattern, ringProfile } from '../src/core/saed/prepare';
+import { clippedRadius, radialProfile } from '../src/core/saed/radial';
 import { findRings, measureRing, profileBackground } from '../src/core/saed/rings';
 import { fccLines, ringPattern, type SyntheticPattern } from '../src/core/saed/synthetic';
 import { phaseFromCif } from '../src/core/xrd/reference/fromCif';
@@ -179,6 +180,17 @@ describe('centre of a ring pattern', () => {
   });
 });
 
+describe('centre of a noisy pattern', () => {
+  it('is not drawn to whole or half pixels', () => {
+    const p = goldPattern({ noise: 25, cx: 290.27, cy: 288.77 });
+    const fine = findCentre(
+      { data: ringPattern(p), width: p.width, height: p.height },
+      { rMin: 20 },
+    );
+    expect(Math.hypot(fine.x - p.cx, fine.y - p.cy)).toBeLessThan(0.1);
+  });
+});
+
 describe('rings from the radial profile', () => {
   it('gives the gold d-spacings to 0.1 % and the phase that made them', () => {
     const p = goldPattern();
@@ -267,7 +279,149 @@ describe('rings from the radial profile', () => {
   });
 });
 
+/** The site's steps from a pattern to its rings, with the centre known. */
+function ringsNear(
+  img: { data: ArrayLike<number>; width: number; height: number; white?: number },
+  centre: { x: number; y: number },
+  options: { innerRadius: number; haloWindow?: number | null; beamStop?: boolean },
+) {
+  const ready = preparePattern(img, centre, {
+    haloWindow: null,
+    annotations: true,
+    beamStop: true,
+    ...options,
+  });
+  const p = ringProfile(ready, centre, { binWidth: 1, statistic: 'mean', backgroundWidth: 25 });
+  if (!p) throw new Error('no profile');
+  return findRings(p.r, p.net, {
+    prominencePercent: 2,
+    minSnr: 4,
+    rMin: 0,
+    recorded: p.netRecorded,
+  });
+}
+
+/** The site's example: gold with a beam stop, a rod that ends just past the centre. */
+function examplePattern(rings: SyntheticPattern['rings'] = [], stop = true) {
+  const p = goldPattern({
+    width: 800,
+    height: 800,
+    cx: 409.3,
+    cy: 393.8,
+    sigma: 2.2,
+    background: 420,
+    backgroundRadius: 30,
+    noise: 6,
+    seed: 11,
+  });
+  const data = ringPattern({ ...p, rings: [...rings, ...p.rings] });
+  if (stop)
+    for (let y = 0; y < 800; y++)
+      for (let x = 0; x < 800; x++) {
+        const along = (x + 0.5 - p.cx + (y + 0.5 - p.cy)) / Math.SQRT2;
+        const across = (x + 0.5 - p.cx - (y + 0.5 - p.cy)) / Math.SQRT2;
+        if (along > -18 && Math.abs(across) < (along < 0 ? 18 : 9)) data[y * 800 + x] = 12;
+      }
+  return { img: { data, width: 800, height: 800 }, centre: { x: p.cx, y: p.cy } };
+}
+
+describe('the start of the profile', () => {
+  const g = (radius: number) => 1 / (radius * 0.004);
+
+  it.each([
+    ['with the halo removed', 17],
+    ['as recorded', null],
+  ])('shows no ring at the edge of the beam stop, %s', (_, haloWindow) => {
+    for (const stop of [true, false]) {
+      const { img, centre } = examplePattern([], stop);
+      const rings = ringsNear(img, centre, { innerRadius: 20, haloWindow });
+      expect(g(rings[0]?.radius ?? 0)).toBeCloseTo(2.355, 2);
+      expect(g(rings[1]?.radius ?? 0)).toBeCloseTo(2.039, 2);
+    }
+  });
+
+  it('rejects the cut-off peak even when the beam stop is left in', () => {
+    const { img, centre } = examplePattern();
+    const rings = ringsNear(img, centre, { innerRadius: 20, beamStop: false });
+    expect(g(rings[0]?.radius ?? 0)).toBeCloseTo(2.355, 2);
+  });
+
+  it('still finds a real ring at a low angle, beside a beam stop or not', () => {
+    // 6 Å at 41.7 pixels, about 15 pixels outside the clipped direct beam.
+    for (const stop of [true, false])
+      for (const haloWindow of [17, null]) {
+        const { img, centre } = examplePattern([{ d: 6, height: 40 }], stop);
+        const rings = ringsNear(img, centre, { innerRadius: 20, haloWindow });
+        expect(Math.abs(g(rings[0]?.radius ?? 0) / 6 - 1)).toBeLessThan(0.02);
+        expect(g(rings[1]?.radius ?? 0)).toBeCloseTo(2.355, 2);
+      }
+  });
+
+  it('gives the same rings for an image deeper than 8 bits, all of it under 8 levels', () => {
+    const { img, centre } = examplePattern([{ d: 6, height: 40 }]);
+    const deep = { ...img, data: Float32Array.from(img.data, (v) => v / 40), white: 255 / 40 };
+    const mask = beamStopMask(img, centre);
+    const same = beamStopMask(deep, centre).reduce((n, v, i) => n + (v === mask[i] ? 1 : 0), 0);
+    expect(mask.includes(0)).toBe(true);
+    expect(same / mask.length).toBeGreaterThan(0.999);
+    const radii = [img, deep].map((i) =>
+      ringsNear(i, centre, { innerRadius: 20 }).map((r) => r.radius),
+    );
+    expect(radii[1]?.slice(0, 4)).toHaveLength(4);
+    radii[1]?.slice(0, 4).forEach((r, i) => expect(r).toBeCloseTo(radii[0]?.[i] as number, 1));
+  });
+
+  it('takes no hump that the halo filter leaves between two rings for a ring', () => {
+    const p: SyntheticPattern = {
+      ...goldPattern(),
+      width: 500,
+      height: 500,
+      cx: 253.4,
+      cy: 246.8,
+      gPerPixel: 0.005,
+      rings: [
+        { d: 2.355, height: 120 },
+        { d: 2.039, height: 60 },
+        { d: 1.442, height: 45 },
+        { d: 1.23, height: 50 },
+      ],
+      sigma: 1.8,
+      background: 380,
+      backgroundRadius: 22,
+      seed: 5,
+    };
+    const img = { data: ringPattern(p), width: 500, height: 500 };
+    const rings = ringsNear(img, { x: p.cx, y: p.cy }, { innerRadius: 15, haloWindow: 11 });
+    expect(rings).toHaveLength(4);
+  });
+
+  it('starts outside the clipped direct beam', () => {
+    const { img, centre } = examplePattern([], false);
+    // 420 / (1 + (r / 30)²) falls to 255 at 24.1 pixels.
+    expect(clippedRadius(img, centre)).toBeGreaterThanOrEqual(24);
+    expect(clippedRadius(img, centre)).toBeLessThanOrEqual(27);
+    expect(clippedRadius({ ...img, data: new Uint8Array(800 * 800) }, centre)).toBe(0);
+  });
+
+  it('gives no width to a peak that does not fall to half on both sides', () => {
+    const r = Float64Array.from({ length: 60 }, (_, i) => i);
+    const y = r.map(
+      (v) => 50 * Math.exp(-((v - 25) ** 2) / 18) + 40 * Math.exp(-((v - 32) ** 2) / 18),
+    );
+    expect(measureRing(r, y, 25)?.fwhm).toBeNull();
+  });
+});
+
 describe('preparing a real pattern', () => {
+  it('takes no beam stop from a pattern without one', () => {
+    const p = goldPattern();
+    const whole = { data: ringPattern(p), width: p.width, height: p.height };
+    expect(beamStopMask(whole, { x: p.cx, y: p.cy }).includes(0)).toBe(false);
+    // Strong rings on a flat, dark background: the inside of a ring is not a stop either.
+    const flat = Uint8Array.from(ringPattern({ ...p, background: 0 }), (v) => v + 20);
+    expect(beamStopMask({ ...whole, data: flat }, { x: p.cx, y: p.cy }).includes(0)).toBe(false);
+  });
+
   it('masks the beam stop where the pattern around it is bright, and little else', () => {
     const p = goldPattern();
     const data = ringPattern(p);

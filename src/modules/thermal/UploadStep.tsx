@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { guessMapping, importThermalFileAsync } from '../../core/thermal/import';
 import { estimateHeatingRate, rampIndices } from '../../core/thermal/process';
 import {
@@ -17,6 +17,7 @@ import type {
 } from '../../core/thermal/types';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { DataSources } from '../../ui/DataSources';
+import { FileDrop } from '../../ui/FileDrop';
 import { HelpTip } from '../../ui/HelpTip';
 import type { StepContext } from '../../ui/wizard/types';
 import { NumberInput } from '../xrd/NumberInput';
@@ -207,8 +208,6 @@ export function TablePreview({ table }: { table: LoadedTable['table'] }) {
 export function UploadStep({ data, update }: StepContext<ThermalData>) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const { file, info } = data;
   const run = useMemo(() => runOf(file), [file]);
   const mapProblem = mappingProblem(file);
@@ -224,9 +223,17 @@ export function UploadStep({ data, update }: StepContext<ThermalData>) {
     };
   }, [run]);
 
-  const load = async (list: FileList | null) => {
+  const load = async (list: FileList | File[] | null) => {
     const picked = list?.[0];
     if (!picked) return;
+    if (
+      file &&
+      !file.synthetic &&
+      !window.confirm(
+        `Replace the run ${file.name}? The settings and step assignments of this analysis stay and are used for the new run.`,
+      )
+    )
+      return;
     setBusy(true);
     const result = await loadTable(picked);
     setBusy(false);
@@ -268,42 +275,12 @@ export function UploadStep({ data, update }: StepContext<ThermalData>) {
         If your software only saves a binary format, export the run as text or csv from it first.
       </p>
       <DataSources imageHref="#/thermal/image">
-        <div
-          class={`drop-zone${dragging ? ' is-dragging' : ''}`}
-          onDragEnter={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragOver={(e) => e.preventDefault()}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            void load(e.dataTransfer?.files ?? null);
-          }}
-        >
-          <p class="drop-zone-title">Drag and drop a file here</p>
-          <p class="field-hint">
-            .csv, .txt or .xy with temperature and mass in columns. Header lines, tab, semicolon or
-            comma separators and decimal commas are handled. Files stay on your device.
-          </p>
-          <button type="button" class="btn btn-primary" onClick={() => fileInput.current?.click()}>
-            Choose a file
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            class="visually-hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(e) => {
-              void load(e.currentTarget.files);
-              e.currentTarget.value = '';
-            }}
-          />
-        </div>
+        <FileDrop
+          single
+          target="tga"
+          formats=".csv, .txt or .xy with temperature and mass in columns. Header lines, tab, semicolon or comma separators and decimal commas are handled. Files stay on your device."
+          onFiles={(files) => void load(files)}
+        />
       </DataSources>
       <div class="upload-actions">
         <button type="button" class="btn" onClick={loadExample}>
