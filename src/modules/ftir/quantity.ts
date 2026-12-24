@@ -33,6 +33,7 @@ const NAMES: Record<'absorbance' | ReflectanceTransform, { name: string; csv: st
   absorbance: { name: 'Absorbance', csv: 'Absorbance' },
   'kubelka-munk': { name: 'Kubelka–Munk F(R)', csv: 'Kubelka-Munk F(R)' },
   'log-inverse': { name: 'log₁₀(1/R)', csv: 'log10(1/R)' },
+  'kramers-kronig': { name: 'Absorption index k', csv: 'Absorption index k' },
 };
 
 type Listed = Pick<FtirSpectrum, 'id' | 'name' | 'kind'>;

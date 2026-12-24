@@ -62,6 +62,7 @@ export function UploadStep({ data, update }: StepContext<FtirData>) {
           s.kind,
           s.scale,
           processingFor({ processing }, s.id).reflectance,
+          s.wavenumber,
         ),
       })),
     [spectra, processing],

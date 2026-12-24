@@ -129,6 +129,11 @@ export function ftirMethodsParagraph(input: FtirMethodsInput): string {
       `Diffuse reflectance was converted to ${list(reflectance)} before processing and peak picking; band heights and areas are given in that quantity.`,
     );
   }
+  if (spectra.some((s) => s.reflectance === 'kramers-kronig')) {
+    sentences.push(
+      `Specular reflectance${spectra.every((s) => s.reflectance === 'kramers-kronig') ? '' : ' (where that was measured)'} was converted to the absorption index k by a Kramers–Kronig transform for normal incidence, with the reflectance taken as constant outside the measured range.`,
+    );
+  }
   const co2 = counted(
     spectra.flatMap((s) =>
       s.co2

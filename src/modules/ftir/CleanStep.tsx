@@ -41,6 +41,7 @@ const NORMALISE_LABELS: Record<NormaliseMethod, string> = {
 const REFLECTANCE_LABELS: Record<ReflectanceTransform, string> = {
   'kubelka-munk': 'Kubelka–Munk F(R) = (1 − R)²/(2R) (recommended for diffuse reflectance)',
   'log-inverse': 'log₁₀(1/R), apparent absorbance',
+  'kramers-kronig': 'Absorption index k by Kramers–Kronig (specular reflectance only)',
 };
 const FINGERPRINT: readonly [number, number] = [1500, 400];
 const UNDO_LIMIT = 50;
@@ -79,6 +80,7 @@ export function CleanStep({ data, update }: StepContext<FtirData>) {
         spectrum.kind,
         spectrum.scale,
         settings.reflectance,
+        spectrum.wavenumber,
       ),
     };
     const list: FtirCurve[] = [];
@@ -198,6 +200,15 @@ export function CleanStep({ data, update }: StepContext<FtirData>) {
                 </label>
               ))}
             </fieldset>
+            {settings.reflectance === 'kramers-kronig' && (
+              <p class="message is-warning">
+                <strong>Only for specular reflectance:</strong> a mirror-like surface of a thick
+                sample, measured near normal incidence against a mirror. The transform turns
+                derivative-shaped bands into absorption bands. It assumes that the reflectance stays
+                constant outside the measured range, so values near the ends, and small k
+                everywhere, are approximate. Powders and thin films on metal need another choice.
+              </p>
+            )}
             <p class="field-hint">
               log₁₀(1/R) is sometimes preferred for strongly absorbing or undiluted samples, where
               F(R) exaggerates the strongest bands. Whichever you choose is named on the axes, in

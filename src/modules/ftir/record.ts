@@ -40,16 +40,15 @@ export async function ftirRecord(data: FtirData): Promise<AnalysisRecord> {
       notes: s.notes,
       steps: [
         {
-          name:
-            s.kind === 'reflectance'
-              ? 'Conversion of diffuse reflectance'
-              : 'Conversion to absorbance',
+          name: s.kind === 'reflectance' ? 'Conversion of reflectance' : 'Conversion to absorbance',
           used: s.kind !== 'absorbance',
           parameters: [
             s.kind === 'reflectance'
               ? settings.reflectance === 'kubelka-munk'
                 ? 'Kubelka–Munk F(R) = (1 − R)² / (2R)'
-                : 'log10(1/R)'
+                : settings.reflectance === 'kramers-kronig'
+                  ? 'Absorption index k by the Kramers–Kronig transform, R constant outside the data'
+                  : 'log10(1/R)'
               : 'A = −log10(T)',
             ...(s.scale === 'percent'
               ? [`${s.kind === 'reflectance' ? 'R = %R' : 'T = %T'} / 100`]
