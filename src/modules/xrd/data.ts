@@ -7,6 +7,7 @@ import { ANODES, DEFAULT_RADIATION, type RadiationSettings } from '../../core/xr
 import { examplePatterns } from '../../core/xrd/synthetic';
 import type { ReferencePhase } from '../../core/xrd/reference/types';
 import type { Pattern } from '../../core/xrd/types';
+import type { IdentificationRecord, IdentificationSettings } from './identificationReport';
 import {
   DEFAULT_CHOICES,
   type RefineChoices,
@@ -242,6 +243,10 @@ export interface MaterialState {
   /** A reference line counts as found within this many degrees 2θ. */
   toleranceDeg: number;
   simulation: SimulationState;
+  /** Element filter and limits of the phase identification; missing means the defaults. */
+  identification?: IdentificationSettings;
+  /** Phases accepted in the identification, by pattern id. */
+  identified?: Record<string, IdentificationRecord>;
 }
 
 export const DEFAULT_SIMULATION: SimulationState = { show: false, fwhmDeg: 0.15, eta: 0.5 };

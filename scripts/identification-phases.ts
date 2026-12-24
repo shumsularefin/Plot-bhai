@@ -78,3 +78,9 @@ export const FORMULAS: Record<string, string> = {
     BaCd11 CaCu5 CaZn13 CaZn2 CaAl2 CaMg2 CaNi5 CaPb3 CaSn3 LaNi5 LaCo5 LaCu5 LaSn3 LaPb3 LaIn3 LaAl2 LaAl3 LaMg LaMg3 LaZn CeAl2 CeAl3 CeCu2 CeCu6 CeCu2Si2 CeCoIn5 CeIn3 CeSn3 CePd3 CeRhIn5 CeNi5 CeCo5 YAg YZn YCu YAl2 YAl3 YNi5 YCo5 YFe2 YMn2 YZn12 YMg YIr2 YPt2 GdAl2 GdNi5 GdCo5 GdFe2 GdNi2 GdZn GdCd GdMg GdCu GdAg GdCo2 Gd5Si4 Gd5Ge4 Gd5Si2Ge2 TbFe2 DyFe2 ErFe2 SmFe2 SmCo5 Sm2Co17 SmCo3 NdNi5 NdCo5 NdAl2 PrNi5 PrAl2 ErAl2 ErNi5 HoAl2 HoNi5 DyAl2 DyNi5 TbNi5 TbAl2 YbAl3 YbAl2 YbRh2Si2 YbCu2Si2 LuAl2 LuFe2 UAl2 UAl3 UAl4 UNi5 UPt3 UBe13 URu2Si2 ThCr2Si2 ThNi2 ThCo5 BaAl4 BaGa4 SrGa4 LaPt2 LaRu2 LaFeSi LaFe13 LaFe11.5Si1.5 NaZn13 NaTl NaCd2 NaPb NaPb3 KHg KZn13 KSn KPb2 K2Cs KNa2 InSn4 In3Sn InNi InPd3 In2Pt SnMg2 SbSn CdLi CdMg CdNi Cd5Ni CdHg CdCu2 ZnLi ZnNi HgIn AgHg Ag2Hg3 Ag3Hg2 AgHgI PbBi Pb7Bi3 Pb2Pd PbMg2 PbTl TlSb Tl7Sb2 BiIn BiIn2 Bi3In5 BiPd BiPt BiNi GaMg2 GaV3 Ga2Cu Ga3Ni2 Ga4Ni3 Ga5Mg2`,
   prussianBluesAndCyanides: `Fe7C18N18 KCN NaCN AgCN CuCN AuCN ZnC2N2 CdC2N2 HgC2N2 PdC2N2 NiC2N2 K3FeC6N6 K4FeC6N6H6O3 KSCN NaSCN AgSCN CuSCN NaOCN KOCN AgOCN Co3C12N12Co2 K2ZnC4N4 K2NiC4N4 KAgC2N2 KAuC2N2 K3CoC6N6 Na2FeC5N6OH4O2`,
 };
+
+/** COD entries that passed the checks but were found wrong by hand. */
+export const EXCLUDED: ReadonlySet<number> = new Set([]);
+
+/** The library stops here, least published phases last, to keep the download small. */
+export const MAX_PHASES = 2600;

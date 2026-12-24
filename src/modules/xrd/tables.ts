@@ -7,6 +7,7 @@ import { comparisonRows, comparisonTable } from './comparison';
 import { makeTable, type CsvTable } from './csv';
 import { assignmentFor, type AssignedPeak, type AssignmentResult } from './assignment';
 import { peaksFor, type XrdData } from './data';
+import { identificationTables } from './identificationReport';
 import { METHOD_NAMES, sizeResults, type ResultPeak, type SummaryRow } from './sizeResults';
 
 /** Signed number with a real minus sign, for example "+0.05". */
@@ -190,6 +191,7 @@ export function assignedPeaksTable(
  * Every table the Export step can offer for the whole analysis: with two or more patterns the
  * sample comparison, then for each pattern the peak
  * fit, the assigned peaks (when reference phases are chosen) and the size and strain tables.
+ * The phases accepted in the automatic identification come before the tables of each pattern.
  * Texture, crystallinity and the per-method line fits stay as downloads in their own sections.
  */
 export function allTables(data: XrdData, library: readonly ReferencePhase[]): CsvTable[] {
@@ -211,6 +213,7 @@ export function allTables(data: XrdData, library: readonly ReferencePhase[]): Cs
     }
     return tables;
   });
+  perPattern.unshift(...identificationTables(data));
   const compared = comparisonRows(data, library);
   return data.patterns.length > 1 && compared.some((r) => r.peaks !== null)
     ? [comparisonTable(data, compared), ...perPattern]

@@ -49,16 +49,17 @@ export const xrdSteps: readonly WizardStep<XrdData>[] = [
     guide: [
       'Click the elements of your sample in the periodic table, or type a formula (BiVO4) or COD number in the search bar.',
       'Press Search, then Add the structures that might be in your sample.',
-      'Have a CIF file? Load it below. You can also skip this step.',
+      'Have a CIF file? Load it below. Do not know the phases? Skip this step: the next one can identify them.',
     ],
     render: (context) => <MaterialStep {...context} />,
   },
   {
     id: 'phases',
-    title: 'Compare reference phases',
+    title: 'Identify and compare phases',
     tab: 'Phases',
-    summary: 'Match reference patterns',
+    summary: 'Identify and compare phases',
     guide: [
+      'Press Identify phases to search common phases automatically, then Accept the ones you believe. Naming the elements helps most.',
       "Each phase's reference lines are drawn under your pattern; solid lines have a peak in your data, dashed ones do not.",
       'Pick a phase under Compare to draw its lines through your pattern.',
       'Tick Use this phase for the phases that fit, then press Next.',

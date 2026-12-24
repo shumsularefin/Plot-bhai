@@ -181,7 +181,7 @@ async function walkToExport(log) {
     } else note('3 Choose material: indexing panel shown (too few peaks to index)');
     await indexToggle.click();
   }
-  await next('Compare reference phases');
+  await next('Identify and compare phases');
 
   // 4 Compare phases
   await page.getByLabel('Use this phase').first().check();

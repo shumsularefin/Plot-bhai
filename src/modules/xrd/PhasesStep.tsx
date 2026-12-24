@@ -23,6 +23,7 @@ import {
 } from './data';
 import { xrdLabels } from './labels';
 import { formatHkl } from '../../core/xrd/reference/hkl';
+import { IdentifyPanel } from './IdentifyPanel';
 import { useCandidatePhases } from './useReferencePhases';
 import { NumberInput } from './NumberInput';
 import { Advanced } from '../../ui/Advanced';
@@ -64,11 +65,41 @@ function medianFwhm(data: XrdData, patternId: string | undefined): number | null
   return widths.length > 0 ? (widths[widths.length >> 1] as number) : null;
 }
 
-/** Wizard step 4: draw the candidate phases under the pattern and score each one. */
+/** Wizard step 4: identify the phases automatically, and compare the candidates one by one. */
 export function PhasesStep({ data, update }: StepContext<XrdData>) {
+  const [patternId, setPatternId] = useState(data.patterns[0]?.id);
+  if (data.patterns.length === 0)
+    return <p>No patterns are loaded. Go back to Upload to add one.</p>;
+  return (
+    <div class="phases-step">
+      {data.patterns.length > 1 && (
+        <div class="clean-toolbar">
+          <label class="inline-field">
+            Pattern
+            <select value={patternId} onChange={(e) => setPatternId(e.currentTarget.value)}>
+              {data.patterns.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      <IdentifyPanel key={patternId} data={data} update={update} patternId={patternId} />
+      <ComparePhases data={data} update={update} patternId={patternId} />
+    </div>
+  );
+}
+
+/** The candidate phases drawn under the pattern, each with a score. */
+function ComparePhases({
+  data,
+  update,
+  patternId,
+}: StepContext<XrdData> & { patternId: string | undefined }) {
   const material = data.material;
   const simulation = material.simulation;
-  const [patternId, setPatternId] = useState(data.patterns[0]?.id);
   /** Phase drawn as guide lines through the plot, or null to compare all shown phases. */
   // undefined until the user picks: then a single shown phase is focused, several are not.
   const [focusId, setFocusId] = useState<string | null | undefined>(undefined);
@@ -230,13 +261,12 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
   const setSimulation = (patch: Partial<SimulationState>) =>
     setMaterial({ simulation: { ...simulation, ...patch } });
 
-  if (data.patterns.length === 0)
-    return <p>No patterns are loaded. Go back to Upload to add one.</p>;
   if (material.candidates.length === 0)
     return (
       <p class="message is-info">
-        <strong>Note:</strong> no candidate phase is chosen, so there is nothing to compare. Go back
-        one step to search COD or load a CIF file, or continue without reference phases.
+        <strong>Note:</strong> no candidate phase is chosen, so there is nothing to compare. Accept
+        a phase above, go back one step to search COD or load a CIF file, or continue without
+        reference phases.
       </p>
     );
   if (failed)
@@ -249,25 +279,14 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
   const fittedWidth = medianFwhm(data, pattern?.id);
 
   return (
-    <div class="phases-step">
+    <>
+      <h3 class="export-title">Compare the candidate phases</h3>
       <p class="message is-info">
         <strong>Note:</strong> the score is a guide only. It works for simple, well-separated phases
         and is not reliable for mixtures. Reference lines are calculated from each structure for{' '}
         {data.radiation.anode} Kα1 (λ = {lambda} Å).
       </p>
       <div class="clean-toolbar">
-        {data.patterns.length > 1 && (
-          <label class="inline-field">
-            Pattern
-            <select value={pattern?.id} onChange={(e) => setPatternId(e.currentTarget.value)}>
-              {data.patterns.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label class="inline-field">
           <span>
             Tolerance (° 2θ){' '}
@@ -473,7 +492,7 @@ export function PhasesStep({ data, update }: StepContext<XrdData>) {
           />
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 
