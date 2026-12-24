@@ -1,0 +1,17 @@
+/* Tables with a field per sample: the column heading names the field, and the input has its own label. */
+.sample-table .inline-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sample-table input {
+  width: 6.5rem;
+}
+
+.sample-table tbody th {
+  min-width: 7rem;
+  white-space: normal;
+}

@@ -45,6 +45,9 @@ export function BandsStep(context: StepContext<FtirData>) {
           fit: { ...settings.fit, ...patch.fit },
           areas: { ...settings.areas, ...patch.areas },
           subtract: { ...settings.subtract, ...patch.subtract },
+          ...((patch.amide ?? settings.amide) && {
+            amide: { solvent: 'h2o', ...settings.amide, ...patch.amide },
+          }),
         },
       },
     });

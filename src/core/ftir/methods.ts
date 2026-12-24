@@ -8,6 +8,8 @@ import type { BaselineMethod, NormaliseMethod, ReflectanceTransform } from './pr
  */
 export interface FtirMethodsInput {
   software: string;
+  /** Further sentences, placed before the last one. */
+  extras?: readonly string[];
   allSynthetic: boolean;
   /** Number of spectra digitized from figure images. */
   digitized: number;
@@ -127,6 +129,11 @@ export function ftirMethodsParagraph(input: FtirMethodsInput): string {
       `Diffuse reflectance was converted to ${list(reflectance)} before processing and peak picking; band heights and areas are given in that quantity.`,
     );
   }
+  if (spectra.some((s) => s.reflectance === 'kramers-kronig')) {
+    sentences.push(
+      `Specular reflectance${spectra.every((s) => s.reflectance === 'kramers-kronig') ? '' : ' (where that was measured)'} was converted to the absorption index k by a Kramers–Kronig transform for normal incidence, with the reflectance taken as constant outside the measured range.`,
+    );
+  }
   const co2 = counted(
     spectra.flatMap((s) =>
       s.co2
@@ -241,6 +248,7 @@ export function ftirMethodsParagraph(input: FtirMethodsInput): string {
       `Bands were assigned by comparison with typical wavenumber ranges (${input.rangeSource}), accepting a band within ${number(input.toleranceCm)} cm⁻¹ of a listed range; these assignments rest on typical ranges and are not proof of the groups present.`,
     );
   }
+  sentences.push(...(input.extras ?? []));
   sentences.push(`Analysis used ${input.software}.`);
   return sentences.join(' ');
 }

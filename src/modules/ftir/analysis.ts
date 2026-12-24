@@ -8,8 +8,11 @@ import { nearestMaximum, peakAt, pickPeaks, type FtirPeak } from '../../core/fti
 import {
   DEFAULT_FTIR_PROCESSING,
   processSpectrum,
+  type FtirProcessing,
   type FtirProcessed,
 } from '../../core/ftir/process';
+import { localNoise } from '../../core/xrd/peaks/noise';
+import { measureBand } from '../../core/ftir/bandIndex';
 import type { FtirSpectrum } from '../../core/ftir/types';
 import {
   NO_PEAK_EDITS,
@@ -31,6 +34,15 @@ export function processAll(
 }
 
 /**
+ * Noise (standard deviation per point) of a processed spectrum, measured with the smoothing left
+ * out, because smoothing hides the noise from the estimate. It is an upper limit when smoothed.
+ */
+export function noiseOf(spectrum: FtirSpectrum, processing: FtirProcessing): Float64Array {
+  const unsmoothed = { ...processing, smoothing: { ...processing.smoothing, enabled: false } };
+  return localNoise(processSpectrum(spectrum, unsmoothed).absorbance);
+}
+
+/**
  * A click within this distance of a local maximum (cm⁻¹) adds the peak at the maximum; further
  * away it adds the peak exactly where clicked (a shoulder on a flank). My own choice: 2.5 times
  * the common 4 cm⁻¹ resolution, about the precision of a tap on a phone-sized plot.
@@ -46,6 +58,8 @@ export interface TablePeak extends FtirPeak {
   shape: PeakShape | null;
   /** Intensity class from the height above the local baseline; null for a shoulder. */
   intensity: IntensityClass | null;
+  /** Uncertainty of the area from the noise alone; null for a shoulder or when it was not asked for. */
+  areaSigma: number | null;
   /** Width and area are unreliable: the band overlaps a neighbour or a shoulder (or is one). */
   overlap: boolean;
 }
@@ -73,12 +87,14 @@ const inEdited = (processed: Pick<FtirProcessed, 'edited'>, cm: number) =>
 /**
  * Peaks of one processed spectrum: those picked with the prominence threshold (a percentage of
  * its absorbance range), less the ones removed by hand, plus the ones added by hand, each with
- * width, area and intensity class (src/core/ftir/peakShape.ts). Increasing wavenumber.
+ * width, area and intensity class (src/core/ftir/peakShape.ts). Increasing wavenumber. With `noise`
+ * (see noiseOf) each area gets its uncertainty.
  */
 export function peaksOf(
   processed: FtirProcessed,
   settings: PeakSettings,
   edits: PeakEdits = NO_PEAK_EDITS,
+  noise: Float64Array | null = null,
 ): TablePeak[] {
   const x = processed.wavenumber;
   const y = processed.absorbance;
@@ -90,12 +106,11 @@ export function peaksOf(
   const kept = picked.filter((_, k) => hidden[k] === undefined);
   const step =
     x.length > 1 ? Math.abs((x[x.length - 1] as number) - (x[0] as number)) / (x.length - 1) : 0;
-  const peaks: Omit<TablePeak, 'shape' | 'intensity' | 'overlap' | 'relative'>[] = kept.map(
-    (p) => ({
+  const peaks: Omit<TablePeak, 'shape' | 'intensity' | 'areaSigma' | 'overlap' | 'relative'>[] =
+    kept.map((p) => ({
       ...p,
       origin: 'picked',
-    }),
-  );
+    }));
   for (const hand of edits.added) {
     const at = hand.shoulder
       ? hand.wavenumber
@@ -121,13 +136,17 @@ export function peaksOf(
   return peaks.map((p) => {
     const relative = top > 0 ? (100 * p.height) / top : 0;
     if (p.origin === 'shoulder')
-      return { ...p, relative, shape: null, intensity: null, overlap: true };
+      return { ...p, relative, shape: null, intensity: null, areaSigma: null, overlap: true };
     const shape = shapes[k++] as PeakShape;
     const nearShoulder = shoulders.some((c) => c > shape.fromCm && c < shape.toCm);
     return {
       ...p,
       relative,
       shape,
+      areaSigma:
+        noise && shape.area !== null
+          ? (measureBand(x, y, noise, shape.fromCm, shape.toCm, 'area', 'ends')?.sigma ?? null)
+          : null,
       intensity:
         highest > 0 && shape.heightAbove > 0
           ? intensityClass((100 * shape.heightAbove) / highest, shape.fwhm)
@@ -223,7 +242,12 @@ export function peakRows(data: FtirData): PeakRow[] {
   return data.spectra.flatMap((spectrum, i) => {
     const p = processed[i];
     if (!p) return [];
-    const peaks = peaksOf(p, peaksFor(data, spectrum.id), peakEditsFor(data, spectrum.id));
+    const peaks = peaksOf(
+      p,
+      peaksFor(data, spectrum.id),
+      peakEditsFor(data, spectrum.id),
+      noiseOf(spectrum, processingFor(data, spectrum.id)),
+    );
     const { byPeak } = attachAssignments(data.assignments[spectrum.id], peaks);
     return peaks.map((peak, k) => ({ spectrum, peak, assignment: byPeak[k]?.label ?? '' }));
   });

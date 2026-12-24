@@ -9,6 +9,7 @@ import { downloadCsv } from '../../xrd/csv';
 import { NumberInput } from '../../xrd/NumberInput';
 import { analyse } from './analysis';
 import type { ConcentrationData } from './data';
+import { IsosbesticSection } from './IsosbesticSection';
 import { methodsText } from './methodsText';
 import { concentrationSession } from './session';
 import { GoTo } from './GoTo';
@@ -309,6 +310,8 @@ export function ResultsStep({ data, update }: StepContext<ConcentrationData>) {
           )}
         </section>
       )}
+
+      {outcome.isosbestic && <IsosbesticSection result={outcome.isosbestic} />}
 
       <section aria-labelledby="conc-methods-title">
         <h3 id="conc-methods-title" class="export-title">

@@ -19,6 +19,7 @@ import { methodsText } from './methodsText';
 import { QuantityChoice } from './QuantityChoice';
 import { quantityHeading, shownQuantity, valueIn } from './quantity';
 import { ftirSession } from './session';
+import { IndexSection } from './IndexSection';
 import { GoTo } from './GoTo';
 import { stepIndex } from '../../ui/wizard/StepButton';
 import { ftirSteps } from './steps';
@@ -248,7 +249,7 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
               });
               downloadCsv(
                 'ftir-processed-spectra',
-                `FTIR spectra after the processing of the Clean step. Values are unitless (${shown.csvName}); measured transmittance was converted with A = 2 - log10(%T) and diffuse reflectance R (fraction) with F(R) = (1 - R)^2 / (2R) (Kubelka-Munk) or log10(1/R), as chosen, before processing.${percentT ? ' Transmittance (%) = 100 x 10^(-A) of the processed absorbance, the quantity shown in the figure.' : ''}`,
+                `FTIR spectra after the processing of the Clean step. Values are unitless (${shown.csvName}); measured transmittance was converted with A = 2 - log10(%T) and diffuse reflectance R (fraction) with F(R) = (1 - R)^2 / (2R) (Kubelka-Munk) or log10(1/R), or specular R with the Kramers-Kronig transform to the absorption index k, as chosen, before processing.${percentT ? ' Transmittance (%) = 100 x 10^(-A) of the processed absorbance, the quantity shown in the figure.' : ''}`,
                 long,
                 [
                   { header: 'Sample', value: (r) => r.s.name },
@@ -442,6 +443,8 @@ export function ResultsStep({ data, update }: StepContext<FtirData>) {
           </div>
         </section>
       )}
+
+      <IndexSection data={data} update={update} />
 
       <section aria-labelledby="figure-title">
         <h3 id="figure-title" class="export-title">

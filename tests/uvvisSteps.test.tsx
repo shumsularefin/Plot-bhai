@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, within } from '@testing-library/preact';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BandGapStep } from '../src/modules/uvvis/BandGapStep';
 import { CleanStep } from '../src/modules/uvvis/CleanStep';
@@ -145,7 +145,8 @@ describe('UV-Vis band gap step', () => {
 describe('UV-Vis results step', () => {
   it('lists every spectrum with its band gap and gives methods text that says it is synthetic', () => {
     setup(ResultsStep, { spectra: exampleSpectra() });
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 3);
+    const results = screen.getByRole('region', { name: 'Results table, scrolls sideways' });
+    expect(within(results).getAllByRole('row')).toHaveLength(1 + 3);
     const methods = screen.getByLabelText('Methods paragraph') as HTMLTextAreaElement;
     expect(methods.value).toContain('generated example data');
     expect(screen.getByRole('button', { name: 'Download results (CSV)' })).toBeTruthy();

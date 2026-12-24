@@ -10,9 +10,12 @@ import { lambdaMaxText, NO_EDGE_TEXT, resultJobs, rowsFrom } from './analysis';
 import type { BandGapAnalysis } from './bandGap';
 import { useBandGaps } from './bandGapClient';
 import { BAND_COLUMNS, BAND_NOTE, bandRows } from './bands';
+import { ColourSection } from './ColourSection';
+import { CompareSection, useGapComparisons } from './CompareSection';
 import { ResultsFigures } from './ResultsFigures';
 import type { UvvisData } from './data';
 import { downloadCsv } from '../xrd/csv';
+import { colourRows, extraSentences } from './extras';
 import { methodsText } from './methodsText';
 import { uvvisSession } from './session';
 import { gapText, powerBaselineText, RESULTS_NOTE, RESULT_COLUMNS } from './tables';
@@ -31,7 +34,14 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
     () => (gaps.analyses ? rowsFrom(pending, gaps.analyses) : null),
     [pending, gaps.analyses],
   );
-  const methods = useMemo(() => (rows ? methodsText(data, rows) : ''), [data, rows]);
+  const state = useGapComparisons(data);
+  const { comparisons } = state;
+  const methods = useMemo(
+    () => (rows ? methodsText(data, rows, extraSentences(data, comparisons ?? [])) : ''),
+    [data, rows, comparisons],
+  );
+  const { spectra, cleaning } = data;
+  const colours = useMemo(() => colourRows({ spectra, cleaning }), [spectra, cleaning]);
   const bands = useMemo(() => bandRows(data), [data]);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -181,6 +191,9 @@ export function ResultsStep({ data, update }: StepContext<UvvisData>) {
           </button>
         </div>
       </section>
+
+      <CompareSection state={state} data={data} update={update} />
+      <ColourSection rows={colours} />
 
       <section aria-labelledby="bands-title">
         <h3 id="bands-title" class="export-title">

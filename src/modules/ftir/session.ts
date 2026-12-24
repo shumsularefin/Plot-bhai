@@ -20,7 +20,7 @@ export const ftirSession = createSessionCodec<FtirData>({
   check: (data) =>
     !Array.isArray(data.spectra)
       ? 'The session file is incomplete or damaged: no spectra found.'
-      : data.spectra.every(isSpectrum)
+      : [...data.spectra, ...(data.references ?? [])].every(isSpectrum)
         ? null
         : 'The session file is damaged: a spectrum has missing or unequal data columns.',
 });

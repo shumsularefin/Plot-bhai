@@ -11,6 +11,8 @@ import type { SpectrumKind } from './types';
  */
 export interface UvvisMethodsInput {
   software: string;
+  /** Further sentences, placed before the last one. */
+  extras?: readonly string[];
   /** True when every spectrum is generated example data; then no measurement is described. */
   allSynthetic: boolean;
   /** Number of spectra digitized from figure images. */
@@ -149,6 +151,7 @@ export function uvvisMethodsParagraph(input: UvvisMethodsInput): string {
         }),
       )}, by least squares.`,
     );
+  sentences.push(...(input.extras ?? []));
   sentences.push(`Analysis used ${input.software}.`);
   return sentences.join(' ');
 }

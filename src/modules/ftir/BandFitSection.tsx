@@ -3,10 +3,12 @@ import { regionValue, type RegionFit } from '../../core/xrd/peaks/fit';
 import { profile, type ProfileKind } from '../../core/xrd/peaks/profiles';
 import { lowerBoundIndex } from '../../core/xrd/peaks/search';
 import { formatNumber, parseTypedNumbers } from '../../core/xrd/parsers/numbers';
+import { formatWithSigma } from '../../ui/format';
 import { HelpTip } from '../../ui/HelpTip';
 import { downloadCsv } from '../xrd/csv';
 import { NumberInput } from '../xrd/NumberInput';
 import { PeaksClient } from '../xrd/peaksClient';
+import { AmideSection } from './AmideSection';
 import { peaksOf } from './analysis';
 import type { BandContext } from './BandsStep';
 import { peakEditsFor, peaksFor, processingFor, type BandSettings } from './data';
@@ -29,7 +31,8 @@ export const areaShares = (fit: RegionFit): number[] => {
 const fmt = (v: number, digits: number) => (Number.isFinite(v) ? formatNumber(v, digits) : 'n/a');
 
 /** Band fitting over one wavenumber region (runs in the peaks worker). */
-export function BandFitSection({ data, update, spectrum, processed, settings, set }: BandContext) {
+export function BandFitSection(context: BandContext) {
+  const { data, update, spectrum, processed, settings, set } = context;
   const st = settings.fit;
   const key = JSON.stringify(processingFor(data, spectrum.id));
   const [text, setText] = useState(st.centres.join(', '));
@@ -282,18 +285,12 @@ export function BandFitSection({ data, update, spectrum, processed, settings, se
               <tbody>
                 {fit.peaks.map((p, i) => (
                   <tr key={i}>
-                    <th scope="row">
-                      {fmt(p.center, 1)} ± {fmt(p.sigma.center, 1)}
-                    </th>
-                    <td>
-                      {fmt(p.fwhm, 1)} ± {fmt(p.sigma.fwhm, 1)}
-                    </td>
-                    <td>{fmt(p.height, 4)}</td>
+                    <th scope="row">{formatWithSigma(p.center, p.sigma.center)}</th>
+                    <td>{formatWithSigma(p.fwhm, p.sigma.fwhm)}</td>
+                    <td>{formatWithSigma(p.height, p.sigma.height)}</td>
                     {pv && <td>{fmt(p.eta, 2)}</td>}
-                    <td>
-                      {fmt(p.area, 4)} ± {fmt(p.areaSigma, 2)}
-                    </td>
-                    <td>{fmt(shares[i] as number, 3)}</td>
+                    <td>{formatWithSigma(p.area, p.areaSigma)}</td>
+                    <td>{fmt(shares[i] as number, 1)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -309,6 +306,7 @@ export function BandFitSection({ data, update, spectrum, processed, settings, se
           </div>
         </>
       )}
+      <AmideSection {...context} fit={fit} />
     </section>
   );
 }

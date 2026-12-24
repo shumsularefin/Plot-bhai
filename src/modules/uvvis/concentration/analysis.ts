@@ -5,6 +5,7 @@ import {
   type Calibration,
   type FirstOrderResult,
 } from '../../../core/uvvis/concentration';
+import { isosbesticPoints, type IsosbesticResult } from '../../../core/uvvis/isosbestic';
 import { lambdaMax, toQuantity } from '../../../core/uvvis/process';
 import type { ConcentrationData, ConcentrationSample } from './data';
 
@@ -77,6 +78,23 @@ export function samplesProblem(samples: readonly ConcentrationSample[]): string 
   return null;
 }
 
+/**
+ * Isosbestic points of the spectra recorded over time, earliest first; null when fewer than three
+ * timed samples have a spectrum (absorbances typed by hand hold no wavelengths).
+ */
+export function seriesIsosbestic(samples: readonly ConcentrationSample[]): IsosbesticResult | null {
+  const series = samples
+    .filter((s) => s.role === 'timed' && s.spectrum && s.value !== null)
+    .sort((a, b) => (a.value as number) - (b.value as number))
+    .flatMap((s) => {
+      const absorbance = absorbanceOf(s);
+      return s.spectrum && absorbance
+        ? [{ wavelengthNm: s.spectrum.wavelengthNm, absorbance }]
+        : [];
+    });
+  return series.length >= 3 ? isosbesticPoints(series) : null;
+}
+
 export interface Outcome {
   wavelengthNm: number | null;
   /** Absorbance per sample id (null when it could not be read). */
@@ -85,6 +103,7 @@ export interface Outcome {
   standards: { sample: ConcentrationSample; absorbance: number }[];
   kinetics: FirstOrderResult | null;
   timed: { sample: ConcentrationSample; absorbance: number }[];
+  isosbestic: IsosbesticResult | null;
 }
 
 /** Absorbances at the chosen wavelength, the calibration line and the kinetics. */
@@ -114,6 +133,7 @@ export function analyse(data: ConcentrationData): Outcome {
           )
         : null,
     timed,
+    isosbestic: seriesIsosbestic(data.samples),
     kinetics:
       timed.length >= 2
         ? firstOrderKinetics(
