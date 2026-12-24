@@ -1,5 +1,6 @@
 import { saveTechnique } from '../../modules/thermal/technique';
 import { saveMode } from '../../modules/uvvis/mode';
+import { saveMode as saveXrdMode } from '../../modules/xrd/mode';
 import { handOver, type DropTarget } from '../handoff';
 import type { ParsedSession } from '../persist/sessionFile';
 import type { PersistedStore } from '../persist/persistedStore';
@@ -42,7 +43,10 @@ export const OPENINGS: Record<Destination, Opening> = {
     path: '/xrd',
     target: 'xrd',
     several: true,
-    prepare: async () => showStep((await import('../../modules/xrd/xrdStore')).xrdStore),
+    prepare: async () => {
+      saveXrdMode('powder');
+      await showStep((await import('../../modules/xrd/xrdStore')).xrdStore);
+    },
   },
   cif: {
     label: 'Add to XRD Analysis as a phase',
@@ -50,6 +54,7 @@ export const OPENINGS: Record<Destination, Opening> = {
     target: 'cif',
     several: true,
     prepare: async () => {
+      saveXrdMode('powder');
       const [{ xrdStore }, { xrdSteps }] = await Promise.all([
         import('../../modules/xrd/xrdStore'),
         import('../../modules/xrd/steps'),
@@ -192,6 +197,20 @@ const SESSIONS: Record<string, SessionOpener> = {
       import('../../modules/xrd/session'),
     ]);
     return { store: xrdStore, parse: parseSession };
+  }),
+  'xrd-stress-session': opener('xrd-stress-session', async () => {
+    const [{ stressStore }, { stressSession }] = await Promise.all([
+      import('../../modules/xrd/stress/stressStore'),
+      import('../../modules/xrd/stress/session'),
+    ]);
+    return { store: stressStore, parse: stressSession.parse };
+  }),
+  'xrd-film-session': opener('xrd-film-session', async () => {
+    const [{ filmStore }, { filmSession }] = await Promise.all([
+      import('../../modules/xrd/film/filmStore'),
+      import('../../modules/xrd/film/session'),
+    ]);
+    return { store: filmStore, parse: filmSession.parse };
   }),
   'ftir-session': opener('ftir-session', async () => {
     const [{ ftirStore }, { ftirSession }] = await Promise.all([

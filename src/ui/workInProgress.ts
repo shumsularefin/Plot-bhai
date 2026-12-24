@@ -1,5 +1,6 @@
 import { saveTechnique } from '../modules/thermal/technique';
 import { saveMode } from '../modules/uvvis/mode';
+import { saveMode as saveXrdMode } from '../modules/xrd/mode';
 import type { WizardState } from './wizard/types';
 
 /*
@@ -32,7 +33,26 @@ interface Place {
 
 /** Where each saved analysis is opened, by its key in IndexedDB. */
 export const WORK_PLACES: Record<string, Place> = {
-  'xrd-session': { name: 'XRD analysis', path: '/xrd' },
+  'xrd-session': {
+    name: 'XRD analysis',
+    path: '/xrd',
+    choose: () => saveXrdMode('powder'),
+  },
+  'xrd-stress-session': {
+    name: 'XRD residual stress',
+    path: '/xrd',
+    choose: () => saveXrdMode('stress'),
+  },
+  'xrd-film-session': {
+    name: 'XRD thin film',
+    path: '/xrd',
+    choose: () => saveXrdMode('film'),
+  },
+  'xrd-pdf-session': {
+    name: 'XRD pair distribution',
+    path: '/xrd',
+    choose: () => saveXrdMode('pdf'),
+  },
   'ftir-session': { name: 'FTIR analysis', path: '/ftir' },
   'uvvis-session': {
     name: 'UV-Vis band gap and spectra',

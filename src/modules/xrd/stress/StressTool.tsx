@@ -1,4 +1,7 @@
-/** Placeholder on the branch: replaced by the residual stress wizard before release. */
+import { Wizard } from '../../../ui/wizard/Wizard';
+import { stressSteps } from './steps';
+import { stressStore } from './stressStore';
+
 export default function StressTool() {
-  return <p>Residual stress</p>;
+  return <Wizard title="Residual stress by XRD" steps={stressSteps} store={stressStore} />;
 }
