@@ -20,6 +20,8 @@ import {
 import { analyseJobs } from './bandGapClient';
 import { bandRows, ORIGIN_TEXT } from './bands';
 import { cleaningFor, type UvvisData } from './data';
+import { extraResults, extraSentences } from './extras';
+import { gapComparisons, gapMethodJobs } from './gapMethods';
 import { methodsText } from './methodsText';
 
 const n = (v: number, digits = 4) => Number(v.toPrecision(digits)).toString();
@@ -30,6 +32,10 @@ export async function uvvisRecord(data: UvvisData): Promise<AnalysisRecord> {
   // The band gaps come from the worker (and its cache, usually filled by the Results step).
   const pending = resultJobs(data);
   const rows = rowsFrom(pending, await analyseJobs(pending.map((r) => r.job)));
+  const read = gapMethodJobs(data);
+  const comparisons = gapComparisons(data, read.spectra, await analyseJobs(read.jobs)).filter(
+    (c) => c.used.fit,
+  );
   const bands = bandRows(data);
   const records: RecordData[] = [];
   const results: AnalysisRecord['results'] = [];
@@ -86,8 +92,8 @@ export async function uvvisRecord(data: UvvisData): Promise<AnalysisRecord> {
     shared: [
       `λmax searched from ${data.lambdaRange.fromNm ?? 'the start'} to ${data.lambdaRange.toNm ?? 'the end'} nm`,
     ],
-    results,
-    methods: methodsText(data, rows),
+    results: [...results, ...extraResults(data, comparisons)],
+    methods: methodsText(data, rows, extraSentences(data, comparisons)),
   };
 }
 

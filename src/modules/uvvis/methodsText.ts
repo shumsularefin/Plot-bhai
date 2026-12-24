@@ -108,5 +108,8 @@ export function methodsInput(
   };
 }
 
-export const methodsText = (data: UvvisData, rows?: ResultRow[]): string =>
-  uvvisMethodsParagraph(methodsInput(data, rows));
+export const methodsText = (
+  data: UvvisData,
+  rows?: ResultRow[],
+  extras: readonly string[] = [],
+): string => uvvisMethodsParagraph({ ...methodsInput(data, rows), extras });

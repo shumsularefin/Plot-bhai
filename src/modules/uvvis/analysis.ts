@@ -81,7 +81,7 @@ const slim = (c: CleanedSpectrum | null): CleanedSpectrum | null =>
 
 /** The analysis job of one spectrum of the session with its saved settings. */
 export function spectrumJob(
-  data: UvvisData,
+  data: Pick<UvvisData, 'spectra' | 'cleaning' | 'bandGap'>,
   cleaned: readonly Cleaned[],
   index: number,
   choice: BandGapChoice = bandGapFor(data, data.spectra[index]?.id ?? ''),

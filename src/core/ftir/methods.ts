@@ -8,6 +8,8 @@ import type { BaselineMethod, NormaliseMethod, ReflectanceTransform } from './pr
  */
 export interface FtirMethodsInput {
   software: string;
+  /** Further sentences, placed before the last one. */
+  extras?: readonly string[];
   allSynthetic: boolean;
   /** Number of spectra digitized from figure images. */
   digitized: number;
@@ -241,6 +243,7 @@ export function ftirMethodsParagraph(input: FtirMethodsInput): string {
       `Bands were assigned by comparison with typical wavenumber ranges (${input.rangeSource}), accepting a band within ${number(input.toleranceCm)} cm⁻¹ of a listed range; these assignments rest on typical ranges and are not proof of the groups present.`,
     );
   }
+  sentences.push(...(input.extras ?? []));
   sentences.push(`Analysis used ${input.software}.`);
   return sentences.join(' ');
 }
