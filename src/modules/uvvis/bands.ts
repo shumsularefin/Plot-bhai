@@ -1,4 +1,5 @@
 import type { PlasmonBand } from '../../core/uvvis/plasmon';
+import { localNoise } from '../../core/xrd/peaks/noise';
 import { uvvisPeaks, type UvvisPeak } from '../../core/uvvis/peaks';
 import { toQuantity, type Cleaned } from '../../core/uvvis/process';
 import type { Spectrum } from '../../core/uvvis/types';
@@ -33,6 +34,25 @@ export function bandSignal(
     toQuantity(cleaned.values, spectrum, quantity) ??
     new Float64Array(cleaned.values.length).fill(NaN);
   return { x: cleaned.wavelengthNm, y, quantity };
+}
+
+/** Points per block of the noise estimate, so it follows F(R), whose noise grows with F (own choice). */
+const NOISE_BLOCK = 101;
+
+/** Noise (standard deviation per point) of the band signal of one spectrum, before any smoothing. */
+export function bandNoise(
+  spectra: readonly Spectrum[],
+  cleaning: UvvisData['cleaning'],
+  spectrum: Spectrum,
+): Float64Array {
+  const unsmoothed = Object.fromEntries(
+    Object.entries(cleaning).map(([id, c]) => [
+      id,
+      { ...c, smoothing: { ...c.smoothing, enabled: false } },
+    ]),
+  );
+  const cleaned = cleanAll(spectra, unsmoothed)[spectra.indexOf(spectrum)];
+  return cleaned ? localNoise(bandSignal(spectrum, cleaned).y, NOISE_BLOCK) : new Float64Array();
 }
 
 export interface BandRow {

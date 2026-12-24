@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'preact/hooks';
-import { derivativeBands, secondDerivative } from '../../core/ftir/bands';
+import {
+  derivativeBands,
+  derivativeNoise,
+  secondDerivative,
+  SHOULDER_NOISE_LEVELS,
+} from '../../core/ftir/bands';
 import { BROAD_CM, intensityText, MEDIUM_PERCENT, STRONG_PERCENT } from '../../core/ftir/peakShape';
 import { ORIGIN_TEXT, peakColumns, peakCsvNote } from './peakText';
 import { nearestMaximum } from '../../core/ftir/peaks';
@@ -9,11 +14,12 @@ import type { PlotInteraction } from '../../ui/plot/PlotPanel';
 import type { StepContext } from '../../ui/wizard/types';
 import { NumberInput } from '../xrd/NumberInput';
 import { downloadCsv } from '../xrd/csv';
-import { peaksOf, processAll, SNAP_CM, type TablePeak } from './analysis';
+import { noiseOf, peaksOf, processAll, SNAP_CM, type TablePeak } from './analysis';
 import {
   bandsFor,
   DEFAULT_PEAK_SETTINGS,
   newId,
+  processingFor,
   NO_PEAK_EDITS,
   peakEditsFor,
   peaksFor,
@@ -62,9 +68,16 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
     [result, settings, edits],
   );
   const derivative = spectrum ? bandsFor(data, spectrum.id).derivative : null;
+  const noise = useMemo(
+    () =>
+      spectrum
+        ? noiseOf(spectrum, processingFor({ processing: data.processing }, spectrum.id))
+        : null,
+    [spectrum, data.processing],
+  );
   // Second-derivative minima with no peak near them: candidate shoulders.
   const shoulders = useMemo(() => {
-    if (!result || !derivative) return [];
+    if (!result || !derivative || !noise) return [];
     const d2 = secondDerivative(
       result.wavenumber,
       result.absorbance,
@@ -78,10 +91,11 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
       derivative.depthPercent,
       settings.fromCm ?? undefined,
       settings.toCm ?? undefined,
+      derivativeNoise(result.wavenumber, noise, derivative.window, derivative.order),
     )
       .map((b) => b.wavenumber)
       .filter((cm) => !peaks.some((p) => Math.abs(p.wavenumber - cm) <= SNAP_CM));
-  }, [result, derivative, settings, peaks]);
+  }, [result, derivative, settings, peaks, noise]);
   const shown = shownQuantity(data, spectrum ? [spectrum] : []);
   const quantity = shown.quantity;
   const labels = useMemo(() => peakLabelsFor(peaks, quantity), [peaks, quantity]);
@@ -278,8 +292,8 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
             <p class="field-hint">
               Possible shoulders: minima of the second derivative (window {derivative?.window}{' '}
               points, order {derivative?.order}, set in the Bands step) with no peak within{' '}
-              {SNAP_CM} cm⁻¹. They are suggestions: a shoulder can also come from noise, so accept
-              only those you can see on the spectrum.
+              {SNAP_CM} cm⁻¹, at least {SHOULDER_NOISE_LEVELS} times deeper than the noise of the
+              spectrum. They are suggestions, so accept only those you can see on the spectrum.
             </p>
             <ul class="chip-row">
               {[...shoulders].reverse().map((cm) => (

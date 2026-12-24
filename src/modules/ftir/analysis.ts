@@ -8,8 +8,10 @@ import { nearestMaximum, peakAt, pickPeaks, type FtirPeak } from '../../core/fti
 import {
   DEFAULT_FTIR_PROCESSING,
   processSpectrum,
+  type FtirProcessing,
   type FtirProcessed,
 } from '../../core/ftir/process';
+import { localNoise } from '../../core/xrd/peaks/noise';
 import type { FtirSpectrum } from '../../core/ftir/types';
 import {
   NO_PEAK_EDITS,
@@ -28,6 +30,15 @@ export function processAll(
   processing: FtirData['processing'],
 ): FtirProcessed[] {
   return spectra.map((s) => processSpectrum(s, processing[s.id] ?? DEFAULT_FTIR_PROCESSING));
+}
+
+/**
+ * Noise (standard deviation per point) of a processed spectrum, measured with the smoothing left
+ * out, because smoothing hides the noise from the estimate. It is an upper limit when smoothed.
+ */
+export function noiseOf(spectrum: FtirSpectrum, processing: FtirProcessing): Float64Array {
+  const unsmoothed = { ...processing, smoothing: { ...processing.smoothing, enabled: false } };
+  return localNoise(processSpectrum(spectrum, unsmoothed).absorbance);
 }
 
 /**
