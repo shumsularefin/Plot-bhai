@@ -253,6 +253,8 @@ interface Target {
   chance: (level: number) => number;
   /** Heights of the open peaks, with their positions. */
   openPeaks: { x: number; height: number }[];
+  /** Sum of the heights of all peaks. */
+  allHeight: number;
   range: [number, number];
   tau: number;
 }
@@ -264,7 +266,18 @@ interface Score {
   explained: number;
   expected: number;
   found: number;
+  /** Lines found on peaks no accepted phase explains, and their share of all lines found. */
+  fresh: number;
+  freshShare: number;
+  /** Newly explained height as a share of all peak heights of the pattern. */
+  part: number;
 }
+
+/**
+ * A line counts as new evidence when at least this share of the intensity there is unexplained.
+ * Preferred orientation can double a line of an accepted phase, which leaves half of it open.
+ */
+const FRESH = 0.65;
 
 /** Share of the weights below the middle value used for the scale: a low median. */
 const SCALE_QUANTILE = 0.45;
@@ -318,6 +331,9 @@ function scoreAt(
   let expected = 0;
   let found = 0;
   let takes = 0;
+  let fresh = 0;
+  let freshW = 0;
+  let foundW = 0;
   for (let k = 0; k < lines.length; k++) {
     const x = xs[k] as number;
     if (x < range[0] || x > range[1]) continue;
@@ -330,7 +346,14 @@ function scoreAt(
     chance += w * target.chance(height);
     sumW += w;
     expected++;
-    if (part > 0.35) found++;
+    if (part > 0.35) {
+      found++;
+      foundW += w;
+      if (at(open, x) >= FRESH * at(total, x)) {
+        fresh++;
+        freshW += w;
+      }
+    }
     takes += Math.min(height * 1.25, at(open, x));
   }
   if (sumW === 0) return null;
@@ -345,6 +368,9 @@ function scoreAt(
     explained: openHeight > 0 ? Math.min(1, takes / openHeight) : 0,
     expected,
     found,
+    fresh,
+    freshShare: foundW > 0 ? freshW / foundW : 0,
+    part: Math.min(1, takes / target.allHeight),
   };
 }
 
@@ -363,9 +389,17 @@ function figureOfMerit(s: Score, publications: number, options: IdentifyOptions)
   );
 }
 
+/**
+ * Besides fitting, a phase must explain peaks that the accepted phases leave open, and enough of
+ * them: what texture and peak shape leave behind is about 2 % of the peak heights and can look like
+ * a phase, so a true phase below about 5 % is at best called fair.
+ */
 function strengthOf(s: Score): Strength {
-  if (s.corrected >= 0.8 && s.found >= 4) return 'strong';
-  if (s.corrected >= 0.6 && s.found >= 3) return 'fair';
+  const { corrected, found, fresh, freshShare, part } = s;
+  if (corrected >= 0.8 && found >= 4 && fresh >= 3 && freshShare >= 0.5 && part >= 0.04)
+    return 'strong';
+  if (corrected >= 0.6 && found >= 3 && fresh >= 2 && freshShare >= 0.3 && part >= 0.02)
+    return 'fair';
   return 'weak';
 }
 
@@ -399,6 +433,7 @@ function targetOf(pattern: PreparedPattern, open: Float64Array, tau: number): Ta
     noise: noiseGrid,
     chance,
     openPeaks,
+    allHeight: pattern.peaks.reduce((sum, p) => sum + p.height, 0),
     range: [x[0] as number, x[x.length - 1] as number],
     tau,
   };

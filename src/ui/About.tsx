@@ -171,6 +171,21 @@ export default function About() {
             profiles, and a GSAS-II starting set (.xye, .instprm and a CIF per phase) to continue
             the refinement there.
           </li>
+          <li>
+            Phase identification in a library of common phases calculated from the Crystallography
+            Open Database, with or without known elements, and approximate amounts by the reference
+            intensity ratio method.
+          </li>
+          <li>
+            Precise lattice parameters by extrapolation, composition from the cell (Vegard),
+            Warren–Averbach size and strain, stacking and twin faults (fcc), retained austenite,
+            thermal expansion, comparison of several patterns, structure factors and electron
+            density maps.
+          </li>
+          <li>
+            Separate analyses, chosen in the header: residual stress (sin²ψ), thin films (X-ray
+            reflectivity, rocking curves, epitaxial strain) and the pair distribution function.
+          </li>
         </ul>
         <h3>UV-Vis</h3>
         <ul>
@@ -186,8 +201,9 @@ export default function About() {
             Urbach tail.
           </li>
           <li>
-            Cross-checks of the gap: a Cody plot, a sigmoid (Boltzmann) fit and the steepest rise of
-            the edge. Absorption bands with a peak table and band fitting.
+            Cross-checks of the gap, listed side by side: a Cody plot, a sigmoid (Boltzmann) fit and
+            the steepest rise of the edge. Trends across samples, rough band edge positions and the
+            CIE colour. Absorption bands with a peak table and band fitting.
           </li>
           <li>
             Optical constants of a film: α corrected for reflection, the extinction coefficient k,
@@ -208,6 +224,11 @@ export default function About() {
             of the CO₂ band and normalisation to a chosen band.
           </li>
           <li>Functional group suggestions from published tables, always as candidates.</li>
+          <li>
+            Band ratios and published band indices across samples with their uncertainties,
+            comparison with your own reference spectra, protein amide I shares and the
+            Kramers–Kronig transform of specular reflectance.
+          </li>
         </ul>
         <h3>Particle size</h3>
         <ul>

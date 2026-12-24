@@ -182,6 +182,22 @@ async function walkToExport(log) {
     await indexToggle.click();
   }
   await next('Identify and compare phases');
+  if (log) {
+    // The search runs over the whole library in a worker, without the network.
+    await page.getByRole('button', { name: 'Identify phases', exact: true }).click();
+    const best = page
+      .getByRole('list', { name: 'Phases that fit, best first' })
+      .locator(':scope > li')
+      .first();
+    await best.waitFor({ timeout: 60_000 });
+    const text = (await best.innerText()).replace(/\s+/g, ' ');
+    assert.match(text, /ZnO.*Strong match/);
+    await best.getByRole('button', { name: /^Accept / }).click();
+    await page.getByText('the accepted phases explain every peak').waitFor({ timeout: 60_000 });
+    const accepted = page.getByRole('region', { name: 'Accepted phases' });
+    assert.equal(await accepted.locator('tbody tr').count(), 1);
+    note('4 Identify phases: ZnO found first in the whole library, and it explains every peak');
+  }
 
   // 4 Compare phases
   await page.getByLabel('Use this phase').first().check();
@@ -1150,6 +1166,45 @@ try {
   );
   await page.getByText('Digitized from a figure: approximate').first().waitFor();
   step('Graph image: pattern added to the XRD Upload step, marked approximate');
+
+  // The other three analyses of the XRD tool, each on its own example through to the results.
+  for (const [analysis, lead] of [
+    ['Residual stress', /MPa/],
+    ['Thin film and XRR', /nm/],
+    ['Pair distribution (PDF)', /Å/],
+  ]) {
+    await page.goto(`http://localhost:${PORT}/#/xrd`);
+    await chooseAnalysis(analysis);
+    await page.getByRole('button', { name: 'Try with example data' }).first().click();
+    const forward = page.getByRole('button', { name: 'Next', exact: true });
+    for (let k = 0; k < 6; k++) {
+      await page.waitForTimeout(700);
+      const fit = page.getByRole('button', { name: /^Fit the/ }).first();
+      if ((await fit.count()) > 0 && (await fit.isEnabled())) {
+        await fit.click();
+        await page
+          .getByRole('button', { name: 'Stop', exact: true })
+          .waitFor({ state: 'detached', timeout: 60_000 });
+      }
+      if ((await forward.count()) === 0 || (await forward.isDisabled())) break;
+      await forward.click();
+    }
+    const result = page.locator('.result-lead').first();
+    await result.waitFor({ timeout: 20_000 });
+    const text = (await result.innerText()).replace(/\s+/g, ' ');
+    assert.match(text, lead);
+    assert.doesNotMatch(await page.locator('main').innerText(), /NaN|undefined/);
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(400);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      assert.ok(overflow <= 0, `${analysis} scrolls sideways by ${overflow}px at ${width}px`);
+    }
+    step(`${analysis}: example to the results, ${text.slice(0, 90)}`);
+  }
+  await chooseAnalysis('Powder pattern');
 
   assert.deepEqual(problems, [], `browser errors: ${problems.join('; ')}`);
   console.log('E2E passed.');

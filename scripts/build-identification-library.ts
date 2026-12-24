@@ -66,6 +66,8 @@ const CORUNDUM = 1000032;
 const U_DEFAULT = 0.5 / (8 * Math.PI ** 2);
 /** Two determinations of one phase must agree at least this well (cosine of √I). */
 const MIN_AGREEMENT = 0.75;
+/** Further determinations are tried until two agree this well. */
+const GOOD_AGREEMENT = 0.93;
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(name, reference), 'utf8'));
 const factors = read('scattering-factors.json').factors as FormFactors;
@@ -150,7 +152,7 @@ function check(
   for (const atom of crystal.atoms) {
     if (atom.occupancy > 1.001 || atom.occupancy <= 0) return 'impossible occupancy';
     if (atom.uAniso && atom.uAniso.slice(0, 3).some((u) => u < 0 || u > 0.4)) atom.uAniso = null;
-    if (!atom.uAniso && (atom.uIso === null || atom.uIso < 0 || atom.uIso > 0.4))
+    if (!atom.uAniso && (atom.uIso === null || atom.uIso <= 0 || atom.uIso > 0.4))
       atom.uIso = U_DEFAULT;
   }
   const g = reciprocalMetric(crystal.cell);
@@ -278,6 +280,17 @@ function tidy(counts: Record<string, number>): Record<string, number> {
   );
 }
 
+interface Passed {
+  id: string;
+  text: string;
+  built: Built;
+}
+
+/** 0 to 2: measured displacement parameters, and a cell with standard uncertainties. */
+const documented = (text: string) =>
+  Number(/_atom_site_(?:aniso_)?[ub]_?(?:iso|11)/i.test(text) && !/\s0\.0\s*$/m.test(text)) +
+  Number(/_cell_length_a\s+[\d.]+\(\d+\)/i.test(text));
+
 async function main() {
   const ic = check(await cifText(String(CORUNDUM)), { Al: 2, O: 3 }, null);
   if (typeof ic === 'string') throw new Error(`corundum: ${ic}`);
@@ -308,28 +321,39 @@ async function main() {
   const work = async () => {
     while (next < groups.length && phases.length < MAX_PHASES) {
       const group = groups[next++] as Group;
-      const passed: { id: string; text: string; built: Built }[] = [];
+      const passed: Passed[] = [];
       const reasons: string[] = [];
+      let pair: [Passed, Passed, number] | null = null;
       let tries = 0;
       for (const record of group.records) {
-        if (passed.length >= 2 || tries++ >= 5) break;
+        if ((pair && pair[2] >= GOOD_AGREEMENT) || tries++ >= 5) break;
         if (EXCLUDED.has(Number(record.file))) continue;
         const text = await cifText(record.file);
         const counts = codFormula(record.calcformula || record.formula) ?? group.counts;
         if (fractions(counts) !== fractions(group.counts) && passed.length > 0) continue;
         const built = check(text, counts, record);
         if (typeof built === 'string') reasons.push(`${record.file} ${built}`);
-        else passed.push({ id: record.file, text, built });
+        else {
+          const next: Passed = { id: record.file, text, built };
+          for (const before of passed) {
+            const same = agreement(before.built.lines, next.built.lines);
+            if (!pair || same > pair[2]) pair = [before, next, same];
+          }
+          passed.push(next);
+        }
       }
-      const [first, other] = passed;
+      // Of the two that agree best, the better documented one is stored.
+      const [first, other] = pair
+        ? [pair[0], pair[1]].sort((a, b) => documented(b.text) - documented(a.text))
+        : passed;
       const label = `${group.name || displayFormula(tidy(group.counts))} (${group.spaceGroup})`;
       if (++done % 100 === 0) console.log(`${done} of ${groups.length}, ${phases.length} kept`);
       if (!first) {
         problems.push(`${label}: ${reasons.join('; ')}`);
         continue;
       }
-      if (other) {
-        const same = agreement(first.built.lines, other.built.lines);
+      if (other && pair) {
+        const same = pair[2];
         if (same < MIN_AGREEMENT) {
           problems.push(`${label}: ${first.id} and ${other.id} disagree (${same.toFixed(2)})`);
           continue;

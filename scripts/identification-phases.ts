@@ -82,5 +82,5 @@ export const FORMULAS: Record<string, string> = {
 /** COD entries that passed the checks but were found wrong by hand. */
 export const EXCLUDED: ReadonlySet<number> = new Set([]);
 
-/** The library stops here, least published phases last, to keep the download small. */
-export const MAX_PHASES = 2600;
+/** The library stops here, listed formulas first and least published phases last, to keep the download small. */
+export const MAX_PHASES = 3300;

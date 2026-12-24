@@ -10,6 +10,25 @@ Details of every check are in [docs/validation.md](docs/validation.md).
 
 ### New features
 
+- **XRD, phase identification**: finds the phases of a pattern in a library of about 3,300 common
+  phases calculated from the Crystallography Open Database, with or without the elements, in the
+  browser. Accept a phase and it searches again for what is left, then estimates the amounts by the
+  reference intensity ratio method.
+- **XRD, residual stress**: sin²ψ analysis with shear stress and calculated or typed elastic constants.
+- **XRD, thin films**: X-ray reflectivity with a layer model (thickness, density, roughness), rocking
+  curves, epitaxial strain and superlattice periods.
+- **XRD, pair distribution function**: G(r) from a total scattering pattern, and a fit of a structure
+  to it.
+- **XRD, electron density**: structure factors and Fourier maps after a refinement, with a list of
+  peaks that points out possible missing atoms, and the refinement as a CIF.
+- **XRD, more results**: precise lattice parameters by extrapolation, composition from the cell,
+  Warren-Averbach size and strain, stacking and twin faults, retained austenite, thermal expansion,
+  and a comparison of several patterns as curves, heat map or difference.
+- **UV-Vis**: band gap methods side by side with a recommended value, band gap and Urbach energy
+  against dopant, time or temperature, rough band edge positions, colour of the sample, and
+  isosbestic points in the kinetics tool.
+- **FTIR**: areas and ratios with uncertainties, band indices against time or composition, comparison
+  with your own reference spectra, protein amide I shares, and the Kramers-Kronig transform.
 - **SAED ring patterns**: a new tool for selected area electron diffraction patterns of
   polycrystalline and nanocrystalline samples. It finds the pattern centre automatically (from the
   centrosymmetry of the pattern, robust to a beam stop) or from points clicked on a ring, averages
@@ -53,6 +72,12 @@ Details of every check are in [docs/validation.md](docs/validation.md).
 
 ### Fixes
 
+- **Crystallite sizes with the "Approximate Voigt" instrument correction were a few percent too
+  small.** The correction used the height share of the Lorentzian where the area share is needed. If
+  you published sizes made with this option, work them out again. The other corrections are not
+  affected.
+- FTIR and UV-Vis no longer offer a shoulder that the noise alone can make.
+- A clicked choice no longer keeps a frame around its group; the frame shows for the keyboard only.
 - **UV-Vis gives no band gap without an absorption edge.** A solvent blank, a substrate, pure
   scattering or a dye band used to get one (1.735 ± 0.003 eV for the example blank), because a
   straight stretch can be found in any curve. A region set by hand is still used, with a warning.

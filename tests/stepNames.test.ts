@@ -13,7 +13,10 @@ import { thermalSteps } from '../src/modules/thermal/steps';
 import { concentrationSteps } from '../src/modules/uvvis/concentration/steps';
 import { filmSteps } from '../src/modules/uvvis/film/steps';
 import { uvvisSteps } from '../src/modules/uvvis/steps';
+import { filmSteps as xrdFilmSteps } from '../src/modules/xrd/film/steps';
+import { pdfSteps } from '../src/modules/xrd/pdf/steps';
 import { xrdSteps } from '../src/modules/xrd/steps';
+import { stressSteps } from '../src/modules/xrd/stress/steps';
 
 /**
  * Texts that send the user to another step must name it as its tab does. Numbers went stale each
@@ -30,6 +33,11 @@ const digitize = digitizeSteps({
   figure: '',
 } as unknown as Parameters<typeof digitizeSteps>[0]);
 const TOOLS: [string, readonly Named[]][] = [
+  ...['src/modules/xrd', 'src/core/xrd'].flatMap((dir): [string, readonly Named[]][] => [
+    [`${dir}/stress`, stressSteps],
+    [`${dir}/film`, xrdFilmSteps],
+    [`${dir}/pdf`, pdfSteps],
+  ]),
   ['src/modules/xrd', xrdSteps],
   ['src/modules/uvvis/film', filmSteps],
   ['src/modules/uvvis/concentration', concentrationSteps],

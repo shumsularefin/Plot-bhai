@@ -218,7 +218,7 @@ export function readRecords(): CodRecord[] {
   return records;
 }
 
-/** Groups the records into phases and keeps the common ones, most published first. */
+/** Groups the records into phases and keeps the common ones: listed formulas, then the most published. */
 export function selectGroups(records: readonly CodRecord[]): {
   groups: Group[];
   notFound: string[];
@@ -308,8 +308,7 @@ export function selectGroups(records: readonly CodRecord[]): {
       const ranked = [...part].sort((a, b) => cost(a) - cost(b));
       const first = ranked[0] as Item;
       const elements = Object.keys(first.counts);
-      const mineral =
-        nameOf(first.record) || (mineralOf.get(`${common}|${first.record.sgNumber}`) ?? '');
+      const mineral = mineralOf.get(`${common}|${first.record.sgNumber}`) ?? nameOf(first.record);
       const keep =
         listed !== undefined || (mineral !== '' && publications >= 2) || publications >= 3;
       // Molecular crystals are left out: there are far too many to choose from.
@@ -318,7 +317,7 @@ export function selectGroups(records: readonly CodRecord[]): {
       if (listed) found.add(listed);
       groups.push({
         name: mineral,
-        counts: first.counts,
+        counts: (listed && parseFormula(wanted.get(listed) as string)) || first.counts,
         spaceGroup: Number(first.record.sgNumber),
         publications,
         records: ranked.map((i) => i.record),
@@ -329,7 +328,10 @@ export function selectGroups(records: readonly CodRecord[]): {
   // At most four forms of a listed formula, and only one of the less published ones.
   const forms = new Map<string, number>();
   const kept = groups
-    .sort((a, b) => b.publications - a.publications)
+    .sort(
+      (a, b) =>
+        Number(b.wanted !== null) - Number(a.wanted !== null) || b.publications - a.publications,
+    )
     .filter((g) => {
       if (!g.wanted) return true;
       const n = forms.get(g.wanted) ?? 0;
