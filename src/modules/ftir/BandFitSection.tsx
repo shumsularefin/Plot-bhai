@@ -3,6 +3,7 @@ import { regionValue, type RegionFit } from '../../core/xrd/peaks/fit';
 import { profile, type ProfileKind } from '../../core/xrd/peaks/profiles';
 import { lowerBoundIndex } from '../../core/xrd/peaks/search';
 import { formatNumber, parseTypedNumbers } from '../../core/xrd/parsers/numbers';
+import { formatWithSigma } from '../../ui/format';
 import { HelpTip } from '../../ui/HelpTip';
 import { downloadCsv } from '../xrd/csv';
 import { NumberInput } from '../xrd/NumberInput';
@@ -282,18 +283,12 @@ export function BandFitSection({ data, update, spectrum, processed, settings, se
               <tbody>
                 {fit.peaks.map((p, i) => (
                   <tr key={i}>
-                    <th scope="row">
-                      {fmt(p.center, 1)} ± {fmt(p.sigma.center, 1)}
-                    </th>
-                    <td>
-                      {fmt(p.fwhm, 1)} ± {fmt(p.sigma.fwhm, 1)}
-                    </td>
-                    <td>{fmt(p.height, 4)}</td>
+                    <th scope="row">{formatWithSigma(p.center, p.sigma.center)}</th>
+                    <td>{formatWithSigma(p.fwhm, p.sigma.fwhm)}</td>
+                    <td>{formatWithSigma(p.height, p.sigma.height)}</td>
                     {pv && <td>{fmt(p.eta, 2)}</td>}
-                    <td>
-                      {fmt(p.area, 4)} ± {fmt(p.areaSigma, 2)}
-                    </td>
-                    <td>{fmt(shares[i] as number, 3)}</td>
+                    <td>{formatWithSigma(p.area, p.areaSigma)}</td>
+                    <td>{fmt(shares[i] as number, 1)}</td>
                   </tr>
                 ))}
               </tbody>

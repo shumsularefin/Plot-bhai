@@ -6,7 +6,7 @@ import {
   SHOULDER_NOISE_LEVELS,
 } from '../../core/ftir/bands';
 import { BROAD_CM, intensityText, MEDIUM_PERCENT, STRONG_PERCENT } from '../../core/ftir/peakShape';
-import { ORIGIN_TEXT, peakColumns, peakCsvNote } from './peakText';
+import { ORIGIN_TEXT, peakColumns, peakCsvNote, measureText } from './peakText';
 import { nearestMaximum } from '../../core/ftir/peaks';
 import { formatNumber } from '../../core/xrd/parsers/numbers';
 import { HelpTip } from '../../ui/HelpTip';
@@ -63,11 +63,6 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
   const result = spectrum ? processed[data.spectra.indexOf(spectrum)] : undefined;
   const settings = spectrum ? peaksFor(data, spectrum.id) : DEFAULT_PEAK_SETTINGS;
   const edits = spectrum ? peakEditsFor(data, spectrum.id) : NO_PEAK_EDITS;
-  const peaks = useMemo(
-    () => (result ? peaksOf(result, settings, edits) : []),
-    [result, settings, edits],
-  );
-  const derivative = spectrum ? bandsFor(data, spectrum.id).derivative : null;
   const noise = useMemo(
     () =>
       spectrum
@@ -75,6 +70,11 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
         : null,
     [spectrum, data.processing],
   );
+  const peaks = useMemo(
+    () => (result ? peaksOf(result, settings, edits, noise) : []),
+    [result, settings, edits, noise],
+  );
+  const derivative = spectrum ? bandsFor(data, spectrum.id).derivative : null;
   // Second-derivative minima with no peak near them: candidate shoulders.
   const shoulders = useMemo(() => {
     if (!result || !derivative || !noise) return [];
@@ -330,7 +330,8 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
                 Height, width (FWHM) and area are measured above a local baseline: a straight line
                 through the lowest point on each side, between the peak and its neighbour. Width is
                 the full width where the band falls to half its height above that line; area is the
-                integrated absorbance above it (absorbance · cm⁻¹).
+                integrated absorbance above it (absorbance · cm⁻¹). The ± of an area comes from the
+                noise of the spectrum only; where the baseline is drawn often matters more.
               </p>
               <p>
                 Intensity classes are this site's own thresholds, as IR tables use strong, medium
@@ -404,7 +405,7 @@ export function PeaksStep({ data, update }: StepContext<FtirData>) {
                     {dash(p.shape?.fwhm, 1)}
                     {p.overlap && <span title="Overlaps a neighbour"> ⚠</span>}
                   </td>
-                  <td>{dash(p.shape?.area, 3)}</td>
+                  <td>{p.shape?.area == null ? '–' : measureText(p.shape.area, p.areaSigma)}</td>
                   <td>{p.intensity ? intensityText(p.intensity) : '–'}</td>
                   <td>{ORIGIN_TEXT[p.origin]}</td>
                   <td>

@@ -1,3 +1,4 @@
+import { formatWithSigma } from '../../ui/format';
 import { BROAD_CM, intensityText, MEDIUM_PERCENT, STRONG_PERCENT } from '../../core/ftir/peakShape';
 import type { TablePeak } from './analysis';
 import { valueIn } from './quantity';
@@ -31,6 +32,7 @@ export function peakColumns(percentT: boolean, csvName = 'Absorbance') {
     { header: 'Height above local baseline', value: (p: TablePeak) => p.shape?.heightAbove ?? '' },
     { header: 'FWHM (cm-1)', value: (p: TablePeak) => p.shape?.fwhm ?? '' },
     { header: `Area (${csvName} x cm-1)`, value: (p: TablePeak) => p.shape?.area ?? '' },
+    { header: 'Area uncertainty (noise only)', value: (p: TablePeak) => p.areaSigma ?? '' },
     {
       header: 'Intensity class',
       value: (p: TablePeak) => (p.intensity ? intensityText(p.intensity) : ''),
@@ -38,4 +40,13 @@ export function peakColumns(percentT: boolean, csvName = 'Absorbance') {
     { header: 'Overlaps a neighbour', value: (p: TablePeak) => (p.overlap ? 'yes' : 'no') },
     { header: 'Origin', value: (p: TablePeak) => ORIGIN_TEXT[p.origin] },
   ];
+}
+
+/**
+ * A band measure with its noise uncertainty. An uncertainty below 0.01 % of the value (data without
+ * noise) says nothing useful, so the value is then given to 4 significant figures alone.
+ */
+export function measureText(value: number, sigma: number | null | undefined): string {
+  const usable = typeof sigma === 'number' && sigma >= 1e-4 * Math.abs(value) ? sigma : 0;
+  return formatWithSigma(value, usable, 4);
 }
