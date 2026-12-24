@@ -80,7 +80,22 @@ export const FORMULAS: Record<string, string> = {
 };
 
 /** COD entries that passed the checks but were found wrong by hand. */
-export const EXCLUDED: ReadonlySet<number> = new Set([]);
+export const EXCLUDED: ReadonlySet<number> = new Set([
+  1530150, // rutile with oxygen at x = 0.327, where every refinement gives 0.305
+]);
+
+/** Names that COD gives to a close relative more often than to the phase itself: formula|space group. */
+export const NAMES: Readonly<Record<string, string>> = { 'LiFePO4|62': 'Triphylite' };
+
+/** Entries kept whatever the other entries of the formula say, with their name; checked by hand. */
+export const PINNED: Readonly<Record<string, string>> = {
+  9011577: 'Graphite',
+  9009114: 'Lead iodide 2H',
+  9007590: 'Tellurantimony',
+  9008997: 'Hexagonal boron nitride',
+  9008834: 'Cubic boron nitride',
+  9008840: 'Cadmium telluride',
+};
 
 /** The library stops here, listed formulas first and least published phases last, to keep the download small. */
-export const MAX_PHASES = 3300;
+export const MAX_PHASES = 3500;

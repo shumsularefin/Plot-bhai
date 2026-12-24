@@ -10,7 +10,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { parseFormula } from '../src/core/xrd/reference/search.ts';
-import { FORMULAS } from './identification-phases.ts';
+import { FORMULAS, NAMES, PINNED } from './identification-phases.ts';
 
 /** The COD mirror of the University of Granada, which answers much faster than the main site. */
 export const COD = 'https://qiserver.ugr.es/cod';
@@ -53,7 +53,11 @@ export interface Group {
   name: string;
   /** Element counts of one formula unit as COD writes it. */
   counts: Record<string, number>;
+  /** The formula as identification-phases.ts writes it, or null when it is not listed there. */
+  formula: string | null;
   spaceGroup: number;
+  /** Kept even when another entry disagrees with the first. */
+  pinned: boolean;
   /** Number of separate publications. */
   publications: number;
   /** Entries, best first. */
@@ -181,8 +185,8 @@ function usable(r: CodRecord): boolean {
     r.method !== 'theoretical' &&
     Number(r.sgNumber) > 0 &&
     Number(r.vol) > 5 &&
-    !outside(r.celltemp, 283, 305) &&
-    !outside(r.diffrtemp, 283, 305) &&
+    !outside(r.celltemp, 272, 305) &&
+    !outside(r.diffrtemp, 272, 305) &&
     !outside(r.cellpressure, 0, 120) &&
     !outside(r.diffrpressure, 0, 120)
   );
@@ -223,12 +227,15 @@ export function selectGroups(records: readonly CodRecord[]): {
   groups: Group[];
   notFound: string[];
 } {
-  const wanted = new Map<string, string>();
+  const wanted = new Map<string, { word: string; hydrogen: boolean }[]>();
   const unread: string[] = [];
   for (const word of Object.values(FORMULAS).join(' ').split(/\s+/).filter(Boolean)) {
     const counts = parseFormula(word);
-    if (counts) wanted.set(fractions(counts), word);
-    else unread.push(word);
+    // The key leaves hydrogen out, so MnO2 and MnO2H share one: both are remembered.
+    if (counts) {
+      const key = fractions(counts);
+      wanted.set(key, [...(wanted.get(key) ?? []), { word, hydrogen: 'H' in counts }]);
+    } else unread.push(word);
   }
 
   interface Item {
@@ -290,7 +297,8 @@ export function selectGroups(records: readonly CodRecord[]): {
     const largest = Math.max(...parts.map((p) => new Set(p.map((i) => paper(i.record))).size));
     for (const part of parts) {
       const publications = new Set(part.map((i) => paper(i.record))).size;
-      if (part.length < list.length && publications < Math.max(largest * 0.5, 1)) continue;
+      const pin = part.find((i) => PINNED[i.record.file]);
+      if (!pin && part.length < list.length && publications < Math.max(largest * 0.5, 1)) continue;
       const calm = part.filter((i) => !UNSUITABLE.test(i.record.title));
       const middle = median((calm.length > 0 ? calm : part).map((i) => i.volume));
       // The composition most samples have stands for the group.
@@ -305,10 +313,17 @@ export function selectGroups(records: readonly CodRecord[]): {
         (/disorder/.test(i.record.flags) ? 1 : 0) +
         Math.min(rFactor(i.record), 0.2) * 5 +
         (Number(i.record.year) < 1950 ? 1 : 0);
-      const ranked = [...part].sort((a, b) => cost(a) - cost(b));
+      const ranked = [...part].sort(
+        (a, b) => Number(b === pin) - Number(a === pin) || cost(a) - cost(b),
+      );
       const first = ranked[0] as Item;
       const elements = Object.keys(first.counts);
-      const mineral = mineralOf.get(`${common}|${first.record.sgNumber}`) ?? nameOf(first.record);
+      const mineral =
+        nameOf(first.record) || (mineralOf.get(`${common}|${first.record.sgNumber}`) ?? '');
+      // The listed formula with hydrogen when the entry has it, or when no other is listed.
+      const words = listed ? (wanted.get(listed) ?? []) : [];
+      const word =
+        (words.find((w) => w.hydrogen === 'H' in first.counts) ?? words[0])?.word ?? null;
       const keep =
         listed !== undefined || (mineral !== '' && publications >= 2) || publications >= 3;
       // Molecular crystals are left out: there are far too many to choose from.
@@ -316,8 +331,10 @@ export function selectGroups(records: readonly CodRecord[]): {
       if (organic || !keep || Number(first.record.vol) > 12000 || elements.length > 9) continue;
       if (listed) found.add(listed);
       groups.push({
-        name: mineral,
-        counts: (listed && parseFormula(wanted.get(listed) as string)) || first.counts,
+        name: PINNED[first.record.file] ?? NAMES[`${word}|${first.record.sgNumber}`] ?? mineral,
+        counts: (word && parseFormula(word)) || first.counts,
+        formula: word,
+        pinned: pin !== undefined,
         spaceGroup: Number(first.record.sgNumber),
         publications,
         records: ranked.map((i) => i.record),
@@ -325,7 +342,7 @@ export function selectGroups(records: readonly CodRecord[]): {
       });
     }
   }
-  // At most four forms of a listed formula, and only one of the less published ones.
+  // At most five forms of a listed formula, and only one of the less published ones.
   const forms = new Map<string, number>();
   const kept = groups
     .sort(
@@ -333,13 +350,16 @@ export function selectGroups(records: readonly CodRecord[]): {
         Number(b.wanted !== null) - Number(a.wanted !== null) || b.publications - a.publications,
     )
     .filter((g) => {
-      if (!g.wanted) return true;
+      if (!g.wanted || g.pinned) return true;
       const n = forms.get(g.wanted) ?? 0;
       forms.set(g.wanted, n + 1);
-      return n === 0 || (n < 4 && (g.publications >= 2 || g.name !== ''));
+      return n === 0 || (n < 5 && (g.publications >= 2 || g.name !== ''));
     });
   return {
     groups: kept,
-    notFound: [...unread, ...[...wanted].filter(([k]) => !found.has(k)).map(([, w]) => w)],
+    notFound: [
+      ...unread,
+      ...[...wanted].filter(([k]) => !found.has(k)).map(([, w]) => w.map((x) => x.word).join('/')),
+    ],
   };
 }

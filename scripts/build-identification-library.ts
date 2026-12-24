@@ -226,12 +226,7 @@ const powers = (b: Built) =>
     ]),
   );
 
-function store(
-  id: string,
-  group: { name: string; counts: Record<string, number>; publications: number },
-  text: string,
-  b: Built,
-): StoredPhase {
+function store(id: string, group: Group, text: string, b: Built): StoredPhase {
   const block = parseCif(text);
   const max = b.lines.reduce((m, l) => Math.max(m, intensity(l, cu)), 0);
   const kept = b.lines
@@ -250,7 +245,7 @@ function store(
   return [
     Number(id),
     group.name,
-    displayFormula(tidy(group.counts)),
+    group.formula ?? displayFormula(tidy(group.counts)),
     hm,
     cifNumber(
       block.items.get('_space_group_it_number') ?? block.items.get('_symmetry_int_tables_number'),
@@ -299,14 +294,14 @@ async function main() {
   let groups: Group[];
   if (process.argv.includes('--select')) {
     await downloadRecords();
-    groups = selectGroups(readRecords()).groups.filter(
-      (g) => !EXCLUDED.has(Number(g.records[0]?.file)),
-    );
+    groups = selectGroups(readRecords()).groups;
   } else {
     const old = JSON.parse(readFileSync(outFile, 'utf8')) as IdentificationFile;
     groups = old.phases.map(([id, name, formula, , spaceGroup, , publications]) => ({
       name,
       counts: parseFormula(formula) as Record<string, number>,
+      formula,
+      pinned: true,
       spaceGroup,
       publications,
       records: [{ file: String(id), vol: '', calcformula: '', formula: '' } as CodRecord],
@@ -324,14 +319,17 @@ async function main() {
       const passed: Passed[] = [];
       const reasons: string[] = [];
       let pair: [Passed, Passed, number] | null = null;
+      // Entries away from room conditions do not count as tries.
       let tries = 0;
+      let seen = 0;
       for (const record of group.records) {
-        if ((pair && pair[2] >= GOOD_AGREEMENT) || tries++ >= 5) break;
+        if ((pair && pair[2] >= GOOD_AGREEMENT) || tries >= 5 || seen++ >= 25) break;
         if (EXCLUDED.has(Number(record.file))) continue;
         const text = await cifText(record.file);
         const counts = codFormula(record.calcformula || record.formula) ?? group.counts;
         if (fractions(counts) !== fractions(group.counts) && passed.length > 0) continue;
         const built = check(text, counts, record);
+        if (built !== 'not ambient') tries++;
         if (typeof built === 'string') reasons.push(`${record.file} ${built}`);
         else {
           const next: Passed = { id: record.file, text, built };
@@ -343,9 +341,11 @@ async function main() {
         }
       }
       // Of the two that agree best, the better documented one is stored.
-      const [first, other] = pair
-        ? [pair[0], pair[1]].sort((a, b) => documented(b.text) - documented(a.text))
-        : passed;
+      const [first, other] = group.pinned
+        ? passed.slice(0, 1)
+        : pair
+          ? [pair[0], pair[1]].sort((a, b) => documented(b.text) - documented(a.text))
+          : passed;
       const label = `${group.name || displayFormula(tidy(group.counts))} (${group.spaceGroup})`;
       if (++done % 100 === 0) console.log(`${done} of ${groups.length}, ${phases.length} kept`);
       if (!first) {
