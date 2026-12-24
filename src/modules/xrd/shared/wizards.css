@@ -1,0 +1,31 @@
+/* Residual stress, thin film and pair distribution wizards. */
+.cell-input {
+  width: 6.5rem;
+}
+
+.cell-input input {
+  width: 100%;
+  min-height: 32px;
+}
+
+.edit-table th,
+.edit-table td {
+  vertical-align: middle;
+}
+
+.edit-table input[type='text'],
+.edit-table input[type='number'] {
+  box-sizing: border-box;
+  min-height: 32px;
+}
+
+.paste-rows {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 40rem;
+  font-family: var(--font-mono, monospace);
+}
+
+.result-lead {
+  font-size: 1.05em;
+}
