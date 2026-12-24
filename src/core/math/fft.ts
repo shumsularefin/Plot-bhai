@@ -21,6 +21,9 @@ class Line {
   private readonly sin: Float64Array;
   private readonly factors: number[] = [];
   private readonly n: number;
+  /** The five or three values of one butterfly. */
+  private readonly a = new Float64Array(5);
+  private readonly b = new Float64Array(5);
   constructor(n: number, sign: 1 | -1) {
     this.n = n;
     let r = n;
@@ -61,8 +64,26 @@ class Line {
       this.step(m, level + 1, re, im, from + q * stride, stride * p, outRe, outIm, to + q * m);
     // Butterflies: X_{k + jm} = Σ_q w_n^{q(k + jm)} Y_q(k).
     const unit = this.n / n;
-    const a = [0, 0, 0, 0, 0];
-    const b = [0, 0, 0, 0, 0];
+    if (p === 2) {
+      for (let k = 0; k < m; k++) {
+        const c = this.cos[k * unit] as number;
+        const s = this.sin[k * unit] as number;
+        const lo = to + k;
+        const hi = lo + m;
+        const x = outRe[hi] as number;
+        const y = outIm[hi] as number;
+        const u = x * c - y * s;
+        const v = x * s + y * c;
+        const p0 = outRe[lo] as number;
+        const q0 = outIm[lo] as number;
+        outRe[lo] = p0 + u;
+        outIm[lo] = q0 + v;
+        outRe[hi] = p0 - u;
+        outIm[hi] = q0 - v;
+      }
+      return;
+    }
+    const { a, b } = this;
     for (let k = 0; k < m; k++) {
       for (let q = 0; q < p; q++) {
         const at = to + q * m + k;

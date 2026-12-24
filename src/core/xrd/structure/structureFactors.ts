@@ -271,7 +271,7 @@ export function structureFactors(input: StructureFactorInput): StructureFactorLi
       top += r.members.length * Math.sqrt(Math.max(0, r.fo2) * r.fc2);
       bottom += r.members.length * Math.max(0, r.fo2);
     }
-    const k2 = bottom > 0 ? (top / bottom) ** 2 : 1;
+    const k2 = top > 0 && bottom > 0 ? (top / bottom) ** 2 : 1;
     for (const r of rows) {
       r.fo2 *= k2;
       r.sigma *= k2;

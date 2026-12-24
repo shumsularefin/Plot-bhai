@@ -269,12 +269,15 @@ export function uniquePeaks(
   const out: { x: Vec3; height: number; multiplicity: number }[] = [];
   for (const peak of peaks) {
     if (out.length >= limit) break;
-    if (out.some((p) => shortestDistance(cell, ops, p.x, peak.x) < merge)) continue;
+    // Rounding finds the nearest repeat here, since `merge` is far below half a cell edge.
+    const images = ops.map((op) => applySymop(op, peak.x));
+    if (out.some((p) => images.some((image) => distance(cell, p.x, nearest(p.x, image)) < merge)))
+      continue;
     // Images closer than `merge` are one peak on a symmetry element: take their mean.
     let sum = [0, 0, 0];
     let n = 0;
-    for (const op of ops) {
-      const image = nearest(peak.x, applySymop(op, peak.x));
+    for (const raw of images) {
+      const image = nearest(peak.x, raw);
       if (distance(cell, peak.x, image) >= merge) continue;
       sum = sum.map((v, i) => v + (image[i] as number));
       n++;
