@@ -7,6 +7,7 @@ import { NumberInput } from '../xrd/NumberInput';
 import type { CompoundChoice, UvvisData } from './data';
 import { edgeRow, EDGE_SOURCE } from './extras';
 import type { GapComparison } from './gapMethods';
+import '../shared/SampleTrend.css';
 
 /** Results: rough band edge positions from the formula of each sample and its band gap. */
 export function BandEdgeSection({
@@ -56,7 +57,7 @@ export function BandEdgeSection({
           role="region"
           aria-label="Band edges, scrolls sideways"
         >
-          <table class="peak-table">
+          <table class="peak-table sample-table">
             <thead>
               <tr>
                 <th scope="col">Sample</th>

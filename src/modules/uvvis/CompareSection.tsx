@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { GAP_READING_NAMES } from '../../core/uvvis/gapMethods';
 import { TRANSITIONS } from '../../core/uvvis/tauc';
-import { formatWithSigma } from '../../ui/format';
 import { HelpTip } from '../../ui/HelpTip';
 import { NO_VARIABLE, SampleTrend, type SampleQuantity } from '../shared/SampleTrend';
 import type { StepContext } from '../../ui/wizard/types';
@@ -108,7 +107,7 @@ function MethodsTable({ comparisons }: { comparisons: GapComparison[] }) {
         role="region"
         aria-label="Band gap methods, scrolls sideways"
       >
-        <table class="peak-table">
+        <table class="peak-table sample-table">
           <thead>
             <tr>
               <th scope="col">Method</th>
@@ -128,7 +127,7 @@ function MethodsTable({ comparisons }: { comparisons: GapComparison[] }) {
                     ? '–'
                     : e.sigma === null
                       ? e.egEv.toFixed(2)
-                      : formatWithSigma(e.egEv, Math.max(e.sigma, 0.0005))}
+                      : `${e.egEv.toFixed(3)} ± ${Math.max(e.sigma, 0.001).toFixed(3)}`}
                 </td>
                 <td>{e.egEv === null ? '–' : e.counted ? 'yes' : 'no'}</td>
                 <td>{e.why || '–'}</td>

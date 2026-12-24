@@ -5,6 +5,7 @@ import { downloadCsv } from '../xrd/csv';
 import { NumberInput } from '../xrd/NumberInput';
 import { formatWithSigma } from '../../ui/format';
 import { PlotPanel, type PlotSettings } from '../../ui/plot/PlotPanel';
+import './SampleTrend.css';
 
 /** What was changed from sample to sample, saved with the analysis. */
 export interface SampleVariable {
@@ -143,7 +144,7 @@ export function SampleTrend(props: SampleTrendProps) {
         role="region"
         aria-label="Samples compared, scrolls sideways"
       >
-        <table class="peak-table">
+        <table class="peak-table sample-table">
           <thead>
             <tr>
               <th scope="col">Sample</th>
