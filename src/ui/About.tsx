@@ -172,9 +172,9 @@ export default function About() {
             the refinement there.
           </li>
           <li>
-            Phase identification in a library of common phases calculated from the Crystallography
-            Open Database, with or without known elements, and approximate amounts by the reference
-            intensity ratio method.
+            Phase identification in a library of common phases calculated from COD structures, with
+            or without known elements, and approximate amounts by the reference intensity ratio
+            method.
           </li>
           <li>
             Precise lattice parameters by extrapolation, composition from the cell (Vegard),
